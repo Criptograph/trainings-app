@@ -1,8 +1,10 @@
 // Prüft, ob das iPhone alles kann, was die App braucht.
 import { bild } from '../design.js';
+import { alsZeitpunkt } from '../format.js';
 import { schalteTonFrei, spieleTon } from '../ton.js';
 import { bildschirmAn, bildschirmFrei } from '../wach.js';
 import { offlineStand } from '../offline.js';
+import { teileDatei } from '../teilen.js';
 import { lies, schreibe } from '../testspeicher.js';
 
 const WACH_ZIEL_SEKUNDEN = 120;
@@ -17,10 +19,6 @@ sessionStorage.setItem('sitzung', 'offen');
 
 const vomSymbolGestartet = () =>
   navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-
-const uhrzeit = (zeit) => new Date(zeit).toLocaleString('de-DE', {
-  day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
-});
 
 const alsMinuten = (sekunden) =>
   `${Math.floor(sekunden / 60)}:${String(sekunden % 60).padStart(2, '0')}`;
@@ -213,7 +211,7 @@ export function zeige(ort) {
     try {
       await schreibe('testwert', { zeit: Date.now(), startId });
       await halteFest('speicher', 'offen');
-      melde('speicher', `Testwert von ${uhrzeit(Date.now())} gespeichert. Starte jetzt das iPhone neu.`);
+      melde('speicher', `Testwert von ${alsZeitpunkt(Date.now())} gespeichert. Starte jetzt das iPhone neu.`);
     } catch (fehler) {
       halteFest('speicher', 'nein');
       melde('speicher', `Der Testwert konnte nicht gespeichert werden (${fehler?.name}).`);
@@ -225,39 +223,26 @@ export function zeige(ort) {
     if (verlassen || !testwert) return;
     if (testwert.startId === startId || nurNeuGeladen) {
       if (ergebnisse.speicher !== 'ja') {
-        melde('speicher', `Testwert von ${uhrzeit(testwert.zeit)} gespeichert. Starte jetzt das iPhone neu.`);
+        melde('speicher', `Testwert von ${alsZeitpunkt(testwert.zeit)} gespeichert. Starte jetzt das iPhone neu.`);
       }
       return;
     }
     await halteFest('speicher', 'ja');
-    melde('speicher', `Der Testwert von ${uhrzeit(testwert.zeit)} ist noch da.`);
+    melde('speicher', `Der Testwert von ${alsZeitpunkt(testwert.zeit)} ist noch da.`);
   }
 
   // 4. Teilen
   ort.querySelector('#teilen-knopf').addEventListener('click', async () => {
     const inhalt = JSON.stringify({ app: 'Trainings-App', art: 'Testdatei', erstellt: new Date().toISOString() }, null, 2);
-    const dateien = [
-      new File([inhalt], 'trainings-app-test.json', { type: 'application/json' }),
-      new File([inhalt], 'trainings-app-test.txt', { type: 'text/plain' }),
-    ];
-    const datei = dateien.find((eine) => navigator.canShare?.({ files: [eine] }));
-
-    if (!datei) {
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(dateien[0]);
-      link.download = dateien[0].name;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-      melde('teilen', 'Dieses Gerät hat kein Teilen-Menü für Dateien. Die Testdatei wurde stattdessen heruntergeladen.');
-      return;
-    }
     try {
-      await navigator.share({ files: [datei] });
-      melde('teilen', `Gesendet: ${datei.name}`);
+      const { ergebnis, name } = await teileDatei('trainings-app-test', inhalt);
+      melde('teilen', {
+        gesendet: `Gesendet: ${name}`,
+        abgebrochen: 'Das Teilen-Menü wurde geschlossen, ohne zu senden.',
+        heruntergeladen: 'Dieses Gerät hat kein Teilen-Menü für Dateien. Die Testdatei wurde stattdessen heruntergeladen.',
+      }[ergebnis]);
     } catch (fehler) {
-      melde('teilen', fehler.name === 'AbortError'
-        ? 'Das Teilen-Menü wurde geschlossen, ohne zu senden.'
-        : `Das Teilen hat nicht geklappt (${fehler.name}: ${fehler.message}).`);
+      melde('teilen', `Das Teilen hat nicht geklappt (${fehler.name}: ${fehler.message}).`);
     }
   });
   ort.querySelectorAll('[data-antwort]').forEach((knopf) =>

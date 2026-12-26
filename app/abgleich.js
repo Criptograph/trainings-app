@@ -1,0 +1,118 @@
+// Regeln für Export, Import, Rückgängig und Erinnerung (Konzept, Kapitel 9.8 und 10.3).
+// Hier wird nur gerechnet, nichts gespeichert. Tests: werkzeuge/tests/abgleich.test.mjs
+
+export const APP = 'trainings-app';
+
+// Version des Datenformats. Ändert sich das Format, muss sie steigen, und liesDatei()
+// muss ältere Dateien in das neue Format umwandeln. Alte Exporte müssen immer lesbar bleiben.
+export const FORMAT = 1;
+
+// Alle Bereiche, die gespeichert und übertragen werden (Konzept, Kapitel 10.1).
+// Die Einstellungen fehlen hier, weil sie für jedes Gerät einzeln gelten.
+export const BEREICHE = [
+  'uebungen', 'varianten', 'buchplan', 'planabweichungen', 'zyklen', 'blockentscheidungen',
+  'trainings', 'saetze', 'bonusarten', 'bonusaktivitaeten', 'zeitraeume', 'koerpergewicht',
+  'tests', 'levelups',
+];
+
+const ERINNERUNG_NACH_MS = 7 * 24 * 60 * 60 * 1000;
+const ZEITFORMAT = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+
+const istZeit = (wert) => typeof wert === 'string' && ZEITFORMAT.test(wert) && !Number.isNaN(Date.parse(wert));
+const istEintrag = (wert) =>
+  typeof wert?.id === 'string' && wert.id !== '' && istZeit(wert.erstellt) && istZeit(wert.geaendert);
+
+export function baueDatei(bereiche, erstellt) {
+  return { app: APP, art: 'export', format: FORMAT, erstellt, bereiche };
+}
+
+// Prüft die ganze Datei, bevor irgendetwas übernommen wird.
+export function liesDatei(text) {
+  let datei;
+  try {
+    datei = JSON.parse(text);
+  } catch {
+    throw new Error('Die Datei ist beschädigt. Es wurde nichts übernommen.');
+  }
+  if (datei?.app !== APP) throw new Error('Diese Datei gehört nicht zur Trainings-App.');
+  if (datei.format > FORMAT) {
+    throw new Error('Diese Datei stammt aus einer neueren Version. Aktualisiere zuerst die App auf diesem Gerät.');
+  }
+  const bereiche = Object.entries(datei.bereiche ?? {});
+  const gueltig = datei.format === FORMAT && bereiche.every(([name, eintraege]) =>
+    BEREICHE.includes(name) && Array.isArray(eintraege) && eintraege.every(istEintrag));
+  if (!gueltig) throw new Error('Die Datei ist beschädigt. Es wurde nichts übernommen.');
+  return datei;
+}
+
+const nachId = (eintraege) => new Map((eintraege ?? []).map((eintrag) => [eintrag.id, eintrag]));
+
+// Übernommen wird, was fehlt oder neuer ist. Das gilt auch für gelöschte Einträge.
+export function berechneImport(vorhanden, neu) {
+  return Object.entries(neu).flatMap(([bereich, eintraege]) => {
+    const hier = nachId(vorhanden[bereich]);
+    const uebernehmen = new Map();
+    for (const eintrag of eintraege) {
+      const bisher = uebernehmen.get(eintrag.id) ?? hier.get(eintrag.id);
+      if (!bisher || eintrag.geaendert > bisher.geaendert) uebernehmen.set(eintrag.id, eintrag);
+    }
+    return [...uebernehmen.values()].map((nachher) =>
+      ({ bereich, vorher: hier.get(nachher.id) ?? null, nachher }));
+  });
+}
+
+// eintrag: null heißt, dass es ihn vor dem Import nicht gab.
+// Was nach dem Import geändert wurde, bleibt unangetastet.
+export function berechneRueckgaengig(vorhanden, sicherung) {
+  const hier = Object.fromEntries(Object.entries(vorhanden).map(([bereich, eintraege]) => [bereich, nachId(eintraege)]));
+  return sicherung
+    .filter(({ bereich, id, geaendert }) => hier[bereich]?.get(id)?.geaendert === geaendert)
+    .map(({ bereich, id, vorher }) => ({ bereich, id, eintrag: vorher }));
+}
+
+const NAMEN = {
+  buchplan: ['Buchplan mit 1 Einheit', (zahl) => `Buchplan mit ${zahl} Einheiten`],
+  trainings: ['1 neues Training', (zahl) => `${zahl} neue Trainings`],
+  bonusaktivitaeten: ['1 neue Bonusaktivität', (zahl) => `${zahl} neue Bonusaktivitäten`],
+  zeitraeume: ['1 neuer Zeitraum', (zahl) => `${zahl} neue Zeiträume`],
+  koerpergewicht: ['1 neuer Gewichtseintrag', (zahl) => `${zahl} neue Gewichtseinträge`],
+  tests: ['1 neuer Test', (zahl) => `${zahl} neue Tests`],
+};
+
+export function beschreibeImport(aenderungen) {
+  const neue = aenderungen.filter(({ vorher, nachher }) => !vorher && !nachher.geloescht);
+  const geloeschte = aenderungen.filter(({ vorher, nachher }) => vorher && !vorher.geloescht && nachher.geloescht);
+  const geaenderte = aenderungen.filter(({ vorher, nachher }) => vorher && !nachher.geloescht);
+
+  const teile = Object.entries(NAMEN).flatMap(([bereich, [einzahl, mehrzahl]]) => {
+    const zahl = neue.filter((aenderung) => aenderung.bereich === bereich).length;
+    if (zahl === 0) return [];
+    return [zahl === 1 ? einzahl : mehrzahl(zahl)];
+  });
+  if (teile.length === 0 && neue.length > 0) {
+    teile.push(neue.length === 1 ? '1 neuer Eintrag' : `${neue.length} neue Einträge`);
+  }
+
+  const uebrige = [[geaenderte.length, 'geändert'], [geloeschte.length, 'gelöscht']].filter(([zahl]) => zahl > 0);
+  if (uebrige.length > 0) {
+    const woerter = uebrige.map(([zahl, wort]) => `${zahl} ${wort}${zahl === 1 ? 'er' : 'e'}`);
+    teile.push(`${woerter.join(' und ')} ${uebrige.at(-1)[0] === 1 ? 'Eintrag' : 'Einträge'}`);
+  }
+
+  if (teile.length === 0) return 'Nichts Neues. Alles aus dieser Datei ist schon da.';
+  return `${teile.join(', ')} übernommen.`;
+}
+
+// Eine neue Änderung muss immer jünger sein als die letzte. Sonst ginge sie beim Import
+// verloren, wenn die Uhr des anderen Geräts vorging.
+export function naechsteZeit(letzte, jetzt = new Date()) {
+  const zeit = letzte ? Math.max(jetzt.getTime(), Date.parse(letzte) + 1) : jetzt.getTime();
+  return new Date(zeit).toISOString();
+}
+
+// Es zählen nur Änderungen auf diesem Gerät. Importiertes liegt ja schon auf dem anderen.
+export function istExportFaellig({ letzterExport, ersteAenderung, letzteAenderung, jetzt = new Date() }) {
+  if (!letzteAenderung) return false;
+  if (letzterExport && letzteAenderung <= letzterExport) return false;
+  return jetzt.getTime() - Date.parse(letzterExport ?? ersteAenderung) >= ERINNERUNG_NACH_MS;
+}

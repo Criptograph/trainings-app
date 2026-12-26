@@ -2,7 +2,8 @@
 # Vor jedem Hochladen ausführen.
 # 1. Schreibt die Liste der Offline-Dateien und die Versionsnummer in sw.js.
 # 2. Prüft, dass im Funktionsteil keine festen Farben stehen (Konzept, Kapitel 8.5).
-# 3. Prüft, dass keine privaten Dateien hochgeladen werden (Konzept, Kapitel 10.5).
+# 3. Führt die automatischen Tests aus.
+# 4. Prüft, dass keine privaten Dateien hochgeladen werden (Konzept, Kapitel 10.5).
 set -euo pipefail
 cd "${0:A:h}/.."
 export LC_ALL=C
@@ -35,7 +36,16 @@ if grep -rnE '#[0-9a-fA-F]{3,8}\b|(rgb|hsl)a?\(' app index.html; then
 fi
 print "Keine festen Farben im Funktionsteil."
 
-# 3. Private Dateien
+# 3. Automatische Tests
+protokoll=$(mktemp)
+if ! node --test werkzeuge/tests/ > $protokoll 2>&1; then
+  grep -E '^✖' $protokoll
+  print "FEHLER: Tests nicht bestanden."
+  exit 1
+fi
+print "$(grep -E '^ℹ pass' $protokoll | tr -dc 0-9) Tests bestanden."
+
+# 4. Private Dateien
 if ! xcode-select -p >/dev/null 2>&1 || [[ ! -d .git ]]; then
   print "HINWEIS: Private Dateien nicht geprüft. Git fehlt, oder das Projekt ist noch nicht angelegt."
   exit 0

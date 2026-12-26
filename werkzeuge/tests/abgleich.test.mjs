@@ -1,0 +1,186 @@
+// Prüft die Regeln für Import, Rückgängig und Erinnerung (Konzept, Kapitel 9.8 und 10.3).
+// Start: node --test werkzeuge/tests/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  baueDatei, berechneImport, berechneRueckgaengig, beschreibeImport, istExportFaellig, liesDatei, naechsteZeit,
+} from '../../app/abgleich.js';
+
+const T1 = '2026-12-01T10:00:00.000Z';
+const T2 = '2026-12-02T10:00:00.000Z';
+const T3 = '2026-12-03T10:00:00.000Z';
+const eintrag = (id, geaendert = T1, mehr = {}) => ({ id, erstellt: T1, geaendert, ...mehr });
+const datei = (bereiche, mehr = {}) => JSON.stringify({
+  app: 'trainings-app', art: 'export', format: 1, erstellt: T1, bereiche, ...mehr,
+});
+
+// Datei lesen
+
+test('eine gebaute Datei lässt sich unverändert wieder lesen', () => {
+  const bereiche = { trainings: [eintrag('a', T2, { notiz: 'gut „gelaufen“' })], saetze: [] };
+  assert.deepEqual(liesDatei(JSON.stringify(baueDatei(bereiche, T3))).bereiche, bereiche);
+});
+
+test('jede Export-Datei trägt eine Versionsnummer', () => {
+  assert.equal(baueDatei({}, T3).format, 1);
+});
+
+test('eine fremde Datei wird abgelehnt', () => {
+  assert.throws(() => liesDatei('{"hallo": 1}'), /gehört nicht zur Trainings-App/);
+});
+
+test('eine kaputte Datei wird abgelehnt', () => {
+  assert.throws(() => liesDatei('{"app": "trainings-'), /beschädigt/);
+});
+
+test('eine Datei aus einer neueren App wird abgelehnt', () => {
+  assert.throws(() => liesDatei(datei({}, { format: 2 })), /neueren Version/);
+});
+
+test('ein unbekannter Bereich wird abgelehnt', () => {
+  assert.throws(() => liesDatei(datei({ quatsch: [] })), /beschädigt/);
+});
+
+test('ein Eintrag ohne Kennung wird abgelehnt', () => {
+  assert.throws(() => liesDatei(datei({ trainings: [{ erstellt: T1, geaendert: T1 }] })), /beschädigt/);
+});
+
+test('ein Eintrag ohne gültiges Änderungsdatum wird abgelehnt', () => {
+  assert.throws(() => liesDatei(datei({ trainings: [eintrag('a', 'gestern')] })), /beschädigt/);
+});
+
+test('ein Eintrag mit unmöglichem Datum wird abgelehnt', () => {
+  assert.throws(() => liesDatei(datei({ trainings: [eintrag('a', '2026-13-45T10:00:00.000Z')] })), /beschädigt/);
+});
+
+// Import
+
+test('ein fehlender Eintrag kommt dazu', () => {
+  const neu = eintrag('a');
+  assert.deepEqual(berechneImport({ trainings: [] }, { trainings: [neu] }),
+    [{ bereich: 'trainings', vorher: null, nachher: neu }]);
+});
+
+test('ein gleicher Eintrag ändert nichts', () => {
+  assert.deepEqual(berechneImport({ trainings: [eintrag('a')] }, { trainings: [eintrag('a')] }), []);
+});
+
+test('die neuere Änderung aus der Datei gewinnt', () => {
+  const alt = eintrag('a', T1);
+  const neu = eintrag('a', T2);
+  assert.deepEqual(berechneImport({ trainings: [alt] }, { trainings: [neu] }),
+    [{ bereich: 'trainings', vorher: alt, nachher: neu }]);
+});
+
+test('eine ältere Fassung aus der Datei überschreibt nichts', () => {
+  assert.deepEqual(berechneImport({ trainings: [eintrag('a', T2)] }, { trainings: [eintrag('a', T1)] }), []);
+});
+
+test('eine Löschung aus der Datei wird übernommen', () => {
+  const geloescht = eintrag('a', T2, { geloescht: true });
+  const [aenderung] = berechneImport({ trainings: [eintrag('a', T1)] }, { trainings: [geloescht] });
+  assert.equal(aenderung.nachher.geloescht, true);
+});
+
+test('ein hier gelöschter Eintrag taucht durch eine alte Datei nicht wieder auf', () => {
+  const vorhanden = { trainings: [eintrag('a', T2, { geloescht: true })] };
+  assert.deepEqual(berechneImport(vorhanden, { trainings: [eintrag('a', T1)] }), []);
+});
+
+test('steht ein Eintrag doppelt in der Datei, gilt die neuere Fassung', () => {
+  const neu = eintrag('a', T2);
+  assert.deepEqual(berechneImport({}, { trainings: [neu, eintrag('a', T1)] }),
+    [{ bereich: 'trainings', vorher: null, nachher: neu }]);
+});
+
+// Rückgängig
+
+test('Rückgängig stellt den alten Stand wieder her', () => {
+  const alt = eintrag('a', T1);
+  const sicherung = [
+    { bereich: 'trainings', id: 'a', vorher: alt, geaendert: T2 },
+    { bereich: 'trainings', id: 'b', vorher: null, geaendert: T1 },
+  ];
+  const vorhanden = { trainings: [eintrag('a', T2), eintrag('b', T1)] };
+  assert.deepEqual(berechneRueckgaengig(vorhanden, sicherung), [
+    { bereich: 'trainings', id: 'a', eintrag: alt },
+    { bereich: 'trainings', id: 'b', eintrag: null },
+  ]);
+});
+
+test('Rückgängig lässt Einträge in Ruhe, die nach dem Import geändert wurden', () => {
+  const sicherung = [{ bereich: 'trainings', id: 'a', vorher: null, geaendert: T1 }];
+  assert.deepEqual(berechneRueckgaengig({ trainings: [eintrag('a', T3)] }, sicherung), []);
+});
+
+// Meldung nach dem Import
+
+const importiere = (vorhanden, neu) => beschreibeImport(berechneImport(vorhanden, neu));
+
+test('meldet neue Trainings', () => {
+  assert.equal(importiere({}, { trainings: [eintrag('a'), eintrag('b'), eintrag('c')], saetze: [eintrag('s')] }),
+    '3 neue Trainings übernommen.');
+});
+
+test('meldet ein einzelnes Training in der Einzahl', () => {
+  assert.equal(importiere({}, { trainings: [eintrag('a')] }), '1 neues Training übernommen.');
+});
+
+test('meldet den Buchplan mit der Zahl der Einheiten', () => {
+  assert.equal(importiere({}, { uebungen: [eintrag('u')], buchplan: [eintrag('a'), eintrag('b')] }),
+    'Buchplan mit 2 Einheiten übernommen.');
+});
+
+test('meldet Neues, Geändertes und Gelöschtes zusammen', () => {
+  const vorhanden = { trainings: [eintrag('a'), eintrag('b')] };
+  const neu = { trainings: [eintrag('a', T2), eintrag('b', T2, { geloescht: true }), eintrag('c')] };
+  assert.equal(importiere(vorhanden, neu), '1 neues Training, 1 geänderter und 1 gelöschter Eintrag übernommen.');
+});
+
+test('meldet, wenn nichts Neues dabei war', () => {
+  assert.equal(importiere({ trainings: [eintrag('a')] }, { trainings: [eintrag('a')] }),
+    'Nichts Neues. Alles aus dieser Datei ist schon da.');
+});
+
+test('ein Eintrag, der hier nie da war und schon gelöscht ist, zählt nicht als neu', () => {
+  assert.equal(importiere({}, { trainings: [eintrag('a', T1, { geloescht: true })] }),
+    'Nichts Neues. Alles aus dieser Datei ist schon da.');
+});
+
+// Änderungsdatum
+
+test('das Änderungsdatum ist normalerweise die aktuelle Zeit', () => {
+  assert.equal(naechsteZeit(T1, new Date(T2)), T2);
+  assert.equal(naechsteZeit(undefined, new Date(T2)), T2);
+});
+
+test('das Änderungsdatum steigt auch, wenn die Uhr des anderen Geräts vorging', () => {
+  assert.equal(naechsteZeit(T3, new Date(T2)), '2026-12-03T10:00:00.001Z');
+});
+
+// Erinnerung
+
+const TAG = 24 * 60 * 60 * 1000;
+const vor = (tage) => new Date(Date.parse(T3) - tage * TAG).toISOString();
+const faellig = (werte) => istExportFaellig({ jetzt: new Date(T3), ...werte });
+
+test('erinnert ab 7 Tagen nach dem letzten Export, wenn es neue Daten gibt', () => {
+  assert.equal(faellig({ letzterExport: vor(7), ersteAenderung: vor(30), letzteAenderung: vor(1) }), true);
+});
+
+test('erinnert nicht vor Ablauf von 7 Tagen', () => {
+  assert.equal(faellig({ letzterExport: vor(6.9), ersteAenderung: vor(30), letzteAenderung: vor(1) }), false);
+});
+
+test('erinnert nicht ohne neue Daten', () => {
+  assert.equal(faellig({ letzterExport: vor(20), ersteAenderung: vor(30), letzteAenderung: vor(21) }), false);
+});
+
+test('erinnert nicht, solange es gar keine eigenen Daten gibt', () => {
+  assert.equal(faellig({}), false);
+});
+
+test('zählt ab der ersten eigenen Eingabe, wenn noch nie exportiert wurde', () => {
+  assert.equal(faellig({ ersteAenderung: vor(8), letzteAenderung: vor(1) }), true);
+  assert.equal(faellig({ ersteAenderung: vor(3), letzteAenderung: vor(1) }), false);
+});

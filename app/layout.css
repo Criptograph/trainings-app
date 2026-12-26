@@ -186,29 +186,100 @@ p {
   color: var(--text-leise);
 }
 
-/* Meldung über eine neue Version */
-.meldung {
+/* Meldungen am unteren Rand */
+.meldungen {
   position: fixed;
   z-index: 1;
   inset: auto 0 calc(env(safe-area-inset-bottom) + var(--leiste));
-  display: flex;
-  align-items: center;
-  gap: 12px;
   max-width: 560px;
   margin: 0 auto;
-  padding: 8px 20px;
+}
+
+.meldung {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 4px 8px 12px 20px;
   background: var(--flaeche);
   border-top: 1px solid var(--linie);
 }
 
-.meldung span {
-  flex: 1;
+.meldung-zu {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-leise);
+  cursor: pointer;
+}
+
+.meldung-zu svg {
+  width: 22px;
+  height: 22px;
 }
 
 .meldung .knopf {
-  width: auto;
-  min-height: 48px;
+  grid-column: 1 / -1;
+  width: calc(100% - 12px);
   margin: 0;
+}
+
+/* Hinweis, während eine Datei ins Fenster gezogen wird */
+.zieht-datei::after {
+  content: 'Datei zum Importieren hier loslassen';
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--akzent);
+  color: var(--text-auf-akzent);
+  font: 700 26px/1.3 var(--schrift-titel);
+  text-align: center;
+  pointer-events: none;
+}
+
+.abschnitt {
+  margin-top: 32px;
+}
+
+/* Plan */
+.block {
+  margin: 32px 0 4px;
+}
+
+.woche summary {
+  color: var(--akzent);
+  font: 600 18px/48px var(--schrift-titel);
+  cursor: pointer;
+}
+
+.einheit {
+  margin-bottom: 12px;
+  padding: 14px 18px;
+  background: var(--flaeche);
+  border-radius: var(--rundung-flaeche);
+}
+
+.einheit h3 {
+  margin: 0;
+  font: 700 18px/1.3 var(--schrift-titel);
+}
+
+.einheit p {
+  margin: 2px 0 8px;
+}
+
+.einheit ol {
+  margin: 0;
+  padding-left: 24px;
+}
+
+.einheit li {
+  margin: 4px 0;
 }
 
 /* Gerätetest */

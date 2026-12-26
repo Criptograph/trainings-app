@@ -1,16 +1,20 @@
 // Meldet den Service Worker an und bietet neue Versionen an.
 // Eine neue Version wird nie von selbst aktiv, damit sie kein Training unterbricht.
+import { zeigeMeldung } from './meldung.js';
+
 let registrierung;
 let nutzerWillWechsel = false;
 
 function zeigeNeueVersion(wartend) {
-  const meldung = document.getElementById('meldung');
-  meldung.innerHTML = '<span>Eine neue Version ist da.</span><button class="knopf" type="button">Aktualisieren</button>';
-  meldung.querySelector('button').addEventListener('click', () => {
-    nutzerWillWechsel = true;
-    wartend.postMessage('uebernehmen');
+  zeigeMeldung({
+    id: 'neue-version',
+    text: 'Eine neue Version ist da.',
+    knopf: 'Aktualisieren',
+    aktion: () => {
+      nutzerWillWechsel = true;
+      wartend.postMessage('uebernehmen');
+    },
   });
-  meldung.hidden = false;
 }
 
 function beobachte(neuer) {

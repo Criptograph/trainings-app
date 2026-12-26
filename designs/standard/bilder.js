@@ -23,5 +23,6 @@ export const bilder = {
   symbolVerlauf: () => symbol('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   symbolStatistik: () => symbol('<path d="M5 20v-5M12 20V10M19 20V4"/>'),
   symbolEinstellungen: () => symbol('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>'),
+  symbolSchliessen: () => symbol('<path d="M6 6l12 12M18 6L6 18"/>'),
   symbolZurueck: () => symbol('<path d="M15 5l-7 7 7 7"/>'),
 };

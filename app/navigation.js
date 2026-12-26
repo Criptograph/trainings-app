@@ -32,7 +32,6 @@ function zeigeBildschirm() {
   aufraeumen?.();
   inhalt.replaceChildren();
   aufraeumen = bildschirme[id].zeige(inhalt);
-  window.scrollTo(0, 0);
 
   document.querySelectorAll('#navigation a').forEach((link) => {
     if (link.dataset.id === id) link.setAttribute('aria-current', 'page');
@@ -46,7 +45,10 @@ export function starteNavigation() {
     .join('');
   window.addEventListener('hashchange', () => {
     zeigeBildschirm();
+    window.scrollTo(0, 0);
     document.getElementById('inhalt').focus({ preventScroll: true });
   });
+  // Nach einem Import zeigt der offene Bildschirm sofort den neuen Stand.
+  window.addEventListener('daten-geaendert', zeigeBildschirm);
   zeigeBildschirm();
 }
