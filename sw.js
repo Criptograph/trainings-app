@@ -1,0 +1,73 @@
+// Service Worker: legt alle Dateien der App auf dem Gerät ab, damit sie ohne Internet startet.
+
+// Der folgende Abschnitt wird von werkzeuge/vor-dem-hochladen.sh geschrieben. Nicht von Hand ändern.
+// ANFANG DATEILISTE
+const VERSION = '9efa8a6';
+const DATEIEN = [
+  'app/app.js',
+  'app/bildschirme/einstellungen.js',
+  'app/bildschirme/geraetetest.js',
+  'app/bildschirme/plan.js',
+  'app/bildschirme/start.js',
+  'app/bildschirme/statistik.js',
+  'app/bildschirme/verlauf.js',
+  'app/design.js',
+  'app/layout.css',
+  'app/navigation.js',
+  'app/offline.js',
+  'app/testspeicher.js',
+  'app/ton.js',
+  'app/wach.js',
+  'designs/index.js',
+  'designs/standard/animationen.css',
+  'designs/standard/bilder.js',
+  'designs/standard/design.js',
+  'designs/standard/farben.css',
+  'designs/standard/texte.js',
+  'designs/standard/toene.js',
+  'index.html',
+  'manifest.webmanifest',
+  'symbole/symbol-180.png',
+  'symbole/symbol-192.png',
+  'symbole/symbol-512.png',
+];
+// ENDE DATEILISTE
+
+// Alle Seiten unter derselben github.io-Adresse teilen sich den Zwischenspeicher.
+// Der Vorsatz verhindert, dass die App fremde Einträge anfasst.
+const VORSATZ = 'trainings-app-';
+const SPEICHER = VORSATZ + VERSION;
+
+self.addEventListener('install', (ereignis) => {
+  ereignis.waitUntil((async () => {
+    const speicher = await caches.open(SPEICHER);
+    await speicher.addAll(DATEIEN.map((datei) => new Request(datei, { cache: 'reload' })));
+  })());
+});
+
+self.addEventListener('activate', (ereignis) => {
+  ereignis.waitUntil((async () => {
+    for (const name of await caches.keys()) {
+      if (name.startsWith(VORSATZ) && name !== SPEICHER) await caches.delete(name);
+    }
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', (ereignis) => {
+  if (ereignis.data === 'uebernehmen') self.skipWaiting();
+  if (ereignis.data === 'version') ereignis.ports[0].postMessage(VERSION);
+});
+
+self.addEventListener('fetch', (ereignis) => {
+  const { request } = ereignis;
+  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+
+  ereignis.respondWith((async () => {
+    const speicher = await caches.open(SPEICHER);
+    const gespeichert = request.mode === 'navigate'
+      ? await speicher.match('index.html')
+      : await speicher.match(request);
+    return gespeichert ?? fetch(request);
+  })());
+});

@@ -1,0 +1,23 @@
+/* Farben, Schrift und Formen des Standard-Designs. */
+:root {
+  color-scheme: light;
+
+  --hintergrund: #E7ECEF;
+  --flaeche: #FFFFFF;
+  --text: #17252E;
+  --text-leise: #4C5C67;
+  --linie: #BCC8D0;
+  --akzent: #1D5470;
+  --text-auf-akzent: #FFFFFF;
+
+  /* Feste Bedeutungen: nur für „Zeit um“ und nur für „Superwoche“ verwenden. */
+  --zeit-um: #C62828;
+  --text-auf-zeit-um: #FFFFFF;
+  --superwoche: #8A6100;
+
+  --schrift: system-ui, -apple-system, sans-serif;
+  --schrift-titel: ui-rounded, system-ui, -apple-system, sans-serif;
+
+  --rundung-knopf: 14px;
+  --rundung-flaeche: 6px;
+}

@@ -1,0 +1,23 @@
+/* Bewegungen des Standard-Designs. */
+.knopf,
+.navigation a {
+  transition: opacity 120ms ease-out, transform 120ms ease-out;
+}
+
+.knopf:active,
+.navigation a:active {
+  opacity: 0.75;
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .knopf,
+  .navigation a {
+    transition: none;
+  }
+
+  .knopf:active,
+  .navigation a:active {
+    transform: none;
+  }
+}

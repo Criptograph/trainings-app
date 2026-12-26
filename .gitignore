@@ -1,0 +1,24 @@
+# Dieses Projekt ist auf GitHub öffentlich sichtbar.
+# Deshalb gilt: Alles ist gesperrt, nur die App selbst ist freigegeben.
+# Konzept, Plan-Datei, Exporte, STAND.md und CLAUDE.md bleiben nur auf dem Mac.
+
+/*
+
+!/.gitignore
+!/.gitattributes
+!/.nojekyll
+!/index.html
+!/manifest.webmanifest
+!/sw.js
+!/app/
+!/designs/
+!/symbole/
+!/werkzeuge/
+
+# Zusätzliche Sicherung, falls eine private Datei in einem freigegebenen Ordner landet
+*.json
+*.md
+*.csv
+*.pdf
+*.zip
+.DS_Store
