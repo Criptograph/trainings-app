@@ -22,6 +22,16 @@ body {
   display: none !important;
 }
 
+/* Deckt den Bereich hinter Uhrzeit und Akkuanzeige ab, damit dort kein Text durchscheint. */
+body::before {
+  content: '';
+  position: fixed;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top);
+  background: var(--hintergrund);
+}
+
 :focus-visible {
   outline: 3px solid var(--akzent);
   outline-offset: 2px;

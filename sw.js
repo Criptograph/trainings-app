@@ -2,7 +2,7 @@
 
 // Der folgende Abschnitt wird von werkzeuge/vor-dem-hochladen.sh geschrieben. Nicht von Hand ändern.
 // ANFANG DATEILISTE
-const VERSION = '9efa8a6';
+const VERSION = '42f6f8b';
 const DATEIEN = [
   'app/app.js',
   'app/bildschirme/einstellungen.js',
