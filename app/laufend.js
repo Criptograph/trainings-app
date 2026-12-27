@@ -1,8 +1,10 @@
 // Merkt sich das laufende Training auf dem Gerät. Schließt sich die App, geht es an derselben Stelle weiter.
-// Es steht nicht im Export. Fertige Trainings werden erst ab Schritt 5 gespeichert.
-import { zeigeMeldung } from './meldung.js';
-import { liesEinstellung, setzeEinstellung } from './speicher.js';
+// Es steht nicht im Export. Erst schliesseTrainingAb() macht daraus ein gespeichertes Training.
+import { baueHistorie } from './auswertung.js';
+import { schliesseMeldung, zeigeMeldung } from './meldung.js';
+import { alle, liesEinstellung, setzeEinstellung, speichereZusammen } from './speicher.js';
 import { schalteTonFrei } from './ton.js';
+import { alsEintraege, ergaenzeAltes } from './training.js';
 import { bildschirmAn } from './wach.js';
 
 let geladen;
@@ -16,7 +18,7 @@ const merkeAnzeige = (training) => document.body.classList.toggle('im-training',
 export function laufendesTraining() {
   geladen ??= liesEinstellung('training').then((training) => {
     merkeAnzeige(training);
-    return training;
+    return training && ergaenzeAltes(training);
   }).catch((fehler) => {
     geladen = undefined;
     throw fehler;
@@ -30,9 +32,29 @@ export function merkeTraining(training) {
   merkeAnzeige(training);
   warteschlange = warteschlange.then(() => setzeEinstellung('training', training)).catch((fehler) => zeigeMeldung({
     id: 'training',
-    text: `Der Timer konnte nicht gesichert werden (${fehler?.name}). Er läuft weiter, solange die App offen bleibt.`,
+    text: `Dein Training konnte nicht gesichert werden (${fehler?.name}). Es läuft weiter, solange die App offen bleibt.`,
   }));
   return warteschlange;
+}
+
+// Speichert das fertige Training. Im selben Vorgang enden das laufende Training und der Entwurf aus der Vorschau.
+// So kann es weder verloren gehen noch doppelt entstehen, auch wenn sich die App genau dabei schließt.
+export async function schliesseTrainingAb(training) {
+  if (training.teiler) throw new Error('Der Schnelltest wird nie gespeichert.');
+  await warteschlange;
+  const { eintrag, saetze } = alsEintraege(training);
+  await speichereZusammen(
+    [['trainings', eintrag], ...saetze.map((satz) => ['saetze', satz])],
+    { training: undefined, entwurf: undefined },
+  );
+  geladen = Promise.resolve();
+  merkeAnzeige();
+}
+
+// Alle gespeicherten Trainings mit ihren Sätzen, das neueste zuerst
+export async function ladeHistorie() {
+  const [trainings, saetze] = await Promise.all([alle('trainings'), alle('saetze')]);
+  return baueHistorie(trainings, saetze);
 }
 
 // Ton und wacher Bildschirm. Muss direkt bei einem Tipp aufgerufen werden, sonst lehnt das iPhone ab.
@@ -46,6 +68,7 @@ export function machBereit() {
 
 export function starteTraining(training) {
   machBereit();
+  schliesseMeldung('training-ende'); // Ihr „Rückgängig“ würde das neue Training ersetzen.
   merkeTraining(training);
   location.replace('#/training');
 }

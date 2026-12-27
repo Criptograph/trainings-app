@@ -1,0 +1,70 @@
+// Summen, Vergleich und Werte vom letzten Mal (Konzept, Kapitel 4.3, 5.2 und 7.2).
+//
+// Alles wird aus den gespeicherten Trainings und Sätzen berechnet und selbst nie gespeichert.
+// historie: gespeicherte Trainings mit ihren Sätzen, das neueste zuerst
+import { weichtAb } from './einheit.js';
+
+const NACHBRENNER_SEKUNDEN = 600;
+
+export function baueHistorie(trainings, saetze) {
+  const nachTraining = Map.groupBy(saetze, ({ trainingId }) => trainingId);
+  return trainings
+    .toSorted((a, b) => (a.beginn < b.beginn ? 1 : -1))
+    .map((training) => ({ ...training, saetze: nachTraining.get(training.id) ?? [] }));
+}
+
+// Bei einseitigen Übungen trägt der Nutzer die Zahl pro Seite ein, gezählt werden beide Seiten.
+// Im Zirkel gilt die Zahl aus dem Buch insgesamt.
+export const zaehltDoppelt = (methode, istEinseitig) => istEinseitig && methode !== 'zirkel';
+
+// istEinseitig: Funktion, die eine Variante beurteilt
+export const summeVon = (methode, saetze, istEinseitig) => saetze.reduce((summe, { varianteId, wiederholungen }) =>
+  summe + wiederholungen * (zaehltDoppelt(methode, istEinseitig(varianteId)) ? 2 : 1), 0);
+
+export const trainierteSekunden = (gruppen) =>
+  gruppen.reduce((summe, { trainiertSekunden = 0 }) => summe + trainiertSekunden, 0);
+
+// Zahlen derselben Variante mit derselben Methode vom letzten Mal: [{ nummer, wiederholungen }] oder undefined
+export function letzteReihe(historie, { methode, varianteId, stelle }) {
+  for (const training of historie) {
+    if (training.methode !== methode) continue;
+    // Im Übungspaar sind vorne 1–5 Wiederholungen vorgesehen, hinten 6–12.
+    const passende = training.saetze.filter((satz) =>
+      satz.varianteId === varianteId && (methode !== 'supersatz' || satz.stelle === stelle));
+    if (passende.length === 0) continue;
+    const erste = passende.reduce((a, b) => (b.gruppe < a.gruppe ? b : a));
+    return passende
+      .filter((satz) => satz.gruppe === erste.gruppe && satz.stelle === erste.stelle)
+      .map(({ nummer, wiederholungen }) => ({ nummer, wiederholungen }))
+      .sort((a, b) => a.nummer - b.nummer);
+  }
+  return undefined;
+}
+
+// Ein Nachbrenner ist ein Stufenintervall mit zweiter Übung.
+export const istNachbrenner = (methode, { uebungen }) => methode === 'stufenintervall' && uebungen.length > 1;
+
+export function letzteNachbrennerDauer(historie) {
+  for (const { methode, tatsaechlich } of historie) {
+    const letzter = tatsaechlich.findLast((gruppe) => istNachbrenner(methode, gruppe) && !gruppe.ausgelassen);
+    if (letzter) return letzter.dauerSekunden;
+  }
+  return NACHBRENNER_SEKUNDEN;
+}
+
+// Dieselbe Einheit heißt: gleiche Einheit im Programm oder gleicher Inhalt im Plan.
+const istDieselbeEinheit = (a, b) =>
+  a.einheitId === b.einheitId || (a.methode === b.methode && !weichtAb(a.plan, b.plan));
+
+export const letztesGleiches = (historie, training) => historie.find((anderes) =>
+  anderes.beginn < training.beginn && anderes.saetze.length > 0 && istDieselbeEinheit(anderes, training));
+
+// unterschied: undefined, wenn es nichts zu vergleichen gibt
+export function vergleiche(historie, training, istEinseitig) {
+  const summe = summeVon(training.methode, training.saetze, istEinseitig);
+  const letztes = training.saetze.length > 0 && letztesGleiches(historie, training);
+  return {
+    summe,
+    unterschied: letztes ? summe - summeVon(letztes.methode, letztes.saetze, istEinseitig) : undefined,
+  };
+}

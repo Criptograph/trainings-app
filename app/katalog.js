@@ -21,6 +21,7 @@ export async function ladeKatalog() {
     varianten,
     nameVon,
     bereichVon: (varianteId) => uebungVon(varianteId)?.bereich,
+    istEinseitig: (varianteId) => Boolean(uebungVon(varianteId)?.einseitig),
     // Übung einer Einheit als HTML, mit Zahl (Zirkel) und Hinweis
     alsHtml: ({ varianteId, wiederholungen, hinweis }) => [
       wiederholungen && `${sicher(wiederholungen)} ×`,

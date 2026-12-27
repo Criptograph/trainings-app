@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aendereDauer, aendereWiederholungen, beschreibeUmfang, entferneUebung, ergaenzeUebung, fuegeGruppeHinzu,
-  gesamtDauer, naechsteEinheit, ordneAuswahl, tauscheUebung, weichtAb,
+  aendereDauer, aendereWiederholungen, beschreibeUmfang, entferneNachbrenner, entferneUebung, ergaenzeUebung, fuegeGruppeHinzu,
+  gesamtDauer, naechsteEinheit, naechsteNachbrennerDauer, ordneAuswahl, tauscheUebung, verstelleDauer, weichtAb,
 } from '../../app/einheit.js';
 
 const stufen = () => [
@@ -81,6 +81,29 @@ test('ein halbes Übungspaar lässt sich ergänzen', () => {
   assert.deepEqual(ids(ergaenzeUebung(halb, 0, 'x')), [['a', 'x']]);
 });
 
+// Nachbrenner
+
+test('ein Nachbrenner ergänzt eine zweite Übung und die Dauer', () => {
+  const neu = ergaenzeUebung(stufen(), 0, 'x', 600);
+  assert.deepEqual(ids(neu), [['a', 'x'], ['b']]);
+  assert.deepEqual(neu.map(({ dauerSekunden }) => dauerSekunden), [600, 450]);
+});
+
+test('ohne Nachbrenner gilt wieder die übliche Dauer, die Einheit entspricht dann dem Plan', () => {
+  assert.equal(weichtAb(stufen(), entferneNachbrenner(ergaenzeUebung(stufen(), 0, 'x', 600), 0, 1)), false);
+});
+
+test('auch die erste Übung eines Nachbrenners lässt sich entfernen', () => {
+  assert.deepEqual(entferneNachbrenner(ergaenzeUebung(stufen(), 0, 'x', 600), 0, 0)[0],
+    { dauerSekunden: 450, uebungen: [{ varianteId: 'x' }] });
+});
+
+test('spontan muss die Dauer des Nachbrenners länger sein als die Zeit, die schon läuft', () => {
+  assert.equal(naechsteNachbrennerDauer(600, 100), 600);
+  assert.equal(naechsteNachbrennerDauer(600, 600), 630);
+  assert.equal(naechsteNachbrennerDauer(600, 641), 660);
+});
+
 // Dauer
 
 test('die Dauer ändert sich im Takt der Methode', () => {
@@ -109,6 +132,13 @@ test('zur Dauer steht dabei, wie viele Sätze oder Runden hineinpassen', () => {
   assert.equal(beschreibeUmfang('hochintensitaet', 240), '8 Runden');
   assert.equal(beschreibeUmfang('stufenintervall', 450), '');
   assert.equal(beschreibeUmfang('zirkel', 1200), '');
+});
+
+test('die Dauer eines spontanen Nachbrenners fällt nicht unter die Zeit, die schon läuft', () => {
+  assert.equal(verstelleDauer(600, 'stufenintervall', 1, 570), 630);
+  assert.equal(verstelleDauer(600, 'stufenintervall', -1, 570), 570);
+  assert.equal(verstelleDauer(570, 'stufenintervall', -1, 570), 570);
+  assert.equal(verstelleDauer(3600, 'stufenintervall', 1, 570), 3600);
 });
 
 // Wiederholungen im Zirkel

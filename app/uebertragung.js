@@ -1,5 +1,6 @@
 // Export, Import und Erinnerung (Konzept, Kapitel 9.8).
 import { baueDatei, beschreibeImport, istExportFaellig, liesDatei } from './abgleich.js';
+import { alsTag } from './format.js';
 import { schliesseMeldung, zeigeMeldung } from './meldung.js';
 import {
   alleBereiche, liesEinstellung, macheImportRueckgaengig, setzeEinstellung, uebernimmImport,
@@ -22,10 +23,9 @@ async function baueExport() {
   const erstellt = jetzt.toISOString();
   const bereiche = await alleBereiche();
   const zahl = (wert) => String(wert).padStart(2, '0');
-  const tag = [jetzt.getFullYear(), zahl(jetzt.getMonth() + 1), zahl(jetzt.getDate())].join('-');
   return {
     erstellt,
-    name: `trainings-app-export-${tag}-${zahl(jetzt.getHours())}${zahl(jetzt.getMinutes())}`,
+    name: `trainings-app-export-${alsTag(jetzt)}-${zahl(jetzt.getHours())}${zahl(jetzt.getMinutes())}`,
     inhalt: JSON.stringify(baueDatei(bereiche, erstellt)),
     leer: Object.values(bereiche).every((eintraege) => eintraege.length === 0),
   };

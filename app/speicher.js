@@ -1,7 +1,7 @@
 // Datenspeicher der App. Alles liegt nur auf diesem Gerät (Konzept, Kapitel 10).
 //
 // Regeln für jeden Eintrag (Kapitel 10.3):
-// - Er hat id, erstellt und geaendert. Darum kümmert sich speichere().
+// - Er hat id, erstellt und geaendert. Darum kümmern sich speichere() und speichereZusammen().
 // - Gelöscht heißt „geloescht: true“. Der Eintrag bleibt erhalten, damit der Import davon erfährt.
 // - Berechnetes wie Streak oder Bestwerte wird nicht gespeichert.
 import { BEREICHE, berechneImport, berechneRueckgaengig, naechsteZeit } from './abgleich.js';
@@ -73,19 +73,34 @@ export async function alle(bereich) {
   return eintraege.filter((eintrag) => !eintrag.geloescht);
 }
 
-export function speichere(bereich, eintrag) {
-  return fuehreAus([bereich, EINSTELLUNGEN], 'readwrite', async (lager) => {
-    const id = eintrag.id ?? crypto.randomUUID();
-    const bisher = await warteAuf(lager(bereich).get(id));
-    const zeit = naechsteZeit(bisher?.geaendert);
-    const neu = { ...eintrag, id, erstellt: bisher?.erstellt ?? zeit, geaendert: zeit };
-    lager(bereich).put(neu);
+// Speichert mehrere Einträge in einem Vorgang: Entweder sind danach alle da oder keiner.
+// eintraege: [[bereich, eintrag], …]
+// einstellungen: Angaben dieses Geräts, die sich im selben Vorgang ändern, zum Beispiel { entwurf: undefined }
+export function speichereZusammen(eintraege, einstellungen = {}) {
+  const bereiche = new Set(eintraege.map(([bereich]) => bereich));
+  return fuehreAus([...bereiche, EINSTELLUNGEN], 'readwrite', async (lager) => {
+    const neue = [];
+    for (const [bereich, eintrag] of eintraege) {
+      const id = eintrag.id ?? crypto.randomUUID();
+      const bisher = await warteAuf(lager(bereich).get(id));
+      const zeit = naechsteZeit(bisher?.geaendert);
+      const neu = { ...eintrag, id, erstellt: bisher?.erstellt ?? zeit, geaendert: zeit };
+      lager(bereich).put(neu);
+      neue.push(neu);
+    }
+    for (const [name, wert] of Object.entries(einstellungen)) lager(EINSTELLUNGEN).put(wert, name);
 
     // Für die Erinnerung an den Export
+    const zeit = neue.map(({ geaendert }) => geaendert).sort().at(-1);
     if (!await warteAuf(lager(EINSTELLUNGEN).get('ersteAenderung'))) lager(EINSTELLUNGEN).put(zeit, 'ersteAenderung');
     lager(EINSTELLUNGEN).put(zeit, 'letzteAenderung');
-    return neu;
+    return neue;
   });
+}
+
+export async function speichere(bereich, eintrag) {
+  const [neu] = await speichereZusammen([[bereich, eintrag]]);
+  return neu;
 }
 
 export async function loesche(bereich, id) {

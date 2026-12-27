@@ -434,6 +434,7 @@ p {
 }
 
 .stelle {
+  flex: none;
   margin: 0;
   font: 700 20px/1.2 var(--schrift-titel);
   font-variant-numeric: tabular-nums;
@@ -445,9 +446,9 @@ p {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 260px;
+  min-height: 190px;
   margin: 0 -20px 12px;
-  padding: 20px;
+  padding: 12px 20px;
   background: var(--flaeche);
   text-align: center;
 }
@@ -470,8 +471,8 @@ p {
 }
 
 .anzeige-uhr {
-  margin: 20px 0 12px;
-  font: 700 clamp(72px, 25vw, 128px)/1 var(--schrift-titel);
+  margin: 12px 0 8px;
+  font: 700 clamp(68px, 23vw, 120px)/1 var(--schrift-titel);
   font-variant-numeric: tabular-nums;
 }
 
@@ -490,14 +491,27 @@ p {
   color: var(--text-auf-akzent);
 }
 
+/* Übungspaar: Zwei Zahlenreihen brauchen Platz, die Uhr füllt den Rest. */
+.anzeige-paar {
+  min-height: 112px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  container-type: size;
+}
+
+.anzeige-paar .anzeige-rest:empty {
+  display: none;
+}
+
+.anzeige-paar .anzeige-uhr {
+  margin: 4px 0;
+  font-size: clamp(44px, 45cqh, 110px);
+}
+
 /* Rot heißt „Zeit um“ und kommt sonst nirgends vor. */
 .anzeige[data-zustand='um'] {
   background: var(--zeit-um);
   color: var(--text-auf-zeit-um);
-}
-
-.los-leiste .knopf + .knopf {
-  margin-top: 12px;
 }
 
 [data-bildschirm='training'] .los-leiste .knopf {
@@ -508,7 +522,176 @@ p {
   visibility: hidden;
 }
 
-.zeiten {
+/* „Hochintensitätssätze“ muss neben den Zähler passen. */
+[data-bildschirm='training'] h1 {
+  font-size: 26px;
+}
+
+[data-bildschirm='training'] .inhalt > .anzeige-uebung {
+  margin-bottom: 16px;
+}
+
+/* Zahlen antippen: groß genug für schwitzige Finger */
+.eingabe {
+  margin-bottom: 4px;
+}
+
+.eingabe > .leise {
+  margin: 8px 0 16px;
+  text-align: center;
+}
+
+/* Der Platz bleibt frei, damit nach dem Vorlauf nichts springt. */
+.eingabe[data-zustand='vorlauf'] :is(.reihe-summe, .plaetze, .zahlen, .runde-fertig, .eingabe-mehr) {
+  visibility: hidden;
+}
+
+.reihe {
+  display: grid;
+  grid-template: 'titel summe' 'plaetze plaetze' 'zahlen zahlen' / 1fr auto;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+}
+
+.reihe-paar {
+  grid-template: 'titel titel' 'plaetze summe' 'zahlen zahlen' / 1fr auto;
+}
+
+.reihe-titel {
+  grid-area: titel;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.reihe-summe {
+  grid-area: summe;
+  align-self: center;
+  margin: 0;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lange Reihen lassen sich seitlich schieben. */
+.plaetze {
+  display: flex;
+  grid-area: plaetze;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  margin-left: -20px;
+  padding-left: 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.plaetze button {
+  flex: none;
+  min-width: 40px;
+  height: 44px;
+  padding: 0 6px;
+  border: 2px solid transparent;
+  border-radius: var(--rundung-knopf);
+  background: var(--flaeche);
+  color: var(--text);
+  font: 700 18px/1 var(--schrift-titel);
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.plaetze .naechster {
+  border-color: var(--akzent);
+}
+
+.plaetze [aria-pressed='true'] {
+  background: var(--text);
+  color: var(--flaeche);
+}
+
+.zahlen {
+  display: grid;
+  grid-area: zahlen;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.zahlen button,
+.eingabe-mehr button {
+  padding: 4px;
+  border: 2px solid var(--akzent);
+  border-radius: var(--rundung-knopf);
+  background: transparent;
+  color: var(--akzent);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.zahlen button {
+  height: 64px;
+  font: 700 28px/1 var(--schrift-titel);
+}
+
+.zahlen .eigene {
+  font: 600 16px/1.2 var(--schrift-titel);
+}
+
+.zahlen .wahrscheinlich {
+  background: var(--akzent);
+  color: var(--text-auf-akzent);
+}
+
+.runde-fertig {
+  grid-area: zahlen;
+  min-height: 88px;
+  margin: 0;
+  font-size: 24px;
+}
+
+.eingabe-mehr {
+  display: flex;
+  gap: 8px;
+}
+
+.eingabe-mehr button {
+  flex: 1;
+  height: 48px;
+  border-color: var(--linie);
+  font: 600 16px/1.2 var(--schrift-titel);
+}
+
+.eingabe-mehr button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Zusammenfassung */
+.gesamt {
+  margin: 0 -20px 16px;
+  padding: 20px;
+  background: var(--flaeche);
+  text-align: center;
+}
+
+.gesamt p {
+  margin: 6px 0 0;
+}
+
+.gesamt .gesamt-zahl {
+  font: 700 clamp(68px, 23vw, 120px)/1 var(--schrift-titel);
+  font-variant-numeric: tabular-nums;
+}
+
+.gesamt .gesamt-vergleich {
+  font: 700 20px/1.3 var(--schrift-titel);
+}
+
+.karte-uebungen small {
+  display: block;
+  font: 400 15px/1.4 var(--schrift);
+  font-variant-numeric: tabular-nums;
+}
+
+.ergebnisse {
   margin: 0 0 12px;
   padding: 0;
   list-style: none;
@@ -516,11 +699,11 @@ p {
   border-radius: var(--rundung-flaeche);
 }
 
-.zeiten li + li {
+.ergebnisse li + li {
   border-top: 1px solid var(--linie);
 }
 
-.zeiten button {
+.ergebnisse button {
   display: flex;
   align-items: center;
   gap: 16px;

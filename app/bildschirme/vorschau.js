@@ -1,27 +1,23 @@
 // Die nächste Einheit vor dem Training, alles änderbar (Konzept, Kapitel 9.3).
+import { istNachbrenner, letzteNachbrennerDauer, letzteReihe, zaehltDoppelt } from '../auswertung.js';
 import { schliesseAuswahl, waehleUebung } from '../auswahl.js';
 import { bild } from '../design.js';
 import {
-  aendereDauer, aendereWiederholungen, beschreibeUmfang, entferneUebung, ergaenzeUebung, fuegeGruppeHinzu,
-  gesamtDauer, naechsteEinheit, ordneAuswahl, tauscheUebung, verschiebeEintrag, verschiebeGruppe, verschiebeUebung,
-  weichtAb,
+  aendereDauer, aendereWiederholungen, beschreibeUmfang, entferneNachbrenner, entferneUebung, ergaenzeUebung,
+  fuegeGruppeHinzu, gesamtDauer, naechsteEinheit, ordneAuswahl, tauscheUebung, verschiebeEintrag, verschiebeGruppe,
+  verschiebeUebung, weichtAb,
 } from '../einheit.js';
 import { liesEntwurf, merkeEntwurf } from '../entwurf.js';
 import { alsMinuten, alsUhr, sicher } from '../format.js';
 import { ladeKatalog } from '../katalog.js';
-import { laufendesTraining, starteTraining } from '../laufend.js';
+import { ladeHistorie, laufendesTraining, starteTraining } from '../laufend.js';
 import { schliesseMeldung, zeigeMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
+import { regler } from '../regler.js';
 import { alle } from '../speicher.js';
 import { neuesTraining } from '../training.js';
 import { macheVerschiebbar } from '../verschieben.js';
-
-const regler = (aktion, stelle, wert, zusatz, namen) => `
-  <div class="regler">
-    <button type="button" data-aktion="${aktion}" data-stelle="${stelle}" data-richtung="-1" aria-label="${namen[0]}">−</button>
-    <output>${wert}${zusatz ? `<small>${zusatz}</small>` : ''}</output>
-    <button type="button" data-aktion="${aktion}" data-stelle="${stelle}" data-richtung="1" aria-label="${namen[1]}">+</button>
-  </div>`;
+import { beschreibeReihe } from '../zahlen.js';
 
 export function zeige(ort) {
   ort.innerHTML = `
@@ -45,7 +41,9 @@ export function zeige(ort) {
 }
 
 async function baueAuf(bereich, istVerlassen) {
-  const [laufendes, plan, katalog] = await Promise.all([laufendesTraining(), alle('buchplan'), ladeKatalog()]);
+  const [laufendes, plan, katalog, historie] = await Promise.all([
+    laufendesTraining(), alle('buchplan'), ladeKatalog(), ladeHistorie(),
+  ]);
   if (laufendes) {
     if (!istVerlassen()) location.replace('#/training');
     return;
@@ -60,6 +58,17 @@ async function baueAuf(bereich, istVerlassen) {
   let offeneGruppe;
   if (istVerlassen()) return;
 
+  // Zahlen vom letzten Mal (Kapitel 9.3). Im Zirkel gelten die Runden für alle Übungen zusammen.
+  const zuletzt = ({ varianteId }, stelle) => {
+    const reihe = letzteReihe(historie, { methode, varianteId, stelle }) ?? [];
+    const text = beschreibeReihe(methode, reihe, zaehltDoppelt(methode, katalog.istEinseitig(varianteId)));
+    return text ? `<small class="leise">Zuletzt ${text}</small>` : '';
+  };
+
+  const namen = (uebungen) => uebungen.map((uebung, stelle) =>
+    `<span>${katalog.alsHtml(uebung)}${methode === 'zirkel' ? '' : zuletzt(uebung, stelle)}</span>`).join('')
+    + (methode === 'zirkel' && uebungen.length > 0 ? zuletzt(uebungen[0], 0) : '');
+
   const uebungAendern = (uebung, stelle, einzige) => `
     <div class="aendern-uebung">
       ${einzige ? '' : `<p>${katalog.alsHtml(uebung)}</p>`}
@@ -73,12 +82,13 @@ async function baueAuf(bereich, istVerlassen) {
   const karte = ({ dauerSekunden, uebungen }, nummer) => `
     <details class="karte" data-gruppe="${nummer}" ${nummer === offeneGruppe ? 'open' : ''}>
       <summary>
-        <span class="karte-uebungen">${uebungen.map((uebung) => `<span>${katalog.alsHtml(uebung)}</span>`).join('')}</span>
+        <span class="karte-uebungen">${namen(uebungen)}</span>
         <span class="karte-dauer">${alsUhr(dauerSekunden)}<small class="wenn-zu">Ändern</small><small class="wenn-offen">Fertig</small></span>
       </summary>
       ${uebungen.map((uebung, stelle) => uebungAendern(uebung, stelle, uebungen.length === 1 && methode !== 'zirkel')).join('')}
       ${methode === 'supersatz' && uebungen.length < 2 ? '<button class="knopf knopf-ruhig" type="button" data-aktion="ergaenzen">Zweite Übung hinzufügen</button>' : ''}
-      <p class="leise">Dauer</p>
+      ${methode === 'stufenintervall' && uebungen.length < 2 ? '<button class="knopf knopf-ruhig" type="button" data-aktion="nachbrenner">Nachbrenner einbauen</button>' : ''}
+      <p class="leise">${istNachbrenner(methode, { uebungen }) ? 'Nachbrenner, Dauer für beide Übungen' : 'Dauer'}</p>
       ${regler('dauer', 0, alsUhr(dauerSekunden), beschreibeUmfang(methode, dauerSekunden), ['Kürzer', 'Länger'])}
     </details>`;
 
@@ -133,7 +143,8 @@ async function baueAuf(bereich, istVerlassen) {
     dauer: (gruppe, stelle, richtung, knopf) => uebernimm(aendereDauer(gruppen, gruppe, methode, richtung), knopf),
     wiederholungen: (gruppe, stelle, richtung, knopf) => uebernimm(aendereWiederholungen(gruppen, gruppe, stelle, richtung), knopf),
     entfernen: (gruppe, stelle) => {
-      const neu = entferneUebung(gruppen, gruppe, stelle);
+      const entferne = istNachbrenner(methode, gruppen[gruppe]) ? entferneNachbrenner : entferneUebung;
+      const neu = entferne(gruppen, gruppe, stelle);
       if (neu.length < gruppen.length) offeneGruppe = undefined;
       uebernimm(neu);
     },
@@ -145,6 +156,11 @@ async function baueAuf(bereich, istVerlassen) {
     ergaenzen: async (gruppe) => {
       const neue = await frageUebung('Zweite Übung wählen', bereicheDerEinheit());
       if (neue) uebernimm(ergaenzeUebung(gruppen, gruppe, neue));
+    },
+    nachbrenner: async (gruppe) => {
+      const bereich = katalog.bereichVon(gruppen[gruppe].uebungen[0].varianteId);
+      const neue = await frageUebung('Zweite Übung wählen', [bereich].filter(Boolean));
+      if (neue) uebernimm(ergaenzeUebung(gruppen, gruppe, neue, letzteNachbrennerDauer(historie)));
     },
     hinzufuegen: async () => {
       const neue = await frageUebung(methode === 'supersatz' ? 'Erste Übung wählen' : 'Übung hinzufügen', bereicheDerEinheit());

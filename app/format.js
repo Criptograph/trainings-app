@@ -13,3 +13,10 @@ export const alsUhr = (sekunden) =>
 
 // 1800 wird zu „30 min“, 1830 zu „30,5 min“
 export const alsMinuten = (sekunden) => `${(sekunden / 60).toLocaleString('de-DE')}\u00a0min`;
+
+// Kalendertag auf diesem Gerät, zum Beispiel „2026-12-28“
+export function alsTag(zeit) {
+  const datum = new Date(zeit);
+  const zahl = (wert) => String(wert).padStart(2, '0');
+  return [datum.getFullYear(), zahl(datum.getMonth() + 1), zahl(datum.getDate())].join('-');
+}

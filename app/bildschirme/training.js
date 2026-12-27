@@ -1,19 +1,29 @@
-// Der Timer während des Trainings (Konzept, Kapitel 4.1, 4.2 und 9.4).
-// Zahleneingabe, Nachbrenner und Speichern kommen in Schritt 5 dazu.
+// Timer, Zahlen und Zusammenfassung (Konzept, Kapitel 4, 9.4 und 9.5).
+import { letzteNachbrennerDauer, letzteReihe } from '../auswertung.js';
+import { schliesseAuswahl, waehleUebung } from '../auswahl.js';
 import { bild } from '../design.js';
-import { frageAbbruch, frageDauer, schliesseDialog } from '../dialoge.js';
-import { beschreibeUmfang } from '../einheit.js';
-import { alsUhr, sicher } from '../format.js';
+import {
+  frageAbbruch, frageDauer, frageNachbrennerDauer, frageVerwerfen, frageZahl, schliesseDialog,
+} from '../dialoge.js';
+import { nennePlatz, zeichneEingabe } from '../eingabe.js';
+import { beschreibeUmfang, naechsteNachbrennerDauer, ordneAuswahl } from '../einheit.js';
+import { alsUhr } from '../format.js';
 import { ladeKatalog } from '../katalog.js';
-import { laufendesTraining, machBereit, merkeTraining } from '../laufend.js';
+import { ladeHistorie, laufendesTraining, machBereit, merkeTraining, schliesseTrainingAb } from '../laufend.js';
+import { schliesseMeldung, zeigeMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
 import { istVergessen, signal, standVon, vergangen } from '../timer.js';
 import { spieleTon, weckeTon } from '../ton.js';
 import {
-  aktuelleGruppe, beendeUebung, brichVorlaufAb, halteUebungAn, istFertig, korrigiereDauer, setzeUebungFort,
+  aktuelleGruppe, aktuelleNummer, beendeUebung, beendeVorzeitig, brichVorlaufAb, halteUebungAn, hatTrainiert,
+  holeUebungZurueck, istAusgelassen, istFertig, korrigiereDauer, lassUebungAus, setzeUebungFort,
   starteUebung, zeitplanVon,
 } from '../training.js';
 import { bildschirmFrei } from '../wach.js';
+import {
+  baueNachbrennerEin, loescheZahl, nimmZurueck, trageEin, trageRundeEin, vergissSchritte,
+} from '../zahlen.js';
+import { zeichneErgebnisse, zeichneZusammenfassung } from '../zusammenfassung.js';
 
 const PRUEFUNG_MS = 100;
 const TIPPSPERRE_MS = 400; // Ein doppelter Tipp soll nicht den nächsten Knopf treffen.
@@ -22,10 +32,10 @@ export function zeige(ort) {
   let verlassen = false;
   let raeumeAuf;
 
-  Promise.all([laufendesTraining(), ladeKatalog()])
-    .then(([training, katalog]) => {
+  Promise.all([laufendesTraining(), ladeKatalog(), ladeHistorie()])
+    .then(([training, katalog, historie]) => {
       if (verlassen) return;
-      if (training) raeumeAuf = baueAuf(ort, training, katalog);
+      if (training) raeumeAuf = baueAuf(ort, training, katalog, historie);
       else location.replace('#/start');
     })
     .catch((fehler) => {
@@ -38,14 +48,17 @@ export function zeige(ort) {
   };
 }
 
-function baueAuf(ort, geladenes, katalog) {
+function baueAuf(ort, geladenes, katalog, historie) {
   let training = geladenes;
+  let bearbeitete; // Gruppe, deren Zahlen und Dauer der Nutzer nach dem Beenden ändert
+  let wahl; // { stelle, nummer }: Zahl, die er gerade ändert
+  let gesperrtBis = 0;
+  let speichert = false;
   const jetzigerStand = () => training.timer && vergangen(training.timer, Date.now());
   let bisher = jetzigerStand(); // Stand der letzten Prüfung in Millisekunden, damit jeder Ton nur einmal kommt
-  let gesperrtBis = 0;
 
-  const ziel = training.teiler ? '#/schnelltest' : '#/start';
-  const geplant = (stelle) => zeitplanVon(training, stelle).dauer;
+  const { methode, teiler } = training;
+  const geplant = (gruppe) => zeitplanVon(training, gruppe).dauer;
   const finde = (auswahl) => ort.querySelector(auswahl);
   const setze = (auswahl, wert) => {
     const element = finde(auswahl);
@@ -54,65 +67,76 @@ function baueAuf(ort, geladenes, katalog) {
 
   // Aufbau
 
-  const kopf = () => {
-    const nummer = Math.min(training.dauern.length + 1, training.gruppen.length);
-    return `
-      <header class="kopf">
-        <button class="kopf-knopf" type="button" data-aktion="${istFertig(training) ? 'fertig' : 'verlassen'}" aria-label="${istFertig(training) ? 'Schließen' : 'Training abbrechen'}">${bild('symbolSchliessen')}</button>
-        <h1>${training.teiler ? 'Schnelltest' : methoden[training.methode].name}</h1>
-        ${training.gruppen.length > 1 ? `<p class="stelle" aria-label="Übung ${nummer} von ${training.gruppen.length}">${nummer} / ${training.gruppen.length}</p>` : ''}
-      </header>`;
+  const kopf = (titel, mehr = '', zu = 'verlassen', beschreibung = 'Training beenden') => `
+    <header class="kopf">
+      <button class="kopf-knopf" type="button" data-aktion="${zu}" aria-label="${beschreibung}">${bild('symbolSchliessen')}</button>
+      <h1>${titel}</h1>
+      ${mehr}
+    </header>`;
+
+  const zaehler = () => {
+    const [nummer, anzahl] = [aktuelleNummer(training) + 1, training.gruppen.length];
+    return anzahl > 1 ? `<p class="stelle" aria-label="Übung ${nummer} von ${anzahl}">${nummer} / ${anzahl}</p>` : '';
   };
 
+  // Beim Übungspaar stehen die Namen über den Zahlen, solange die zu sehen sind.
+  const istPaar = ({ uebungen }) => methode !== 'zirkel' && uebungen.length > 1;
   const namen = ({ uebungen }) => uebungen.map((uebung) => `<span>${katalog.alsHtml(uebung)}</span>`).join('');
 
-  const zeiten = (stellen) => `
-    <ul class="zeiten">${stellen.map((stelle) => `
-      <li><button type="button" data-aktion="korrigieren" data-stelle="${stelle}">
-        <span class="karte-uebungen">${namen(training.gruppen[stelle])}</span>
-        <span class="karte-dauer">${alsUhr(training.dauern[stelle])}<small>Ändern</small></span>
-      </button></li>`).join('')}
-    </ul>`;
-
-  const knoepfe = () => {
-    if (!training.timer) return '<button class="knopf" type="button" data-aktion="starten">Übung starten</button>';
-    return `
-      <button class="knopf knopf-ruhig" type="button" id="anhalten"></button>
-      <button class="knopf" type="button" id="beenden" data-aktion="beenden">Beenden</button>`;
-  };
+  const knoepfe = () => (training.timer ? `
+    <button class="knopf knopf-ruhig" type="button" id="anhalten"></button>
+    <button class="knopf" type="button" id="beenden" data-aktion="beenden">Beenden</button>` : `
+    <button class="knopf knopf-ruhig" type="button" data-aktion="auslassen">Auslassen</button>
+    <button class="knopf" type="button" data-aktion="starten">Übung starten</button>`);
 
   function zeichneUebung() {
-    const letzte = training.dauern.length - 1;
+    const { zuletzt } = training;
+    const mitPaar = training.timer && istPaar(aktuelleGruppe(training));
     ort.innerHTML = `
-      ${kopf()}
-      <section class="anzeige" data-zustand="bereit">
-        <h2 class="anzeige-uebung">${namen(aktuelleGruppe(training))}</h2>
+      ${kopf(teiler ? 'Schnelltest' : methoden[methode].name, zaehler())}
+      <section class="anzeige ${mitPaar ? 'anzeige-paar' : ''}" data-zustand="bereit">
+        ${mitPaar ? '' : `<h2 class="anzeige-uebung">${namen(aktuelleGruppe(training))}</h2>`}
         <p class="anzeige-uhr" role="timer"></p>
         <p class="anzeige-lage"></p>
         <p class="anzeige-rest"></p>
       </section>
-      ${!training.timer && letzte >= 0 ? `<p class="leise">Zuletzt</p>${zeiten([letzte])}` : ''}
+      ${training.timer ? '<section class="eingabe" id="eingabe"></section>' : ''}
+      ${!training.timer && zuletzt !== undefined ? `<p class="leise">Zuletzt</p>${zeichneErgebnisse(training, [zuletzt], katalog)}` : ''}
       <p class="leise" id="wach-hinweis" hidden>Dein Bildschirm kann ausgehen. Der Timer läuft trotzdem richtig weiter.</p>
-      <div class="los-leiste">${knoepfe()}</div>`;
+      <div class="los-leiste knopf-paar">${knoepfe()}</div>`;
     if (!training.timer) {
       setze('.anzeige-uhr', alsUhr(geplant()));
       setze('.anzeige-lage', 'geplant');
-      setze('.anzeige-rest', beschreibeUmfang(training.methode, aktuelleGruppe(training).dauerSekunden));
+      setze('.anzeige-rest', beschreibeUmfang(methode, aktuelleGruppe(training).dauerSekunden));
     }
   }
 
-  function zeichneEnde() {
+  function zeichneBearbeitung() {
+    const gruppe = training.gruppen[bearbeitete];
     ort.innerHTML = `
-      ${kopf()}
-      <h2>Geschafft! Alle Übungen sind fertig.</h2>
-      <p>Deine Zeiten. Tippe auf eine, um sie zu korrigieren.</p>
-      ${zeiten([...training.dauern.keys()])}
-      ${training.teiler ? '' : '<p class="leise">Dieses Training wird noch nicht gespeichert. Das kommt mit dem nächsten Schritt der App.</p>'}
-      <div class="los-leiste"><button class="knopf" type="button" data-aktion="fertig">Fertig</button></div>`;
+      ${kopf('Zahlen und Dauer', '', 'weiter', 'Schließen')}
+      ${istPaar(gruppe) ? '' : `<h2 class="anzeige-uebung">${namen(gruppe)}</h2>`}
+      <section class="eingabe" id="eingabe"></section>
+      <button class="knopf knopf-ruhig" type="button" data-aktion="korrigieren">Dauer ${alsUhr(training.dauern[bearbeitete])} ändern</button>
+      <div class="los-leiste"><button class="knopf" type="button" data-aktion="weiter">Weiter</button></div>`;
+    zeichneZahlen();
+  }
+
+  function zeichneEnde() {
+    const lohntSich = hatTrainiert(training);
+    const vollstaendig = training.gruppen.every((_, gruppe) => !istAusgelassen(training, gruppe));
+    ort.innerHTML = `
+      ${kopf(vollstaendig ? 'Geschafft!' : 'Zusammenfassung', '', 'verwerfen', 'Training verwerfen')}
+      ${zeichneZusammenfassung(training, katalog, historie)}
+      <div class="los-leiste">
+        <button class="knopf" type="button" data-aktion="${lohntSich ? 'fertig' : 'verwerfen'}">${lohntSich ? 'Fertig' : 'Schließen'}</button>
+      </div>`;
   }
 
   function zeichne() {
-    if (istFertig(training)) {
+    if (bearbeitete !== undefined) {
+      zeichneBearbeitung();
+    } else if (istFertig(training)) {
       bildschirmFrei();
       zeichneEnde();
     } else {
@@ -120,8 +144,44 @@ function baueAuf(ort, geladenes, katalog) {
       aktualisiere();
     }
     // Für die Bedienung mit der Tastatur
-    finde('.los-leiste .knopf').focus({ preventScroll: true });
+    finde('.los-leiste .knopf:last-child').focus({ preventScroll: true });
     window.scrollTo(0, 0);
+  }
+
+  // Zahlen
+
+  const gruppeDerEingabe = () => bearbeitete ?? aktuelleNummer(training);
+
+  function eingabeZustand() {
+    if (bearbeitete !== undefined) return 'offen';
+    const { zustand } = standVon(zeitplanVon(training), training.timer, Date.now());
+    if (zustand === 'vorlauf') return 'vorlauf';
+    // Beim Hochintensitätssatz sind dafür in 10 Sekunden Pause keine Hände frei.
+    return methode === 'hochintensitaet' && zustand !== 'um' ? 'spaeter' : 'offen';
+  }
+
+  function zeichneZahlen() {
+    const eingabe = finde('#eingabe');
+    const zustand = eingabeZustand();
+    const { uebungen } = training.gruppen[gruppeDerEingabe()];
+    const fokus = eingabe.contains(document.activeElement) ? document.activeElement.id : undefined;
+    eingabe.dataset.zustand = zustand; // Im Vorlauf sind die Knöpfe noch verborgen.
+    eingabe.innerHTML = methode === 'hochintensitaet' && zustand !== 'offen'
+      ? '<p class="leise">Deine Zahl trägst du nach der letzten Runde ein.</p>'
+      : zeichneEingabe({
+        training,
+        gruppe: gruppeDerEingabe(),
+        katalog,
+        wahl,
+        zuletzt: (varianteId, stelle) => letzteReihe(historie, { methode, varianteId, stelle }),
+        nachbrenner: methode === 'stufenintervall' && uebungen.length === 1 && bearbeitete === undefined && !teiler,
+      });
+    // Lange Reihen zeigen die neueste Zahl oder die, die gerade geändert wird.
+    eingabe.querySelectorAll('.plaetze').forEach((plaetze) => {
+      const ziel = plaetze.querySelector('[aria-pressed="true"], .naechster') ?? plaetze.lastElementChild;
+      if (ziel) plaetze.scrollLeft = ziel.offsetLeft - plaetze.offsetLeft - plaetze.clientWidth / 2;
+    });
+    if (fokus) document.getElementById(fokus)?.focus({ preventScroll: true });
   }
 
   // Anzeige, zehnmal pro Sekunde
@@ -132,18 +192,17 @@ function baueAuf(ort, geladenes, katalog) {
     if (zustand === 'um') return ['Zeit um', `Geplant waren ${alsUhr(geplant())}`];
     if (!abschnitt) return [`von ${alsUhr(geplant())}`, ''];
 
-    const { umfang } = methoden[training.methode];
+    const { umfang } = methoden[methode];
     const anzahl = zeitplanVon(training).abschnitte.at(-1).nummer;
-    const zaehler = `${umfang[0]} ${abschnitt.nummer} von ${anzahl}`;
-    if (abschnitt.art) return [`${abschnitt.art === 'pause' ? 'Pause' : 'Training'}, noch ${rest}\u00a0s`, zaehler];
+    const stelle = `${umfang[0]} ${abschnitt.nummer} von ${anzahl}`;
+    if (abschnitt.art) return [`${abschnitt.art === 'pause' ? 'Pause' : 'Training'}, noch ${rest}\u00a0s`, stelle];
     const danach = abschnitt.nummer < anzahl ? `Nächster ${umfang[0]} in ${alsUhr(rest)}` : `Noch ${alsUhr(rest)}`;
-    return [zaehler, danach];
+    return [stelle, danach];
   }
 
   function aktualisiere() {
     if (!training.timer) return;
-    const plan = zeitplanVon(training);
-    const stand = standVon(plan, training.timer, Date.now());
+    const stand = standVon(zeitplanVon(training), training.timer, Date.now());
     const angehalten = training.timer.angehalten !== undefined;
     const imVorlauf = stand.zustand === 'vorlauf';
     const [lage, rest] = beschreibeLage(stand);
@@ -153,6 +212,7 @@ function baueAuf(ort, geladenes, katalog) {
     setze('.anzeige-rest', rest);
     const zustand = stand.zustand === 'laeuft' && !angehalten ? stand.abschnitt?.art ?? 'laeuft' : stand.zustand;
     if (finde('.anzeige').dataset.zustand !== zustand) finde('.anzeige').dataset.zustand = zustand;
+    if (finde('#eingabe').dataset.zustand !== eingabeZustand()) zeichneZahlen();
 
     const knopf = finde('#anhalten');
     const aktion = imVorlauf ? 'zurueck' : angehalten ? 'fortsetzen' : 'anhalten';
@@ -182,17 +242,42 @@ function baueAuf(ort, geladenes, katalog) {
 
   // Bedienung
 
+  const sperreKurz = () => { gesperrtBis = performance.now() + TIPPSPERRE_MS; };
+
   function uebernimm(neu) {
+    if (neu.timer !== training.timer) bisher = neu.timer && vergangen(neu.timer, Date.now());
     training = neu;
-    bisher = jetzigerStand();
+    wahl = undefined;
     merkeTraining(training);
-    gesperrtBis = performance.now() + TIPPSPERRE_MS;
+    sperreKurz();
     zeichne();
   }
 
-  async function korrigiere(stelle) {
-    const dauer = await frageDauer({ gemessen: training.dauern[stelle], geplant: geplant(stelle) });
-    if (dauer !== undefined) uebernimm(korrigiereDauer(training, stelle, dauer));
+  // Zeichnet nur die Zahlen neu, damit Timer und Blinken ungestört weiterlaufen.
+  function uebernimmZahlen(neu) {
+    if (neu.gruppen !== training.gruppen) {
+      uebernimm(neu);
+      return;
+    }
+    training = neu;
+    wahl = undefined;
+    merkeTraining(training);
+    sperreKurz();
+    zeichneZahlen();
+  }
+
+  const tragZahlEin = (stelle, wiederholungen) => uebernimmZahlen(trageEin(training, {
+    gruppe: gruppeDerEingabe(), stelle, nummer: wahl?.stelle === stelle ? wahl.nummer : undefined, wiederholungen,
+  }, Date.now()));
+
+  function bearbeite(gruppe) {
+    bearbeitete = gruppe;
+    uebernimm(vergissSchritte(training));
+  }
+
+  async function korrigiere(gruppe) {
+    const dauer = await frageDauer({ gemessen: training.dauern[gruppe], geplant: geplant(gruppe) });
+    if (dauer !== undefined) uebernimm(korrigiereDauer(training, gruppe, dauer));
   }
 
   function verlasse(adresse) {
@@ -200,22 +285,109 @@ function baueAuf(ort, geladenes, katalog) {
     location.replace(adresse);
   }
 
+  function verwirf() {
+    const verworfenes = training;
+    verlasse(teiler ? '#/schnelltest' : '#/start');
+    if (teiler) return;
+    zeigeMeldung({
+      id: 'training-ende',
+      text: 'Training verworfen.',
+      knopf: 'Rückgängig',
+      ruhig: true,
+      aktion: () => {
+        schliesseMeldung('training-ende');
+        merkeTraining(verworfenes);
+        location.replace('#/training');
+      },
+    });
+  }
+
+  async function speichere() {
+    speichert = true;
+    try {
+      await schliesseTrainingAb(training);
+    } catch (fehler) {
+      speichert = false;
+      zeigeMeldung({
+        id: 'training-ende',
+        text: `Das Training konnte nicht gespeichert werden (${fehler?.name}). Deine Zahlen sind noch da.`,
+        knopf: 'Noch einmal versuchen', // Die Meldung verdeckt den Knopf „Fertig“.
+        aktion: speichere,
+      });
+      return;
+    }
+    location.replace('#/start');
+    zeigeMeldung({ id: 'training-ende', text: 'Training gespeichert.' });
+  }
+
+  // Nach dem Beenden: Hat der Nutzer es vergessen? Fehlt beim Hochintensitätssatz noch die Zahl?
+  function pruefeEnde(gruppe) {
+    if (methode === 'hochintensitaet' && !training.saetze.some((satz) => satz.gruppe === gruppe)) bearbeite(gruppe);
+    if (istVergessen(zeitplanVon(training, gruppe), training.dauern[gruppe])) korrigiere(gruppe);
+  }
+
   const aktionen = {
     starten: () => uebernimm(starteUebung(training, Date.now())),
+    auslassen: () => uebernimm(lassUebungAus(training)),
+    zurueckholen: ({ gruppe }) => uebernimm(holeUebungZurueck(training, Number(gruppe))),
     zurueck: () => uebernimm(brichVorlaufAb(training)),
     anhalten: () => uebernimm(halteUebungAn(training, Date.now())),
     fortsetzen: () => uebernimm(setzeUebungFort(training, Date.now())),
     beenden: () => {
-      const stelle = training.dauern.length;
-      const plan = zeitplanVon(training);
+      const gruppe = aktuelleNummer(training);
       uebernimm(beendeUebung(training, Date.now()));
-      if (istVergessen(plan, training.dauern[stelle])) korrigiere(stelle);
+      pruefeEnde(gruppe);
     },
-    korrigieren: ({ stelle }) => korrigiere(Number(stelle)),
-    fertig: () => verlasse(ziel),
+
+    platz: ({ stelle, nummer }) => {
+      const neue = { stelle: Number(stelle), nummer: Number(nummer) };
+      wahl = wahl?.stelle === neue.stelle && wahl.nummer === neue.nummer ? undefined : neue;
+      zeichneZahlen();
+    },
+    zahl: ({ stelle, wert }) => tragZahlEin(Number(stelle), Number(wert)),
+    eigene: async ({ stelle }) => {
+      const zahl = await frageZahl(nennePlatz(training, gruppeDerEingabe(), Number(stelle), wahl));
+      if (zahl !== undefined) tragZahlEin(Number(stelle), zahl);
+    },
+    runde: () => uebernimmZahlen(trageRundeEin(training, gruppeDerEingabe(), Date.now())),
+    loeschen: () => uebernimmZahlen(loescheZahl(training, { gruppe: gruppeDerEingabe(), ...wahl })),
+    rueckgaengig: () => uebernimmZahlen(nimmZurueck(training)),
+    nachbrenner: async () => {
+      const gruppe = aktuelleNummer(training);
+      const bereich = katalog.bereichVon(training.gruppen[gruppe].uebungen[0].varianteId);
+      const varianteId = await waehleUebung({
+        titel: 'Zweite Übung wählen',
+        bereiche: ordneAuswahl(katalog.uebungen, katalog.varianten, [bereich].filter(Boolean)),
+      });
+      if (!varianteId) return;
+      const mindestens = () => naechsteNachbrennerDauer(0, jetzigerStand() / 1000);
+      const dauer = await frageNachbrennerDauer({
+        vorschlag: Math.max(letzteNachbrennerDauer(historie), mindestens()), mindestens: mindestens(),
+      });
+      if (dauer) uebernimm(baueNachbrennerEin(training, gruppe, varianteId, Math.max(dauer, mindestens())));
+    },
+
+    bearbeiten: ({ gruppe }) => bearbeite(Number(gruppe)),
+    korrigieren: () => korrigiere(bearbeitete),
+    weiter: () => bearbeite(undefined),
+
+    fertig: () => (teiler ? verlasse('#/schnelltest') : speichere()),
+    verwerfen: async () => {
+      if (teiler || !hatTrainiert(training) || await frageVerwerfen()) verwirf();
+    },
     verlassen: async () => {
-      const begonnen = training.timer || training.dauern.length > 0;
-      if (!begonnen || await frageAbbruch()) verlasse(training.teiler ? ziel : '#/vorschau');
+      const laeuft = training.timer && jetzigerStand() >= 0;
+      if (!laeuft && !hatTrainiert(training)) {
+        verlasse(teiler ? '#/schnelltest' : '#/vorschau');
+        return;
+      }
+      const antwort = await frageAbbruch({ schnelltest: Boolean(teiler) });
+      if (antwort === 'verwerfen') verwirf();
+      if (antwort === 'zaehlen') {
+        const gruppe = aktuelleNummer(training);
+        uebernimm(beendeVorzeitig(training, Date.now()));
+        if (typeof training.dauern[gruppe] === 'number') pruefeEnde(gruppe);
+      }
     },
   };
 
@@ -227,7 +399,7 @@ function baueAuf(ort, geladenes, katalog) {
       });
     }
     const knopf = target.closest('[data-aktion]');
-    if (knopf && performance.now() >= gesperrtBis) aktionen[knopf.dataset.aktion](knopf.dataset);
+    if (knopf && !speichert && performance.now() >= gesperrtBis) aktionen[knopf.dataset.aktion](knopf.dataset);
   }
 
   function beiRueckkehr() {
@@ -245,6 +417,7 @@ function baueAuf(ort, geladenes, katalog) {
     clearInterval(uhr);
     ort.removeEventListener('click', beimTippen);
     document.removeEventListener('visibilitychange', beiRueckkehr);
+    schliesseAuswahl();
     schliesseDialog();
     bildschirmFrei();
   };

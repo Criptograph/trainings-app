@@ -1,5 +1,7 @@
 // Kurze Rückfragen über dem Bildschirm. Es ist immer höchstens eine offen.
-import { alsUhr } from './format.js';
+import { verstelleDauer } from './einheit.js';
+import { alsUhr, sicher } from './format.js';
+import { regler } from './regler.js';
 
 let brichAb;
 
@@ -29,13 +31,64 @@ function frage(inhalt, richteEin) {
   });
 }
 
-export async function frageAbbruch() {
-  const antwort = await frage(`
-    <h2 id="frage-titel">Training abbrechen?</h2>
-    <p>Der Timer und die Zeiten deiner Übungen gehen verloren.</p>
+// Antwort: 'zaehlen', 'verwerfen' oder undefined, wenn es weitergehen soll
+export async function frageAbbruch({ schnelltest }) {
+  const antwort = await frage(schnelltest ? `
+    <h2 id="frage-titel">Schnelltest abbrechen?</h2>
+    <button class="knopf" type="button" data-antwort="weiter">Weiter testen</button>
+    <button class="knopf knopf-ruhig" type="button" data-antwort="verwerfen">Abbrechen</button>` : `
+    <h2 id="frage-titel">Training jetzt beenden?</h2>
+    <p>Du entscheidest, ob es zählt. Übungen, die noch fehlen, gelten dann als ausgelassen.</p>
     <button class="knopf" type="button" data-antwort="weiter">Weiter trainieren</button>
-    <button class="knopf knopf-ruhig" type="button" data-antwort="abbrechen">Training abbrechen</button>`);
-  return antwort === 'abbrechen';
+    <button class="knopf knopf-ruhig" type="button" data-antwort="zaehlen">Als Training zählen</button>
+    <button class="knopf knopf-ruhig" type="button" data-antwort="verwerfen">Verwerfen</button>`);
+  return antwort === 'weiter' ? undefined : antwort;
+}
+
+export async function frageVerwerfen() {
+  const antwort = await frage(`
+    <h2 id="frage-titel">Training verwerfen?</h2>
+    <p>Es zählt dann nicht, und alle Zahlen und Zeiten gehen verloren.</p>
+    <button class="knopf" type="button" data-antwort="behalten">Behalten</button>
+    <button class="knopf knopf-ruhig" type="button" data-antwort="verwerfen">Verwerfen</button>`);
+  return antwort === 'verwerfen';
+}
+
+// titel: wofür die Zahl gilt. Antwort: ganze Zahl oder undefined
+export async function frageZahl(titel) {
+  const antwort = await frage(`
+    <h2 id="frage-titel">${sicher(titel)}</h2>
+    <form>
+      <div class="dauer-felder">
+        <label><input name="zahl" type="number" inputmode="numeric" min="0" max="999" required autofocus> Wiederholungen</label>
+      </div>
+      <button class="knopf" type="submit">Eintragen</button>
+      <button class="knopf knopf-ruhig" type="button" data-antwort="">Abbrechen</button>
+    </form>`, (dialog, beende) => {
+    dialog.querySelector('form').addEventListener('submit', (ereignis) => {
+      ereignis.preventDefault();
+      beende(ereignis.target.elements.zahl.value);
+    });
+  });
+  return antwort ? Number(antwort) : undefined;
+}
+
+// Alle Angaben in Sekunden. mindestens: kürzeste mögliche Dauer. Antwort: Dauer oder undefined
+export async function frageNachbrennerDauer({ vorschlag, mindestens }) {
+  let dauer = vorschlag;
+  const antwort = await frage(`
+    <h2 id="frage-titel">Wie lange dauert der Nachbrenner?</h2>
+    <p>Gemeint ist die ganze Zeit für beide Übungen. Was schon läuft, zählt mit.</p>
+    ${regler('dauer', 0, alsUhr(dauer), '', ['Kürzer', 'Länger'])}
+    <button class="knopf" type="button" data-antwort="ja">Einbauen</button>
+    <button class="knopf knopf-ruhig" type="button" data-antwort="">Abbrechen</button>`, (dialog) => {
+    dialog.querySelector('.regler').addEventListener('click', ({ target }) => {
+      const richtung = Number(target.closest('button')?.dataset.richtung ?? 0);
+      dauer = verstelleDauer(dauer, 'stufenintervall', richtung, mindestens);
+      dialog.querySelector('output').textContent = alsUhr(dauer);
+    });
+  });
+  return antwort ? dauer : undefined;
 }
 
 // Alle Angaben in Sekunden. Antwort: neue Dauer oder undefined, wenn sie bleiben soll.

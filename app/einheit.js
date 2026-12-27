@@ -30,11 +30,25 @@ export function entferneUebung(gruppen, gruppe, stelle) {
   return neu.filter(({ uebungen }) => uebungen.length > 0);
 }
 
-// Setzt eine zweite Übung in ein Übungspaar.
-export function ergaenzeUebung(gruppen, gruppe, varianteId) {
+// Setzt eine zweite Übung in ein Übungspaar. Mit einer Dauer wird aus einem Stufenintervall ein Nachbrenner.
+export function ergaenzeUebung(gruppen, gruppe, varianteId, dauerSekunden = gruppen[gruppe].dauerSekunden) {
   const neu = kopie(gruppen);
   neu[gruppe].uebungen.push({ varianteId });
+  neu[gruppe].dauerSekunden = dauerSekunden;
   return neu;
+}
+
+// Nimmt eine der beiden Übungen heraus. Danach gilt wieder die übliche Dauer.
+export function entferneNachbrenner(gruppen, gruppe, stelle) {
+  const neu = entferneUebung(gruppen, gruppe, stelle);
+  neu[gruppe].dauerSekunden = methoden.stufenintervall.dauer;
+  return neu;
+}
+
+// Wer den Nachbrenner spontan einbaut, hat schon einen Teil der Zeit hinter sich.
+export function naechsteNachbrennerDauer(vorschlag, vergangeneSekunden) {
+  const { takt } = methoden.stufenintervall;
+  return Math.max(vorschlag, (Math.floor(vergangeneSekunden / takt) + 1) * takt);
 }
 
 export function fuegeGruppeHinzu(gruppen, methode, varianteId) {
@@ -62,11 +76,13 @@ export function verschiebeUebung(gruppen, gruppe, von, nach) {
 }
 
 // richtung: 1 für länger, -1 für kürzer
+export function verstelleDauer(dauerSekunden, methode, richtung, mindestens = methoden[methode].takt) {
+  return Math.min(HOECHSTDAUER, Math.max(mindestens, dauerSekunden + richtung * methoden[methode].takt));
+}
+
 export function aendereDauer(gruppen, gruppe, methode, richtung) {
-  const { takt } = methoden[methode];
   const neu = kopie(gruppen);
-  const dauer = neu[gruppe].dauerSekunden + richtung * takt;
-  neu[gruppe].dauerSekunden = Math.min(HOECHSTDAUER, Math.max(takt, dauer));
+  neu[gruppe].dauerSekunden = verstelleDauer(neu[gruppe].dauerSekunden, methode, richtung);
   return neu;
 }
 
