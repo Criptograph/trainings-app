@@ -1,31 +1,20 @@
 // Zeigt den Buchplan als Liste. Bearbeiten kommt in Schritt 6 dazu.
-import { sicher } from '../format.js';
-import { methodenNamen } from '../methoden.js';
+import { gesamtDauer } from '../einheit.js';
+import { alsMinuten, sicher } from '../format.js';
+import { ladeKatalog } from '../katalog.js';
+import { methoden } from '../methoden.js';
 import { alle } from '../speicher.js';
-import { variantenName } from '../uebungen.js';
 import { waehleImportDatei } from '../uebertragung.js';
 
-const nachId = (eintraege) => new Map(eintraege.map((eintrag) => [eintrag.id, eintrag]));
-
-function zeichneListe(plan, uebungen, varianten) {
-  const uebungText = ({ varianteId, wiederholungen, hinweis }) => {
-    const variante = varianten.get(varianteId);
-    return [
-      wiederholungen && `${sicher(wiederholungen)} ×`,
-      sicher(variantenName(uebungen.get(variante.uebungId), variante)),
-      hinweis && `<span class="leise">(${sicher(hinweis)})</span>`,
-    ].filter(Boolean).join(' ');
-  };
-
+function zeichneListe(plan, katalog) {
   const einheit = (eine) => {
-    const minuten = eine.gruppen.reduce((summe, { dauerSekunden }) => summe + dauerSekunden, 0) / 60;
     const punkte = eine.methode === 'zirkel'
-      ? eine.gruppen[0].uebungen.map(uebungText)
-      : eine.gruppen.map((gruppe) => gruppe.uebungen.map(uebungText).join(' <strong>+</strong> '));
+      ? eine.gruppen[0].uebungen.map(katalog.alsHtml)
+      : eine.gruppen.map((gruppe) => gruppe.uebungen.map(katalog.alsHtml).join(' <strong>+</strong> '));
     return `
       <section class="einheit">
         <h3>Tag ${sicher(eine.tag)}: ${sicher(eine.bereich)}</h3>
-        <p class="leise">Einheit ${sicher(eine.nummer)}, ${methodenNamen[eine.methode]}, ${minuten.toLocaleString('de-DE')} min</p>
+        <p class="leise">Einheit ${sicher(eine.nummer)}, ${methoden[eine.methode].name}, ${alsMinuten(gesamtDauer(eine.gruppen))}</p>
         <ol>${punkte.map((punkt) => `<li>${punkt}</li>`).join('')}</ol>
       </section>`;
   };
@@ -47,8 +36,8 @@ export function zeige(ort) {
   ort.innerHTML = '<header class="kopf"><h1>Plan</h1></header><div id="plan"></div>';
   const bereich = ort.querySelector('#plan');
 
-  Promise.all(['buchplan', 'uebungen', 'varianten'].map((name) => alle(name)))
-    .then(([plan, uebungen, varianten]) => {
+  Promise.all([alle('buchplan'), ladeKatalog()])
+    .then(([plan, katalog]) => {
       if (plan.length === 0) {
         bereich.innerHTML = `
           <p>Auf diesem Gerät ist noch kein Plan. Importiere die Plan-Datei oder einen Export von deinem anderen Gerät.</p>
@@ -59,7 +48,7 @@ export function zeige(ort) {
       plan.sort((a, b) => a.nummer - b.nummer);
       bereich.innerHTML = `
         <p>${plan.length} Einheiten. Tippe auf eine Planwoche, um sie einzuklappen.</p>
-        ${zeichneListe(plan, nachId(uebungen), nachId(varianten))}`;
+        ${zeichneListe(plan, katalog)}`;
     })
     .catch((fehler) => {
       bereich.textContent = `Der Plan lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;

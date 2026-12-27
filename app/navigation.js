@@ -6,10 +6,11 @@ import * as verlauf from './bildschirme/verlauf.js';
 import * as statistik from './bildschirme/statistik.js';
 import * as einstellungen from './bildschirme/einstellungen.js';
 import * as geraetetest from './bildschirme/geraetetest.js';
+import * as vorschau from './bildschirme/vorschau.js';
 
 // Jeder Bildschirm hat eine Funktion zeige(ort).
 // Sie darf eine Funktion zurückgeben, die beim Verlassen aufräumt.
-const bildschirme = { start, plan, verlauf, statistik, einstellungen, geraetetest };
+const bildschirme = { start, plan, verlauf, statistik, einstellungen, geraetetest, vorschau };
 
 const reiter = [
   { id: 'start', name: 'Start', symbol: 'symbolStart' },

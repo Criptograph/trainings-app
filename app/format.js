@@ -6,3 +6,10 @@ export const sicher = (text) => String(text).replace(/[&<>"']/g, (zeichen) => ER
 export const alsZeitpunkt = (zeit) => new Date(zeit).toLocaleString('de-DE', {
   day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
 });
+
+// 450 wird zu „7:30“
+export const alsUhr = (sekunden) =>
+  `${Math.floor(sekunden / 60)}:${String(sekunden % 60).padStart(2, '0')}`;
+
+// 1800 wird zu „30 min“, 1830 zu „30,5 min“
+export const alsMinuten = (sekunden) => `${(sekunden / 60).toLocaleString('de-DE')}\u00a0min`;

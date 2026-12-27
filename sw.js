@@ -2,18 +2,23 @@
 
 // Der folgende Abschnitt wird von werkzeuge/vor-dem-hochladen.sh geschrieben. Nicht von Hand ändern.
 // ANFANG DATEILISTE
-const VERSION = 'c5d52f5';
+const VERSION = 'ea0b711';
 const DATEIEN = [
   'app/abgleich.js',
   'app/app.js',
+  'app/auswahl.js',
   'app/bildschirme/einstellungen.js',
   'app/bildschirme/geraetetest.js',
   'app/bildschirme/plan.js',
   'app/bildschirme/start.js',
   'app/bildschirme/statistik.js',
   'app/bildschirme/verlauf.js',
+  'app/bildschirme/vorschau.js',
   'app/design.js',
+  'app/einheit.js',
+  'app/entwurf.js',
   'app/format.js',
+  'app/katalog.js',
   'app/layout.css',
   'app/meldung.js',
   'app/methoden.js',

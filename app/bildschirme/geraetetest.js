@@ -1,6 +1,6 @@
 // Prüft, ob das iPhone alles kann, was die App braucht.
 import { bild } from '../design.js';
-import { alsZeitpunkt } from '../format.js';
+import { alsUhr, alsZeitpunkt } from '../format.js';
 import { schalteTonFrei, spieleTon } from '../ton.js';
 import { bildschirmAn, bildschirmFrei } from '../wach.js';
 import { offlineStand } from '../offline.js';
@@ -19,9 +19,6 @@ sessionStorage.setItem('sitzung', 'offen');
 
 const vomSymbolGestartet = () =>
   navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-
-const alsMinuten = (sekunden) =>
-  `${Math.floor(sekunden / 60)}:${String(sekunden % 60).padStart(2, '0')}`;
 
 const standTexte = { ja: '✓ Bestanden', nein: '✗ Nicht geklappt', offen: 'Noch offen' };
 
@@ -189,7 +186,7 @@ export function zeige(ort) {
     melde('wach', 'Leg das iPhone hin und berühre es nicht.');
     wachWecker = setInterval(() => {
       const sekunden = wachSekunden();
-      wachUhr.textContent = alsMinuten(sekunden);
+      wachUhr.textContent = alsUhr(sekunden);
       if (sekunden < WACH_ZIEL_SEKUNDEN) return;
       beendeWachTest();
       halteFest('wach', 'ja');
@@ -202,7 +199,7 @@ export function zeige(ort) {
     const sekunden = wachSekunden();
     beendeWachTest();
     halteFest('wach', 'nein');
-    melde('wach', `Nach ${alsMinuten(sekunden)} ging der Bildschirm aus, oder du hast die App verlassen.`);
+    melde('wach', `Nach ${alsUhr(sekunden)} ging der Bildschirm aus, oder du hast die App verlassen.`);
   }
   document.addEventListener('visibilitychange', beiWechsel);
 

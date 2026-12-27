@@ -1,4 +1,11 @@
-import { bild, text } from '../design.js';
+// Startbildschirm (Konzept, Kapitel 9.2). Streak, Wochenzähler und Plus-Knopf kommen in Schritt 7 dazu.
+import { bild } from '../design.js';
+import { gesamtDauer, naechsteEinheit } from '../einheit.js';
+import { liesEntwurf } from '../entwurf.js';
+import { alsMinuten, sicher } from '../format.js';
+import { methoden } from '../methoden.js';
+import { alle } from '../speicher.js';
+import { waehleImportDatei } from '../uebertragung.js';
 
 export function zeige(ort) {
   ort.innerHTML = `
@@ -7,5 +14,29 @@ export function zeige(ort) {
       <a class="kopf-knopf" href="#/einstellungen" aria-label="Einstellungen">${bild('symbolEinstellungen')}</a>
     </header>
     <div class="hauptbild">${bild('hauptbild')}</div>
-    <p class="start-text">${text('startLeer')}</p>`;
+    <section id="naechstes"></section>`;
+  const bereich = ort.querySelector('#naechstes');
+
+  zeigeNaechstes(bereich).catch((fehler) => {
+    bereich.textContent = `Dein nächstes Training lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
+  });
+}
+
+async function zeigeNaechstes(bereich) {
+  const einheit = naechsteEinheit(await alle('buchplan'));
+  if (!einheit) {
+    bereich.innerHTML = `
+      <p>Auf diesem Gerät ist noch kein Plan. Importiere die Plan-Datei oder einen Export von deinem anderen Gerät.</p>
+      <button class="knopf" type="button">Importieren</button>`;
+    bereich.querySelector('button').addEventListener('click', waehleImportDatei);
+    return;
+  }
+
+  const entwurf = await liesEntwurf(einheit);
+  const dauer = alsMinuten(gesamtDauer(entwurf ?? einheit.gruppen));
+  bereich.innerHTML = `
+    <p class="leise start-titel">Nächstes Training</p>
+    <h2>Block ${sicher(einheit.block)} · ${sicher(einheit.bereich)}</h2>
+    <p class="start-angaben">${methoden[einheit.methode].name}, ${dauer}${entwurf ? ', von dir angepasst' : ''}</p>
+    <a class="knopf" href="#/vorschau">Training starten</a>`;
 }
