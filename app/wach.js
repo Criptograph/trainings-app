@@ -2,9 +2,12 @@
 let gewuenscht = false;
 let sperre;
 
+const istAktiv = () => sperre && !sperre.released;
+
 async function fordereAn() {
+  if (istAktiv()) return;
   const neue = await navigator.wakeLock.request('screen');
-  if (gewuenscht) sperre = neue;
+  if (gewuenscht && !istAktiv()) sperre = neue;
   else neue.release();
 }
 

@@ -148,6 +148,7 @@ async function pruefeErinnerung() {
     const tage = Math.floor((Date.now() - Date.parse(letzterExport)) / (24 * 60 * 60 * 1000));
     zeigeMeldung({
       id: 'erinnerung',
+      spaeter: true,
       text: letzterExport
         ? `Dein letzter Export ist ${tage} Tage her.`
         : 'Du hast deine Daten auf diesem Gerät noch nie exportiert.',

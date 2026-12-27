@@ -6,11 +6,13 @@ const finde = (id) => document.querySelector(`#meldungen [data-id="${id}"]`);
 export const schliesseMeldung = (id) => finde(id)?.remove();
 
 // knopf und aktion sind freiwillig, ruhig: true macht den Knopf unauffällig. beimSchliessen wird nur beim Tipp auf das Kreuz aufgerufen.
-export function zeigeMeldung({ id, text, knopf, aktion, ruhig, beimSchliessen }) {
+// spaeter: true verbirgt die Meldung, solange ein Training läuft.
+export function zeigeMeldung({ id, text, knopf, aktion, ruhig, spaeter, beimSchliessen }) {
   schliesseMeldung(id);
 
   const meldung = document.createElement('div');
   meldung.className = 'meldung';
+  meldung.classList.toggle('meldung-spaeter', Boolean(spaeter));
   meldung.dataset.id = id;
   meldung.innerHTML = `
     <p></p>

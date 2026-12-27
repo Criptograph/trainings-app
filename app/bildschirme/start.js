@@ -3,8 +3,10 @@ import { bild } from '../design.js';
 import { gesamtDauer, naechsteEinheit } from '../einheit.js';
 import { liesEntwurf } from '../entwurf.js';
 import { alsMinuten, sicher } from '../format.js';
+import { laufendesTraining } from '../laufend.js';
 import { methoden } from '../methoden.js';
 import { alle } from '../speicher.js';
+import { istFertig } from '../training.js';
 import { waehleImportDatei } from '../uebertragung.js';
 
 export function zeige(ort) {
@@ -23,6 +25,18 @@ export function zeige(ort) {
 }
 
 async function zeigeNaechstes(bereich) {
+  const laufendes = await laufendesTraining();
+  if (laufendes) {
+    const { dauern, gruppen, methode, teiler } = laufendes;
+    const lage = istFertig(laufendes) ? 'Alle Übungen fertig' : `Übung ${dauern.length + 1} von ${gruppen.length}`;
+    bereich.innerHTML = `
+      <p class="leise start-titel">Dein ${teiler ? 'Schnelltest' : 'Training'} läuft</p>
+      <h2>${methoden[methode].name}</h2>
+      <p class="start-angaben">${lage}</p>
+      <a class="knopf" href="#/training">Weiter trainieren</a>`;
+    return;
+  }
+
   const einheit = naechsteEinheit(await alle('buchplan'));
   if (!einheit) {
     bereich.innerHTML = `

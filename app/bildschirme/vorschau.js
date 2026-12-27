@@ -9,9 +9,11 @@ import {
 import { liesEntwurf, merkeEntwurf } from '../entwurf.js';
 import { alsMinuten, alsUhr, sicher } from '../format.js';
 import { ladeKatalog } from '../katalog.js';
+import { laufendesTraining, starteTraining } from '../laufend.js';
 import { schliesseMeldung, zeigeMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
 import { alle } from '../speicher.js';
+import { neuesTraining } from '../training.js';
 import { macheVerschiebbar } from '../verschieben.js';
 
 const regler = (aktion, stelle, wert, zusatz, namen) => `
@@ -43,7 +45,11 @@ export function zeige(ort) {
 }
 
 async function baueAuf(bereich, istVerlassen) {
-  const [plan, katalog] = await Promise.all([alle('buchplan'), ladeKatalog()]);
+  const [laufendes, plan, katalog] = await Promise.all([laufendesTraining(), alle('buchplan'), ladeKatalog()]);
+  if (laufendes) {
+    if (!istVerlassen()) location.replace('#/training');
+    return;
+  }
   const einheit = naechsteEinheit(plan);
   if (!einheit) {
     if (!istVerlassen()) location.hash = '#/start';
@@ -155,9 +161,7 @@ async function baueAuf(bereich, istVerlassen) {
       offeneGruppe = undefined;
       uebernimm(einheit.gruppen);
     },
-    los: () => zeigeMeldung({
-      id: 'vorschau', text: 'Der Timer kommt in Schritt 4 dazu. Deine Änderungen sind gespeichert.',
-    }),
+    los: () => starteTraining(neuesTraining(einheit, gruppen, { jetzt: Date.now() })),
   };
 
   bereich.addEventListener('click', ({ target }) => {

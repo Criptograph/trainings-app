@@ -7,10 +7,12 @@ import * as statistik from './bildschirme/statistik.js';
 import * as einstellungen from './bildschirme/einstellungen.js';
 import * as geraetetest from './bildschirme/geraetetest.js';
 import * as vorschau from './bildschirme/vorschau.js';
+import * as training from './bildschirme/training.js';
+import * as schnelltest from './bildschirme/schnelltest.js';
 
 // Jeder Bildschirm hat eine Funktion zeige(ort).
 // Sie darf eine Funktion zurückgeben, die beim Verlassen aufräumt.
-const bildschirme = { start, plan, verlauf, statistik, einstellungen, geraetetest, vorschau };
+const bildschirme = { start, plan, verlauf, statistik, einstellungen, geraetetest, vorschau, training, schnelltest };
 
 const reiter = [
   { id: 'start', name: 'Start', symbol: 'symbolStart' },
@@ -32,6 +34,7 @@ function zeigeBildschirm() {
 
   aufraeumen?.();
   inhalt.replaceChildren();
+  document.body.dataset.bildschirm = id; // Während des Trainings ist die Navigation ausgeblendet.
   aufraeumen = bildschirme[id].zeige(inhalt);
 
   document.querySelectorAll('#navigation a').forEach((link) => {

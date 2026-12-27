@@ -15,6 +15,31 @@
   transition: transform 150ms ease-out;
 }
 
+/* Zeit um: blinkt 4 Sekunden lang. Es bleibt auch bei „Bewegung reduzieren“, denn das iPhone kann stumm sein.
+   Höchstens 3 Wechsel pro Sekunde, schnelleres Blinken kann Anfälle auslösen. */
+.blinkt-ende {
+  animation: zeit-um 800ms steps(1) 5;
+}
+
+@keyframes zeit-um {
+  50% {
+    background: var(--flaeche);
+    color: var(--zeit-um);
+  }
+}
+
+/* Takt: leuchtet einmal kurz auf, nie in Rot. */
+.blinkt-takt {
+  animation: takt 700ms ease-out;
+}
+
+@keyframes takt {
+  from {
+    background: var(--linie);
+    color: var(--text);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .knopf,
   .navigation a,

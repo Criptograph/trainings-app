@@ -1,6 +1,8 @@
 // Spielt die Töne des gewählten Designs.
 import { ton } from './design.js';
 
+const HOECHSTENS_ZU_SPAET_MS = 1000;
+
 let kontext;
 let aktuelleArt;
 
@@ -15,11 +17,26 @@ export function schalteTonFrei(art) {
   }
   if (navigator.audioSession) navigator.audioSession.type = art;
   kontext ??= new AudioContext();
-  if (kontext.state !== 'running') kontext.resume().catch(() => {});
+  weckeTon();
 }
 
-export function spieleTon(rolle) {
+// Nach dem Sperren schläft der Ton auf dem iPhone.
+export function weckeTon() {
+  if (kontext && kontext.state !== 'running') kontext.resume().catch(() => {});
+}
+
+// Ein Ton, der erst nach mehr als einer Sekunde möglich wäre, entfällt. Sonst käme er im falschen Moment.
+export async function spieleTon(rolle) {
   if (!kontext) return;
+  if (kontext.state !== 'running') {
+    const gewuenscht = Date.now();
+    try {
+      await kontext.resume();
+    } catch {
+      return;
+    }
+    if (Date.now() - gewuenscht > HOECHSTENS_ZU_SPAET_MS) return;
+  }
   const jetzt = kontext.currentTime + 0.05;
 
   for (const note of ton(rolle)) {

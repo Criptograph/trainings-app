@@ -8,6 +8,7 @@ let nutzerWillWechsel = false;
 function zeigeNeueVersion(wartend) {
   zeigeMeldung({
     id: 'neue-version',
+    spaeter: true,
     text: 'Eine neue Version ist da.',
     knopf: 'Aktualisieren',
     aktion: () => {

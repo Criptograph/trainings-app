@@ -24,6 +24,7 @@ export function zeige(ort) {
 
     <h2 class="abschnitt">Gerät</h2>
     <a class="knopf knopf-ruhig" href="#/geraetetest">Gerätetest öffnen</a>
+    <a class="knopf knopf-ruhig" href="#/schnelltest">Timer-Schnelltest öffnen</a>
     <p class="leise" id="version"></p>`;
 
   const finde = (auswahl) => ort.querySelector(auswahl);
