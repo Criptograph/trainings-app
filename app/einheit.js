@@ -47,6 +47,20 @@ export function fuegeGruppeHinzu(gruppen, methode, varianteId) {
   return neu;
 }
 
+export function verschiebeEintrag(liste, von, nach) {
+  const neu = liste.toSpliced(von, 1);
+  return neu.toSpliced(nach, 0, liste[von]);
+}
+
+export const verschiebeGruppe = (gruppen, von, nach) => verschiebeEintrag(kopie(gruppen), von, nach);
+
+// Im Zirkel gibt es nur eine Gruppe. Dort wandert die Übung innerhalb der Runde.
+export function verschiebeUebung(gruppen, gruppe, von, nach) {
+  const neu = kopie(gruppen);
+  neu[gruppe].uebungen = verschiebeEintrag(neu[gruppe].uebungen, von, nach);
+  return neu;
+}
+
 // richtung: 1 für länger, -1 für kürzer
 export function aendereDauer(gruppen, gruppe, methode, richtung) {
   const { takt } = methoden[methode];

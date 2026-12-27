@@ -212,6 +212,9 @@ p {
   padding: 10px 18px;
   list-style: none;
   touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
   cursor: pointer;
 }
 
@@ -246,6 +249,20 @@ p {
   display: block;
   color: var(--akzent);
   font: 400 14px/1.4 var(--schrift);
+}
+
+/* Übung, die gerade verschoben wird */
+.angehoben {
+  position: relative;
+  z-index: 1;
+  background: var(--flaeche);
+  border-radius: var(--rundung-flaeche);
+  outline: 2px solid var(--akzent);
+  box-shadow: 0 8px 20px var(--linie);
+}
+
+.karte-uebungen > .angehoben {
+  outline-offset: 4px;
 }
 
 .karte[open] {

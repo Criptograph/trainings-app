@@ -3,7 +3,8 @@ import { schliesseAuswahl, waehleUebung } from '../auswahl.js';
 import { bild } from '../design.js';
 import {
   aendereDauer, aendereWiederholungen, beschreibeUmfang, entferneUebung, ergaenzeUebung, fuegeGruppeHinzu,
-  gesamtDauer, naechsteEinheit, ordneAuswahl, tauscheUebung, weichtAb,
+  gesamtDauer, naechsteEinheit, ordneAuswahl, tauscheUebung, verschiebeEintrag, verschiebeGruppe, verschiebeUebung,
+  weichtAb,
 } from '../einheit.js';
 import { liesEntwurf, merkeEntwurf } from '../entwurf.js';
 import { alsMinuten, alsUhr, sicher } from '../format.js';
@@ -11,6 +12,7 @@ import { ladeKatalog } from '../katalog.js';
 import { schliesseMeldung, zeigeMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
 import { alle } from '../speicher.js';
+import { macheVerschiebbar } from '../verschieben.js';
 
 const regler = (aktion, stelle, wert, zusatz, namen) => `
   <div class="regler">
@@ -76,6 +78,7 @@ async function baueAuf(bereich, istVerlassen) {
 
   function zeichne() {
     const leer = gruppen.length === 0;
+    const verschiebbar = methode === 'zirkel' ? gruppen[0]?.uebungen.length > 1 : gruppen.length > 1;
     bereich.innerHTML = `
       <h2>Block ${sicher(einheit.block)} · ${sicher(einheit.bereich)}</h2>
       <p class="vorschau-angaben">
@@ -83,6 +86,7 @@ async function baueAuf(bereich, istVerlassen) {
         <span class="leise">Planwoche ${sicher(einheit.planwoche)}, Tag ${sicher(einheit.tag)}</span>
       </p>
       ${leer ? '<p>Hier ist noch keine Übung. Füge mindestens eine hinzu.</p>' : gruppen.map(karte).join('')}
+      ${verschiebbar ? `<p class="leise">Zum Verschieben ${methode === 'supersatz' ? 'ein Übungspaar' : 'eine Übung'} gedrückt halten und ziehen.</p>` : ''}
       <button class="knopf knopf-ruhig" type="button" data-aktion="hinzufuegen">
         ${methode === 'supersatz' ? 'Übungspaar hinzufügen' : 'Übung hinzufügen'}
       </button>
@@ -162,6 +166,24 @@ async function baueAuf(bereich, istVerlassen) {
     const { aktion, stelle, richtung } = knopf.dataset;
     const gruppe = knopf.closest('[data-gruppe]')?.dataset.gruppe;
     aktionen[aktion](Number(gruppe), Number(stelle), Number(richtung), knopf);
+  });
+
+  macheVerschiebbar(bereich, {
+    // Im Zirkel wandert die einzelne Übung, sonst die ganze Karte. Angefasst wird immer der Kopf der Karte.
+    findeEintrag: (ziel) => {
+      const element = methode === 'zirkel'
+        ? ziel.closest('.karte-uebungen > span')
+        : ziel.closest('summary')?.parentElement;
+      return element && { element, eintraege: [...element.parentElement.children].filter((kind) => kind.matches('.karte, span')) };
+    },
+    beimAblegen: (element, von, nach) => {
+      if (methode === 'zirkel') {
+        uebernimm(verschiebeUebung(gruppen, Number(element.closest('[data-gruppe]').dataset.gruppe), von, nach));
+        return;
+      }
+      offeneGruppe = verschiebeEintrag([...gruppen.keys()], von, nach).indexOf(offeneGruppe);
+      uebernimm(verschiebeGruppe(gruppen, von, nach));
+    },
   });
 
   // Es ist immer höchstens eine Karte offen.

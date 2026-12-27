@@ -10,9 +10,15 @@
   transform: scale(0.98);
 }
 
+/* Übungen machen Platz, während eine andere verschoben wird. */
+.weicht-aus {
+  transition: transform 150ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .knopf,
-  .navigation a {
+  .navigation a,
+  .weicht-aus {
     transition: none;
   }
 
