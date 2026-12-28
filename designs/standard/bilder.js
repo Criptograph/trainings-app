@@ -26,4 +26,6 @@ export const bilder = {
   symbolSchliessen: () => symbol('<path d="M6 6l12 12M18 6L6 18"/>'),
   symbolHaken: () => symbol('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   symbolZurueck: () => symbol('<path d="M15 5l-7 7 7 7"/>'),
+  symbolPlus: () => symbol('<path d="M12 5v14M5 12h14"/>'),
+  symbolSuperwoche: () => symbol('<path fill="currentColor" d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>'),
 };

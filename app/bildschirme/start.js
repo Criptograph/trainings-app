@@ -1,16 +1,21 @@
-// Startbildschirm (Konzept, Kapitel 9.2). Streak, Wochenzähler und Plus-Knopf kommen in Schritt 7 dazu.
+// Startbildschirm: Streak, Woche, nächstes Training und der Plus-Knopf für Bonus, Krankheit und Urlaub (Konzept, Kapitel 9.2).
 import { gehWeiter, verlaengere } from '../blockfragen.js';
 import { bild } from '../design.js';
 import { schliesseDialog } from '../dialoge.js';
 import { gesamtDauer } from '../einheit.js';
+import { meldeGesund, schliesseEintragMeldung } from '../eintraege.js';
 import { entwuerfe } from '../entwurf.js';
 import { alsMinuten, sicher } from '../format.js';
 import { laufendesTraining } from '../laufend.js';
 import { schliesseMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
+import { beiNeuemTag } from '../neuertag.js';
 import { ladeProgramm } from '../programm.js';
 import { aktuelleNummer, istFertig } from '../training.js';
 import { waehleImportDatei } from '../uebertragung.js';
+import { ladeWochen } from '../wochen.js';
+import { zeichneStand } from '../wochenanzeige.js';
+import { offeneKrankheit } from '../zeitraum.js';
 
 export function zeige(ort) {
   ort.innerHTML = `
@@ -19,21 +24,45 @@ export function zeige(ort) {
       <a class="kopf-knopf" href="#/einstellungen" aria-label="Einstellungen">${bild('symbolEinstellungen')}</a>
     </header>
     <div class="hauptbild">${bild('hauptbild')}</div>
+    <section id="stand"></section>
     <section id="naechstes"></section>`;
+  const stand = ort.querySelector('#stand');
   const bereich = ort.querySelector('#naechstes');
 
-  const zeichne = () => zeigeNaechstes(bereich, zeichne).catch((fehler) => {
-    bereich.textContent = `Dein nächstes Training lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
-  });
+  const zeichne = () => {
+    zeigeStand(stand, zeichne).catch((fehler) => {
+      stand.textContent = `Dein Streak lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
+    });
+    zeigeNaechstes(bereich, zeichne).catch((fehler) => {
+      bereich.textContent = `Dein nächstes Training lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
+    });
+  };
   zeichne();
+  const raeumeTagAuf = beiNeuemTag(zeichne);
 
   return () => {
+    raeumeTagAuf();
     schliesseDialog();
+    schliesseEintragMeldung();
     schliesseMeldung('training-ende'); // Sie würde in der Vorschau den Knopf „Los“ verdecken.
   };
 }
 
-const ANDERES = '<a class="knopf knopf-ruhig" href="#/anderes">Anderes Training</a>';
+const PLUS = () =>
+  `<a class="knopf plus-knopf" href="#/eintragen" aria-label="Bonus, Krankheit oder Urlaub eintragen">${bild('symbolPlus')}</a>`;
+const ANDERES = () => `
+  <div class="knopf-paar">
+    <a class="knopf knopf-ruhig" href="#/anderes">Anderes Training</a>
+    ${PLUS()}
+  </div>`;
+
+async function zeigeStand(bereich, zeichneNeu) {
+  const [{ lage }, wochen] = await Promise.all([ladeProgramm(), ladeWochen()]);
+  bereich.hidden = lage === 'ohne-plan';
+  bereich.innerHTML = zeichneStand(wochen);
+  bereich.querySelector('[data-aktion="gesund"]')?.addEventListener('click', () =>
+    meldeGesund(offeneKrankheit(wochen.zeitraeume), wochen, zeichneNeu));
+}
 
 const beschreibeBlock = ({ nummer, plaetze, offen }) =>
   `Block ${sicher(nummer)}: ${plaetze.length - offen.length} von ${plaetze.length} Einheiten geschafft`;
@@ -48,7 +77,8 @@ async function zeigeNaechstes(bereich, zeichneNeu) {
       <p class="leise start-titel">Dein ${teiler ? 'Schnelltest' : 'Training'} läuft</p>
       <h2>${methoden[methode].name}</h2>
       <p class="start-angaben">${lage}</p>
-      <a class="knopf" href="#/training">${fertig ? 'Zur Zusammenfassung' : 'Weiter trainieren'}</a>`;
+      <a class="knopf" href="#/training">${fertig ? 'Zur Zusammenfassung' : 'Weiter trainieren'}</a>
+      ${PLUS()}`;
     return;
   }
 
@@ -73,7 +103,7 @@ async function zeigeNaechstes(bereich, zeichneNeu) {
         <span class="leise">${beschreibeBlock(aktuell)}</span>
       </p>
       <a class="knopf" href="#/vorschau/${sicher(schluessel)}">Training starten</a>
-      ${ANDERES}`;
+      ${ANDERES()}`;
     return;
   }
 
@@ -87,7 +117,7 @@ async function zeigeNaechstes(bereich, zeichneNeu) {
       : 'Der Abschlusstest und ein neuer Durchlauf kommen in einer späteren Version. Bis dahin kannst du frei trainieren.'}</p>
     ${mitFrage ? `<button class="knopf" type="button" data-aktion="weiter">Weiter mit Block ${sicher(folgender.nummer)}: ${sicher(folgender.name)}</button>` : ''}
     ${aktuell ? `<button class="knopf knopf-ruhig" type="button" data-aktion="verlaengern">Block ${sicher(aktuell.nummer)} verlängern</button>` : ''}
-    ${ANDERES}`;
+    ${ANDERES()}`;
   const beiTipp = (aktion, tue) => bereich.querySelector(`[data-aktion="${aktion}"]`)?.addEventListener('click', async () => {
     schliesseMeldung('training-ende');
     if (await tue()) zeichneNeu();

@@ -8,7 +8,7 @@ let brichAb;
 export const schliesseDialog = () => brichAb?.();
 
 // Antwort: was beende() mitgibt, oder undefined, wenn der Nutzer die Frage schließt.
-function frage(inhalt, richteEin) {
+export function frage(inhalt, richteEin) {
   schliesseDialog();
   const dialog = document.createElement('dialog');
   dialog.className = 'frage';

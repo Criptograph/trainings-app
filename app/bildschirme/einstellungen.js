@@ -1,8 +1,11 @@
 import { bild } from '../design.js';
-import { alsZeitpunkt } from '../format.js';
+import { schliesseDialog } from '../dialoge.js';
+import { aendereBonusart, legeArtAn, schliesseEintragMeldung } from '../eintraege.js';
+import { alsZeitpunkt, sicher } from '../format.js';
 import { offlineStand } from '../offline.js';
 import { letzterImport, liesEinstellung, setzeEinstellung } from '../speicher.js';
 import { nimmImportZurueck, sendeExport, sendenName, waehleImportDatei } from '../uebertragung.js';
+import { ladeWochen } from '../wochen.js';
 
 export function zeige(ort) {
   ort.innerHTML = `
@@ -21,6 +24,11 @@ export function zeige(ort) {
       <p class="leise"></p>
     </div>
     <label class="haken"><input type="checkbox" id="erinnerung"> Nach 7 Tagen an den Export erinnern</label>
+
+    <h2 class="abschnitt">Bonusaktivitäten</h2>
+    <p>Sie stehen hinter dem Plus-Knopf auf dem Startbildschirm. Tippe auf eine, um sie zu ändern oder zu löschen.</p>
+    <div id="bonusarten"></div>
+    <button class="knopf knopf-ruhig" type="button" id="neue-art">Eigene Bonusaktivität anlegen</button>
 
     <h2 class="abschnitt">Gerät</h2>
     <a class="knopf knopf-ruhig" href="#/geraetetest">Gerätetest öffnen</a>
@@ -54,5 +62,31 @@ export function zeige(ort) {
     });
   offlineStand().then(({ version }) => {
     felder.version.textContent = version ? `Version ${version}` : '';
+  });
+
+  richteBonusartenEin(finde('#bonusarten'), finde('#neue-art'));
+  return () => {
+    schliesseDialog();
+    schliesseEintragMeldung();
+  };
+}
+
+function richteBonusartenEin(liste, neu) {
+  let stand;
+  const lade = () => ladeWochen().then((neuer) => {
+    stand = neuer;
+    liste.innerHTML = `<ul class="ergebnisse">${stand.arten.aktive.map(({ id, name, tageslimit }) => `
+      <li><button type="button" data-id="${sicher(id)}">
+        <span class="karte-uebungen"><span>${sicher(name)}</span><small class="leise">zählt höchstens ${tageslimit}× am Tag</small></span>
+        <span class="karte-dauer"><small>Ändern</small></span>
+      </button></li>`).join('')}</ul>`;
+  }).catch((fehler) => {
+    liste.textContent = `Die Bonusaktivitäten lassen sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
+  });
+  lade();
+  neu.addEventListener('click', () => { if (stand) legeArtAn(stand, lade); });
+  liste.addEventListener('click', ({ target }) => {
+    const id = target.closest('[data-id]')?.dataset.id;
+    if (id) aendereBonusart(stand.arten.aktive.find((art) => art.id === id), stand, lade);
   });
 }

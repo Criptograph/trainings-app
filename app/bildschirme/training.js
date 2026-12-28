@@ -21,6 +21,8 @@ import {
   starteUebung, zeitplanVon,
 } from '../training.js';
 import { bildschirmFrei } from '../wach.js';
+import { ladeWochen } from '../wochen.js';
+import { zeichneNachTraining } from '../wochenanzeige.js';
 import { baueNachbrennerEin, vergissSchritte } from '../zahlen.js';
 import { baueZahlenfeld } from '../zahlenfeld.js';
 import { zeichneErgebnisse, zeichneZusammenfassung } from '../zusammenfassung.js';
@@ -32,10 +34,10 @@ export function zeige(ort) {
   let verlassen = false;
   let raeumeAuf;
 
-  Promise.all([laufendesTraining(), ladeKatalog(), ladeHistorie()])
-    .then(([training, katalog, historie]) => {
+  Promise.all([laufendesTraining(), ladeKatalog(), ladeHistorie(), ladeWochen()])
+    .then(([training, katalog, historie, wochen]) => {
       if (verlassen) return;
-      if (training) raeumeAuf = baueAuf(ort, training, katalog, historie);
+      if (training) raeumeAuf = baueAuf(ort, training, katalog, historie, wochen);
       else location.replace('#/start');
     })
     .catch((fehler) => {
@@ -48,7 +50,7 @@ export function zeige(ort) {
   };
 }
 
-function baueAuf(ort, geladenes, katalog, historie) {
+function baueAuf(ort, geladenes, katalog, historie, wochen) {
   let training = geladenes;
   let bearbeitete; // Gruppe, deren Zahlen und Dauer der Nutzer nach dem Beenden ändert
   let gesperrtBis = 0;
@@ -126,7 +128,7 @@ function baueAuf(ort, geladenes, katalog, historie) {
     const vollstaendig = training.gruppen.every((_, gruppe) => !istAusgelassen(training, gruppe));
     ort.innerHTML = `
       ${kopf(vollstaendig ? 'Geschafft!' : 'Zusammenfassung', '', 'verwerfen', 'Training verwerfen')}
-      ${zeichneZusammenfassung(training, katalog, historie)}
+      ${zeichneZusammenfassung(training, katalog, historie, (eintrag) => zeichneNachTraining(wochen, eintrag))}
       <div class="los-leiste">
         <button class="knopf" type="button" data-aktion="${lohntSich ? 'fertig' : 'verwerfen'}">${lohntSich ? 'Fertig' : 'Schließen'}</button>
       </div>`;

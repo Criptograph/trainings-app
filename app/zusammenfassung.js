@@ -41,7 +41,8 @@ const beschreibeVergleich = (unterschied) => {
 };
 
 // ohneVergleich: Text, wenn Zahlen da sind, aber noch kein Training zum Vergleichen
-export function zeichneGesamt(training, katalog, historie, ohneVergleich) {
+// zeichneWoche: Funktion, die für den Eintrag die Zeilen zu Woche und Streak liefert. Nur nach einem Training
+export function zeichneGesamt(training, katalog, historie, ohneVergleich, zeichneWoche = () => '') {
   const { eintrag, saetze } = alsEintraege(training);
   const { summe, unterschied } = vergleiche(historie, { ...eintrag, saetze }, katalog.istEinseitig);
   const hinweis = () => {
@@ -55,11 +56,12 @@ export function zeichneGesamt(training, katalog, historie, ohneVergleich) {
       <h2>${summe === 1 ? 'Wiederholung' : 'Wiederholungen'}</h2>
       ${unterschied === undefined || training.teiler ? `<p>${hinweis()}</p>` : `<p class="gesamt-vergleich">${beschreibeVergleich(unterschied)}</p>`}
       <p class="leise">Dauer ${alsUhr(trainierteSekunden(eintrag.tatsaechlich))}</p>
+      ${training.teiler ? '' : zeichneWoche(eintrag)}
     </section>`;
 }
 
-export const zeichneZusammenfassung = (training, katalog, historie) => `
+export const zeichneZusammenfassung = (training, katalog, historie, zeichneWoche) => `
   ${hatTrainiert(training)
-    ? zeichneGesamt(training, katalog, historie, 'Beim nächsten Mal siehst du hier den Vergleich.')
+    ? zeichneGesamt(training, katalog, historie, 'Beim nächsten Mal siehst du hier den Vergleich.', zeichneWoche)
     : '<p>Du hast alle Übungen ausgelassen. Es gibt nichts zu speichern.</p>'}
   ${zeichneErgebnisse(training, [...training.gruppen.keys()], katalog)}`;

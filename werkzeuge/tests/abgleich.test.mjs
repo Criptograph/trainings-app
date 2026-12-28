@@ -155,6 +155,13 @@ test('ein Eintrag, der hier nie da war und schon gelöscht ist, zählt nicht als
     'Nichts Neues. Alles aus dieser Datei ist schon da.');
 });
 
+test('meldet eine gelöschte Bonusart auch, wenn sie hier noch nie gespeichert war', () => {
+  // Voreingestellte Bonusarten stehen nur im Code, bis der Nutzer sie ändert oder löscht.
+  const geloescht = { bonusarten: [{ id: 'bonusart-yoga', geaendert: T1, geloescht: true }] };
+  assert.equal(importiere({}, geloescht), '1 gelöschter Eintrag übernommen.');
+  assert.equal(importiere(geloescht, geloescht), 'Nichts Neues. Alles aus dieser Datei ist schon da.');
+});
+
 // Änderungsdatum
 
 test('das Änderungsdatum ist normalerweise die aktuelle Zeit', () => {

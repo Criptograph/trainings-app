@@ -84,7 +84,9 @@ export function beschreibeImport(aenderungen) {
   // Sätze gehören zu ihrem Training. Sonst wäre ein geändertes Training „12 geänderte Einträge“.
   const ohneSaetze = aenderungen.filter(({ bereich }) => bereich !== 'saetze');
   const zaehlbare = ohneSaetze.length > 0 ? ohneSaetze : aenderungen;
-  const geloeschte = zaehlbare.filter(({ vorher, nachher }) => vorher && !vorher.geloescht && nachher.geloescht);
+  // Eine voreingestellte Bonusart ist da, auch wenn sie noch nie gespeichert wurde (siehe bonus.js).
+  const geloeschte = zaehlbare.filter(({ bereich, vorher, nachher }) =>
+    nachher.geloescht && (vorher ? !vorher.geloescht : bereich === 'bonusarten'));
   const geaenderte = zaehlbare.filter(({ vorher, nachher }) => vorher && !nachher.geloescht);
 
   const teile = Object.entries(NAMEN).flatMap(([bereich, [einzahl, mehrzahl]]) => {

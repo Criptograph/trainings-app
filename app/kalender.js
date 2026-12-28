@@ -11,20 +11,28 @@ export const montagVon = (tag) => verschiebeTag(tag, -((new Date(alsZahl(tag)).g
 
 const schreibe = (tag, angaben) => new Date(alsZahl(tag)).toLocaleDateString('de-DE', { timeZone: 'UTC', ...angaben });
 
+// „7. bis 13. Dezember“ oder „30. November bis 6. Dezember“, in anderen Jahren mit Jahreszahl
+function beschreibeSpanne(von, bis, heute) {
+  const jahr = bis.slice(0, 4) === heute.slice(0, 4) ? {} : { year: 'numeric' };
+  const ende = schreibe(bis, { day: 'numeric', month: 'long', ...jahr });
+  if (von === bis) return ende;
+  const gleicherMonat = von.slice(0, 7) === bis.slice(0, 7);
+  return `${gleicherMonat ? `${Number(von.slice(8))}.` : schreibe(von, { day: 'numeric', month: 'long' })} bis ${ende}`;
+}
+
 // „Diese Woche“, „Letzte Woche“ oder „7. bis 13. Dezember“
 export function beschreibeWoche(montag, heute) {
   const dieser = montagVon(heute);
   if (montag === dieser) return 'Diese Woche';
   if (montag === verschiebeTag(dieser, -7)) return 'Letzte Woche';
-
-  const sonntag = verschiebeTag(montag, 6);
-  const gleicherMonat = montag.slice(0, 7) === sonntag.slice(0, 7);
-  const jahr = sonntag.slice(0, 4) === heute.slice(0, 4) ? {} : { year: 'numeric' };
-  const von = gleicherMonat ? `${Number(montag.slice(8))}.` : schreibe(montag, { day: 'numeric', month: 'long' });
-  return `${von} bis ${schreibe(sonntag, { day: 'numeric', month: 'long', ...jahr })}`;
+  return beschreibeSpanne(montag, verschiebeTag(montag, 6), heute);
 }
 
-// Trainings nach Kalenderwochen. Die Reihenfolge der Trainings bleibt.
-export const nachWochen = (trainings) => [...Map.groupBy(trainings, ({ datum }) => montagVon(datum))]
-  .map(([montag, diese]) => ({ montag, trainings: diese }))
-  .sort((a, b) => (a.montag < b.montag ? 1 : -1));
+// „7. bis 13. Dezember“, ohne Ende „seit 7. Dezember“
+export function beschreibeZeitraum({ beginn, ende }, heute) {
+  if (ende) return beschreibeSpanne(beginn, ende, heute);
+  return `${beginn > heute ? 'ab' : 'seit'} ${beschreibeSpanne(beginn, beginn, heute)}`;
+}
+
+// Einträge mit Datum nach Kalenderwochen: Map vom Montag zur Liste. Die Reihenfolge der Einträge bleibt.
+export const nachWochen = (eintraege) => Map.groupBy(eintraege, ({ datum }) => montagVon(datum));

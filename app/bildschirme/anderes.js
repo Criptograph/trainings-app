@@ -1,5 +1,4 @@
 // Ein anderes Training als das vorgeschlagene wählen (Konzept, Kapitel 3.2 und Annahme 6).
-// Vorläufiger Weg zu freien Einheiten und Kurztrainings: Der Plus-Knopf auf dem Startbildschirm kommt in Schritt 7.
 import { ARTEN, nenneEinheit } from '../bezeichnung.js';
 import { bild } from '../design.js';
 import { gesamtDauer } from '../einheit.js';
@@ -48,8 +47,8 @@ async function baueAuf(bereich) {
     <h2 class="abschnitt">Außerhalb des Programms</h2>
     <p>Du stellst das Training selbst zusammen. Das Programm bleibt dabei stehen.</p>
     <ul class="ergebnisse">
-      <li><a href="#/vorschau/frei">${zeile(ARTEN.frei, 'So lang, wie du willst')}</a></li>
-      <li><a href="#/vorschau/kurz">${zeile(ARTEN.kurz, 'Etwa 9 Minuten')}</a></li>
+      <li><a href="#/vorschau/frei">${zeile(ARTEN.frei, 'So lang, wie du willst. Zählt als normales Training.')}</a></li>
+      <li><a href="#/vorschau/kurz">${zeile(ARTEN.kurz, 'Etwa 9 Minuten. Zählt im Urlaub als volles Training, im Alltag als Bonus.')}</a></li>
     </ul>
 
     ${erledigte.length > 0 ? `

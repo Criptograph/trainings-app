@@ -123,7 +123,7 @@ function baueEigene(bereich, art, entwurf, { katalog, historie }) {
         <h2>${ARTEN[art]}</h2>
         <p class="vorschau-angaben">
           ${methoden[methode].name}, ${alsMinuten(gesamtDauer(gruppen))}<br>
-          <span class="leise">${kurz ? 'Gedacht sind etwa 9 Minuten.' : 'Zählt als Training, das Programm bleibt stehen.'}</span>
+          <span class="leise">${kurz ? 'Gedacht sind etwa 9 Minuten. Zählt im Urlaub als volles Training, im Alltag als Bonus.' : 'Zählt als Training, das Programm bleibt stehen.'}</span>
         </p>`,
       zeichneFuss: (gruppen) => `
         <button class="knopf knopf-ruhig" type="button" data-aktion="neu">Andere Methode wählen</button>

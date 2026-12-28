@@ -13,12 +13,13 @@ import * as anderes from './bildschirme/anderes.js';
 import * as planeinheit from './bildschirme/planeinheit.js';
 import * as nachtragen from './bildschirme/nachtragen.js';
 import * as bearbeiten from './bildschirme/bearbeiten.js';
+import * as eintragen from './bildschirme/eintragen.js';
 
 // Jeder Bildschirm hat eine Funktion zeige(ort, angabe). angabe ist der Teil der Adresse hinter dem Namen, sonst leer.
 // Sie darf eine Funktion zurückgeben, die beim Verlassen aufräumt.
 const bildschirme = {
   start, plan, verlauf, statistik, einstellungen, geraetetest, vorschau, training, schnelltest,
-  anderes, planeinheit, nachtragen, bearbeiten,
+  anderes, planeinheit, nachtragen, bearbeiten, eintragen,
 };
 
 const reiter = [

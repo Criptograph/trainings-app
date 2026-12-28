@@ -1,0 +1,121 @@
+// Bonus, Krankheit und Urlaub eintragen, ändern und löschen, auf allen Bildschirmen gleich (Konzept, Kapitel 6.4 bis 6.6).
+//
+// stand: Ergebnis von ladeWochen(). danach(): zeichnet den Bildschirm neu, auch nach „Rückgängig“.
+// Der Bildschirm schließt die Meldung beim Verlassen mit schliesseEintragMeldung().
+import { aendereArt, entferneArt, neuerBonus, pruefeName } from './bonus.js';
+import { frageBonus, frageBonusart, frageZeitraum } from './eintragsfragen.js';
+import { alsDatum } from './format.js';
+import { beschreibeZeitraum } from './kalender.js';
+import { schliesseMeldung, zeigeMeldung } from './meldung.js';
+import { loesche, speichere, speichereZusammen } from './speicher.js';
+import { ueberTageslimit } from './streak.js';
+import { wocheMit } from './wochen.js';
+import { istTag, pruefeZeitraum, vorschlagFuerEnde, zeitraumArten } from './zeitraum.js';
+
+const MELDUNG = 'eintrag';
+export const schliesseEintragMeldung = () => schliesseMeldung(MELDUNG);
+
+const melde = (text, mehr) => zeigeMeldung({ id: MELDUNG, text, ...mehr });
+
+// Antwort: was die Aktion liefert, oder undefined nach einem Fehler
+async function versuche(aktion) {
+  try {
+    return await aktion() ?? true;
+  } catch (fehler) {
+    melde(`Das konnte nicht gespeichert werden (${fehler?.name}). Versuche es noch einmal.`);
+    return undefined;
+  }
+}
+
+const mitRueckgaengig = (text, zurueck, danach) => melde(text, {
+  knopf: 'Rückgängig',
+  ruhig: true,
+  aktion: async () => {
+    if (!await versuche(zurueck)) return;
+    schliesseEintragMeldung();
+    danach();
+  },
+});
+
+async function entferne(bereich, eintrag, text, danach) {
+  if (!await versuche(() => loesche(bereich, eintrag.id))) return;
+  danach();
+  mitRueckgaengig(text, () => speichere(bereich, eintrag), danach);
+}
+
+// Bonusaktivitäten
+
+export async function trageBonusEin(art, datum, stand, danach) {
+  const eintrag = await versuche(() => speichere('bonusaktivitaeten', neuerBonus(art, datum)));
+  if (!eintrag) return;
+  danach();
+
+  const zuViel = ueberTageslimit([...stand.bonus, eintrag]).has(eintrag.id);
+  const wirdGolden = wocheMit(stand, datum, { bonus: [eintrag] })?.superwoche && !wocheMit(stand, datum, {})?.superwoche;
+  const wann = datum === stand.heute ? '' : ` für ${alsDatum(datum)}`;
+  const folge = zuViel ? ' Das Tageslimit ist erreicht, für die Superwoche zählt es nicht noch einmal.' : '';
+  mitRueckgaengig(
+    `${art.name}${wann} eingetragen.${wirdGolden ? ' Damit ist es eine Superwoche!' : folge}`,
+    () => loesche('bonusaktivitaeten', eintrag.id), danach,
+  );
+}
+
+// Antwort: was am Datum nicht stimmt, sonst leer
+export function pruefeBonusDatum(datum, heute) {
+  if (!istTag(datum)) return datum ? 'Prüfe das Jahr.' : 'Trage ein Datum ein.';
+  return datum > heute ? 'Dieser Tag liegt in der Zukunft.' : '';
+}
+
+export async function aendereBonus(eintrag, { arten, heute }, danach) {
+  const name = arten.nameVon(eintrag.artId);
+  const { aktive } = arten;
+  const auswahl = aktive.some(({ id }) => id === eintrag.artId) ? aktive : [{ id: eintrag.artId, name }, ...aktive];
+  const antwort = await frageBonus({ eintrag, arten: auswahl, heute, pruefe: ({ datum }) => pruefeBonusDatum(datum, heute) });
+  if (antwort === 'loeschen') {
+    await entferne('bonusaktivitaeten', eintrag, `${name} gelöscht.`, danach);
+  } else if (antwort) {
+    // Eine andere Aktivität bringt ihr eigenes Tageslimit mit.
+    const neue = antwort.artId !== eintrag.artId && aktive.find(({ id }) => id === antwort.artId);
+    if (await versuche(() => speichere('bonusaktivitaeten', { ...eintrag, ...antwort, ...(neue && neuerBonus(neue, antwort.datum)) }))) danach();
+  }
+}
+
+// Bonusarten
+
+export const legeArtAn = (stand, danach) => aendereBonusart({ name: '', tageslimit: 1 }, stand, danach);
+
+export async function aendereBonusart(art, { arten, gespeicherteArten, bonus, heute }, danach) {
+  const antwort = await frageBonusart({ art, pruefe: ({ name }) => pruefeName(name, arten.aktive, art.id) });
+  if (antwort === 'loeschen') {
+    if (!await versuche(() => speichereZusammen(entferneArt(art)))) return;
+    danach();
+    const { id, name, tageslimit } = art;
+    mitRueckgaengig(`${name} gelöscht.`, () => speichere('bonusarten', { id, name, tageslimit }), danach);
+  } else if (antwort) {
+    if (await versuche(() => speichereZusammen(aendereArt({ id: art.id, ...antwort }, gespeicherteArten, bonus, heute)))) danach();
+  }
+}
+
+// Krankheit und Urlaub
+
+// zeitraum: ein gespeicherter Eintrag oder { art } für einen neuen. vorschlag: Angaben, die im Fenster schon ausgefüllt sind
+export async function bearbeiteZeitraum(zeitraum, { zeitraeume, heute }, danach, vorschlag = {}) {
+  const { id, art } = zeitraum;
+  const { name } = zeitraumArten[art];
+  const antwort = await frageZeitraum({
+    zeitraum: { beginn: heute, ...zeitraum, ...vorschlag },
+    pruefe: (angaben) => pruefeZeitraum({ id, art, ...angaben }, zeitraeume, heute),
+  });
+  if (antwort === 'loeschen') {
+    await entferne('zeitraeume', zeitraum, `${name} gelöscht.`, danach);
+  } else if (antwort) {
+    const { ende: _, ...uebrige } = zeitraum;
+    const neuer = { ...uebrige, beginn: antwort.beginn, ...(antwort.ende && { ende: antwort.ende }) };
+    if (!await versuche(() => speichere('zeitraeume', neuer))) return;
+    danach();
+    melde(`${name} ${beschreibeZeitraum(neuer, heute)} ${id ? 'geändert' : 'eingetragen'}.`);
+  }
+}
+
+export const meldeGesund = (krankheit, stand, danach) =>
+  bearbeiteZeitraum(krankheit, stand, danach, { ende: vorschlagFuerEnde(krankheit, stand.heute) });

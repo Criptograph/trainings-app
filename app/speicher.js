@@ -68,10 +68,10 @@ async function liesBereiche(lager, bereiche) {
 
 // Einträge
 
-export async function alle(bereich) {
-  const eintraege = await fuehreAus([bereich], 'readonly', (lager) => warteAuf(lager(bereich).getAll()));
-  return eintraege.filter((eintrag) => !eintrag.geloescht);
-}
+export const alleAuchGeloeschte = (bereich) =>
+  fuehreAus([bereich], 'readonly', (lager) => warteAuf(lager(bereich).getAll()));
+
+export const alle = async (bereich) => (await alleAuchGeloeschte(bereich)).filter((eintrag) => !eintrag.geloescht);
 
 // Speichert mehrere Einträge in einem Vorgang: Entweder sind danach alle da oder keiner.
 // eintraege: [[bereich, eintrag], …]
