@@ -15,14 +15,15 @@ function zeichneUebung(training, gruppe, stelle, katalog) {
 }
 
 // Liste mit Zahlen und Dauer. Fertige Übungen lassen sich ändern, ausgelassene zurückholen.
-export function zeichneErgebnisse(training, gruppen, katalog) {
+// zurueckholen: Beschriftung bei ausgelassenen Übungen
+export function zeichneErgebnisse(training, gruppen, katalog, zurueckholen = 'Doch machen') {
   const eintrag = (gruppe) => {
     const { uebungen } = training.gruppen[gruppe];
     if (istAusgelassen(training, gruppe)) {
       return `
         <li><button type="button" data-aktion="zurueckholen" data-gruppe="${gruppe}">
           <span class="karte-uebungen">${uebungen.map(({ varianteId }) => `<span>${sicher(katalog.nameVon(varianteId))}</span>`).join('')}<small class="leise">ausgelassen</small></span>
-          <span class="karte-dauer"><small>Doch machen</small></span>
+          <span class="karte-dauer"><small>${zurueckholen}</small></span>
         </button></li>`;
     }
     return `
@@ -39,21 +40,26 @@ const beschreibeVergleich = (unterschied) => {
   return `${unterschied > 0 ? '+' : '−'}${Math.abs(unterschied)} gegenüber letztem Mal`;
 };
 
-export function zeichneZusammenfassung(training, katalog, historie) {
+// ohneVergleich: Text, wenn Zahlen da sind, aber noch kein Training zum Vergleichen
+export function zeichneGesamt(training, katalog, historie, ohneVergleich) {
   const { eintrag, saetze } = alsEintraege(training);
   const { summe, unterschied } = vergleiche(historie, { ...eintrag, saetze }, katalog.istEinseitig);
   const hinweis = () => {
     if (training.teiler) return 'Der Schnelltest zählt nicht und wird nicht gespeichert.';
     if (saetze.length === 0) return 'Du hast keine Zahlen eingetragen. Tippe auf eine Übung, um sie nachzutragen.';
-    return 'Beim nächsten Mal siehst du hier den Vergleich.';
+    return ohneVergleich;
   };
   return `
-    ${hatTrainiert(training) ? `
-      <section class="gesamt">
-        <p class="gesamt-zahl">${summe.toLocaleString('de-DE')}</p>
-        <h2>${summe === 1 ? 'Wiederholung' : 'Wiederholungen'}</h2>
-        ${unterschied === undefined || training.teiler ? `<p>${hinweis()}</p>` : `<p class="gesamt-vergleich">${beschreibeVergleich(unterschied)}</p>`}
-        <p class="leise">Dauer ${alsUhr(trainierteSekunden(eintrag.tatsaechlich))}</p>
-      </section>` : '<p>Du hast alle Übungen ausgelassen. Es gibt nichts zu speichern.</p>'}
-    ${zeichneErgebnisse(training, [...training.gruppen.keys()], katalog)}`;
+    <section class="gesamt">
+      <p class="gesamt-zahl">${summe.toLocaleString('de-DE')}</p>
+      <h2>${summe === 1 ? 'Wiederholung' : 'Wiederholungen'}</h2>
+      ${unterschied === undefined || training.teiler ? `<p>${hinweis()}</p>` : `<p class="gesamt-vergleich">${beschreibeVergleich(unterschied)}</p>`}
+      <p class="leise">Dauer ${alsUhr(trainierteSekunden(eintrag.tatsaechlich))}</p>
+    </section>`;
 }
+
+export const zeichneZusammenfassung = (training, katalog, historie) => `
+  ${hatTrainiert(training)
+    ? zeichneGesamt(training, katalog, historie, 'Beim nächsten Mal siehst du hier den Vergleich.')
+    : '<p>Du hast alle Übungen ausgelassen. Es gibt nichts zu speichern.</p>'}
+  ${zeichneErgebnisse(training, [...training.gruppen.keys()], katalog)}`;

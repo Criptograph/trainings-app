@@ -3,7 +3,8 @@
 // Eine Einheit besteht aus Gruppen. Jede Gruppe hat einen Timer:
 // eine Übung, beim Supersatz ein Übungspaar, beim Zirkel alle Übungen zusammen.
 // Alle Funktionen geben neue Gruppen zurück. Der Buchplan bleibt dadurch unverändert.
-import { methoden } from './methoden.js';
+import { alsUhr } from './format.js';
+import { methoden, ueblicheDauer } from './methoden.js';
 import { variantenName } from './uebungen.js';
 
 const BEREICHE = ['Drücken', 'Ziehen', 'Beine', 'Core'];
@@ -11,11 +12,6 @@ const HOECHSTDAUER = 3600;
 const WIEDERHOLUNGEN_IM_ZIRKEL = 10; // Startwert für neue Übungen, der Nutzer passt ihn an
 
 const kopie = (gruppen) => structuredClone(gruppen);
-
-// Wird in Schritt 6 um den Fortschritt im Programm erweitert.
-export function naechsteEinheit(plan) {
-  return plan.toSorted((a, b) => a.nummer - b.nummer)[0];
-}
 
 export function tauscheUebung(gruppen, gruppe, stelle, varianteId) {
   const neu = kopie(gruppen);
@@ -38,10 +34,10 @@ export function ergaenzeUebung(gruppen, gruppe, varianteId, dauerSekunden = grup
   return neu;
 }
 
-// Nimmt eine der beiden Übungen heraus. Danach gilt wieder die übliche Dauer.
-export function entferneNachbrenner(gruppen, gruppe, stelle) {
+// Nimmt eine der beiden Übungen heraus. Danach gilt wieder die übliche Dauer. kurz: true im Kurztraining
+export function entferneNachbrenner(gruppen, gruppe, stelle, kurz) {
   const neu = entferneUebung(gruppen, gruppe, stelle);
-  neu[gruppe].dauerSekunden = methoden.stufenintervall.dauer;
+  neu[gruppe].dauerSekunden = ueblicheDauer('stufenintervall', kurz);
   return neu;
 }
 
@@ -51,9 +47,9 @@ export function naechsteNachbrennerDauer(vorschlag, vergangeneSekunden) {
   return Math.max(vorschlag, (Math.floor(vergangeneSekunden / takt) + 1) * takt);
 }
 
-export function fuegeGruppeHinzu(gruppen, methode, varianteId) {
+export function fuegeGruppeHinzu(gruppen, methode, varianteId, kurz) {
   const neu = kopie(gruppen);
-  const dauerSekunden = methoden[methode].dauer;
+  const dauerSekunden = ueblicheDauer(methode, kurz);
   if (methode !== 'zirkel') return [...neu, { dauerSekunden, uebungen: [{ varianteId }] }];
 
   if (neu.length === 0) neu.push({ dauerSekunden, uebungen: [] });
@@ -108,6 +104,45 @@ export function weichtAb(plan, gruppen) {
   const kern = (alle) => JSON.stringify(alle.map(({ dauerSekunden, uebungen }) =>
     [dauerSekunden, uebungen.map(({ varianteId, wiederholungen }) => [varianteId, wiederholungen])]));
   return kern(plan) !== kern(gruppen);
+}
+
+// Was ist anders als im Plan? Eine Zeile je Unterschied, für die Frage „Nur heute oder ab jetzt immer?“
+export function beschreibeAbweichung(plan, gruppen, nameVon) {
+  if (!weichtAb(plan, gruppen)) return [];
+  const flach = (alle) => alle.flatMap(({ uebungen }) => uebungen);
+  const [alt, neu] = [flach(plan), flach(gruppen)];
+  // Was in „von“ öfter vorkommt als in „bekannt“
+  const zusaetzlich = (von, bekannt) => {
+    const rest = bekannt.map(({ varianteId }) => varianteId);
+    return von.filter(({ varianteId }) => {
+      const stelle = rest.indexOf(varianteId);
+      if (stelle !== -1) rest.splice(stelle, 1);
+      return stelle === -1;
+    });
+  };
+  const dazu = zusaetzlich(neu, alt);
+  const weg = zusaetzlich(alt, neu);
+  const zeilen = [
+    ...dazu.map(({ varianteId }) => `Neu: ${nameVon(varianteId)}`),
+    ...weg.map(({ varianteId }) => `Nicht mehr dabei: ${nameVon(varianteId)}`),
+  ];
+
+  gruppen.forEach(({ dauerSekunden, uebungen }, nummer) => {
+    const vorher = plan.find((gruppe) => gruppe.uebungen[0].varianteId === uebungen[0].varianteId) ?? plan[nummer];
+    if (!vorher || vorher.dauerSekunden === dauerSekunden) return;
+    const name = uebungen.length > 2 ? 'Dauer' : uebungen.map(({ varianteId }) => nameVon(varianteId)).join(' + ');
+    zeilen.push(`${name}: ${alsUhr(dauerSekunden)} statt ${alsUhr(vorher.dauerSekunden)}`);
+  });
+  for (const { varianteId, wiederholungen } of neu) {
+    const vorher = alt.find((uebung) => uebung.varianteId === varianteId);
+    if (vorher && vorher.wiederholungen !== wiederholungen) {
+      zeilen.push(`${nameVon(varianteId)}: ${wiederholungen} × statt ${vorher.wiederholungen} ×`);
+    }
+  }
+
+  const gemeinsame = (alle, ohne) => alle.filter((uebung) => !ohne.includes(uebung)).map(({ varianteId }) => varianteId).join();
+  if (zeilen.length === 0 || gemeinsame(alt, weg) !== gemeinsame(neu, dazu)) zeilen.push('Andere Reihenfolge');
+  return zeilen;
 }
 
 // Alle Übungen zur Auswahl, die passenden Bereiche zuerst.

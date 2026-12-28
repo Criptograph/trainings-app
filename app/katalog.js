@@ -21,6 +21,8 @@ export async function ladeKatalog() {
     varianten,
     nameVon,
     bereichVon: (varianteId) => uebungVon(varianteId)?.bereich,
+    // „Drücken/Ziehen“ wird zu ['Drücken', 'Ziehen'], „Gemischt“ zu []
+    bereicheAus: (text) => text.split('/').filter((name) => uebungen.some(({ bereich }) => bereich === name)),
     istEinseitig: (varianteId) => Boolean(uebungVon(varianteId)?.einseitig),
     // Übung einer Einheit als HTML, mit Zahl (Zirkel) und Hinweis
     alsHtml: ({ varianteId, wiederholungen, hinweis }) => [

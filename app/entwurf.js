@@ -1,19 +1,45 @@
-// Merkt sich, was der Nutzer vor dem Training an einer Einheit ändert.
-// Der Entwurf gilt nur auf diesem Gerät und steht nicht im Export. Der Buchplan bleibt, wie er ist.
-import { weichtAb } from './einheit.js';
+// Merkt sich, was der Nutzer angefangen, aber noch nicht gespeichert hat. Jeder Entwurf hat eine Kennung,
+// deshalb überschreibt keiner den anderen. Entwürfe gelten nur auf diesem Gerät und stehen nicht im Export.
 import { liesEinstellung, setzeEinstellung } from './speicher.js';
 
-// Änderungen werden der Reihe nach gespeichert, auch bei schnellem Tippen.
-let warteschlange = Promise.resolve();
+function entwurfsliste(name, ausAlterForm = (inhalt) => inhalt) {
+  // Änderungen werden der Reihe nach gespeichert, auch bei schnellem Tippen.
+  let warteschlange = Promise.resolve();
 
-export async function liesEntwurf(einheit) {
-  await warteschlange.catch(() => {});
-  const entwurf = await liesEinstellung('entwurf');
-  return entwurf?.einheitId === einheit.id ? entwurf.gruppen : undefined;
+  const ladeAlle = async () => ausAlterForm(await liesEinstellung(name) ?? {});
+  const alle = async () => {
+    await warteschlange.catch(() => {});
+    return ladeAlle();
+  };
+  const ohne = async (kennung) => {
+    const { [kennung]: _, ...andere } = await ladeAlle();
+    return andere;
+  };
+
+  return {
+    name,
+    alle,
+    lies: async (kennung) => (await alle())[kennung],
+    // Alle anderen Entwürfe, um sie in einem Vorgang mit den fertigen Daten zu speichern
+    ohne: async (kennung) => {
+      await warteschlange.catch(() => {});
+      return ohne(kennung);
+    },
+    // Ohne Entwurf wird die Kennung vergessen.
+    merke: (kennung, entwurf) => {
+      warteschlange = warteschlange.catch(() => {}).then(async () => {
+        const andere = await ohne(kennung);
+        await setzeEinstellung(name, entwurf ? { ...andere, [kennung]: entwurf } : andere);
+      });
+      return warteschlange;
+    },
+  };
 }
 
-export function merkeEntwurf(einheit, gruppen) {
-  const entwurf = weichtAb(einheit.gruppen, gruppen) ? { einheitId: einheit.id, gruppen } : undefined;
-  warteschlange = warteschlange.catch(() => {}).then(() => setzeEinstellung('entwurf', entwurf));
-  return warteschlange;
-}
+// Änderungen in der Vorschau: { methode, gruppen }. Kennung: siehe schluesselVon() in fortschritt.js
+// Bis Schritt 5 gab es nur einen Entwurf: { einheitId, gruppen }.
+export const entwuerfe = entwurfsliste('entwurf', (inhalt) =>
+  (inhalt.einheitId ? { [inhalt.einheitId]: { gruppen: inhalt.gruppen } } : inhalt));
+
+// Gespeicherte Trainings, die gerade geändert werden, und Nachträge: siehe korrektur.js. Kennung: id des Trainings
+export const bearbeitungen = entwurfsliste('bearbeitungen');

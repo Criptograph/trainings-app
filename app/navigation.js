@@ -1,4 +1,4 @@
-// Wechselt zwischen den Bildschirmen. Die Adresse steht hinter dem #, z. B. „#/plan“.
+// Wechselt zwischen den Bildschirmen. Die Adresse steht hinter dem #, z. B. „#/plan“ oder „#/bearbeiten/abc“.
 import { bild } from './design.js';
 import * as start from './bildschirme/start.js';
 import * as plan from './bildschirme/plan.js';
@@ -9,10 +9,17 @@ import * as geraetetest from './bildschirme/geraetetest.js';
 import * as vorschau from './bildschirme/vorschau.js';
 import * as training from './bildschirme/training.js';
 import * as schnelltest from './bildschirme/schnelltest.js';
+import * as anderes from './bildschirme/anderes.js';
+import * as planeinheit from './bildschirme/planeinheit.js';
+import * as nachtragen from './bildschirme/nachtragen.js';
+import * as bearbeiten from './bildschirme/bearbeiten.js';
 
-// Jeder Bildschirm hat eine Funktion zeige(ort).
+// Jeder Bildschirm hat eine Funktion zeige(ort, angabe). angabe ist der Teil der Adresse hinter dem Namen, sonst leer.
 // Sie darf eine Funktion zurückgeben, die beim Verlassen aufräumt.
-const bildschirme = { start, plan, verlauf, statistik, einstellungen, geraetetest, vorschau, training, schnelltest };
+const bildschirme = {
+  start, plan, verlauf, statistik, einstellungen, geraetetest, vorschau, training, schnelltest,
+  anderes, planeinheit, nachtragen, bearbeiten,
+};
 
 const reiter = [
   { id: 'start', name: 'Start', symbol: 'symbolStart' },
@@ -23,19 +30,19 @@ const reiter = [
 
 let aufraeumen;
 
-function aktuelleId() {
-  const id = location.hash.replace('#/', '');
-  return Object.hasOwn(bildschirme, id) ? id : 'start';
+function liesAdresse() {
+  const [, id, angabe = ''] = location.hash.match(/^#\/([^/]*)\/?(.*)$/) ?? [];
+  return Object.hasOwn(bildschirme, id ?? '') ? { id, angabe: decodeURIComponent(angabe) } : { id: 'start', angabe: '' };
 }
 
 function zeigeBildschirm() {
-  const id = aktuelleId();
+  const { id, angabe } = liesAdresse();
   const inhalt = document.getElementById('inhalt');
 
   aufraeumen?.();
   inhalt.replaceChildren();
   document.body.dataset.bildschirm = id; // Während des Trainings ist die Navigation ausgeblendet.
-  aufraeumen = bildschirme[id].zeige(inhalt);
+  aufraeumen = bildschirme[id].zeige(inhalt, angabe);
 
   document.querySelectorAll('#navigation a').forEach((link) => {
     if (link.dataset.id === id) link.setAttribute('aria-current', 'page');

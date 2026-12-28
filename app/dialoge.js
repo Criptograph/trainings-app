@@ -54,6 +54,67 @@ export async function frageVerwerfen() {
   return antwort === 'verwerfen';
 }
 
+// Weicht das Training vom Plan ab (Konzept, Kapitel 3.3)? aenderungen: siehe beschreibeAbweichung() in einheit.js
+// Antwort: 'heute', 'immer' oder undefined
+export const frageNurHeute = ({ einheit, aenderungen }) => frage(`
+  <h2 id="frage-titel">Nur heute oder ab jetzt immer?</h2>
+  <p>Du hast anders trainiert, als es im Plan steht:</p>
+  <ul class="aenderungen">${aenderungen.map((zeile) => `<li>${sicher(zeile)}</li>`).join('')}</ul>
+  <button class="knopf" type="button" data-antwort="heute">Nur heute</button>
+  <button class="knopf knopf-ruhig" type="button" data-antwort="immer">Ab jetzt immer</button>
+  <p class="leise">„Ab jetzt immer“ ändert ${sicher(einheit)} in deinem Plan. Der Buchplan lässt sich jederzeit wiederherstellen.</p>`);
+
+const HOECHSTENS_VERLAENGERN = 20;
+
+// woche: Einheiten einer Planwoche. Antwort: Zahl der Einheiten oder undefined
+export async function frageVerlaengerung({ block, woche }) {
+  let zahl = woche;
+  const zusatz = () => `${zahl === 1 ? 'Einheit' : 'Einheiten'}${zahl === woche ? ', eine Planwoche' : ''}`;
+  const antwort = await frage(`
+    <h2 id="frage-titel">Block ${sicher(block)} verlängern</h2>
+    <p>Die Einheiten der letzten Planwoche kommen dann noch einmal. Um wie viele Einheiten möchtest du verlängern?</p>
+    ${regler('zahl', 0, zahl, zusatz(), ['Eine Einheit weniger', 'Eine Einheit mehr'])}
+    <button class="knopf" type="button" data-antwort="ja">Verlängern</button>
+    <button class="knopf knopf-ruhig" type="button" data-antwort="">Abbrechen</button>`, (dialog) => {
+    dialog.querySelector('.regler').addEventListener('click', ({ target }) => {
+      const richtung = Number(target.closest('button')?.dataset.richtung ?? 0);
+      zahl = Math.min(HOECHSTENS_VERLAENGERN, Math.max(1, zahl + richtung));
+      dialog.querySelector('output').innerHTML = `${zahl}<small>${zusatz()}</small>`;
+    });
+  });
+  return antwort ? zahl : undefined;
+}
+
+// folgender: Nummer des nächsten Blocks oder undefined beim letzten. Antwort: true oder false
+export async function frageBlockAbschluss({ block, offen, folgender }) {
+  const antwort = await frage(`
+    <h2 id="frage-titel">Block ${sicher(block)} jetzt abschließen?</h2>
+    <p>${offen === 1 ? 'Eine Einheit ist' : `${sicher(offen)} Einheiten sind`} noch offen. ${folgender ? `Danach geht es mit Block ${sicher(folgender)} weiter.` : 'Danach ist das Programm zu Ende.'} Deine Trainings bleiben, und du kannst den Block auf der Seite „Plan“ wieder öffnen.</p>
+    <button class="knopf" type="button" data-antwort="">Block behalten</button>
+    <button class="knopf knopf-ruhig" type="button" data-antwort="ja">Abschließen</button>`);
+  return antwort === 'ja';
+}
+
+// Antwort: true oder false
+export async function frageLoeschen({ name, tag }) {
+  const antwort = await frage(`
+    <h2 id="frage-titel">Training löschen?</h2>
+    <p>${sicher(name)} vom ${sicher(tag)} verschwindet mit allen Zahlen aus dem Verlauf und zählt nicht mehr.</p>
+    <button class="knopf" type="button" data-antwort="">Behalten</button>
+    <button class="knopf knopf-ruhig" type="button" data-antwort="ja">Löschen</button>`);
+  return antwort === 'ja';
+}
+
+// Antwort: 'speichern', 'verwerfen' oder undefined, wenn der Nutzer noch weiter ändern will
+export async function frageSpeichern({ moeglich = true } = {}) {
+  const antwort = await frage(`
+    <h2 id="frage-titel">${moeglich ? 'Änderungen speichern?' : 'Änderungen verwerfen?'}</h2>
+    ${moeglich ? '<button class="knopf" type="button" data-antwort="speichern">Speichern</button>' : ''}
+    <button class="knopf ${moeglich ? 'knopf-ruhig' : ''}" type="button" data-antwort="weiter">Weiter ändern</button>
+    <button class="knopf knopf-ruhig" type="button" data-antwort="verwerfen">Verwerfen</button>`);
+  return antwort === 'weiter' ? undefined : antwort;
+}
+
 // titel: wofür die Zahl gilt. Antwort: ganze Zahl oder undefined
 export async function frageZahl(titel) {
   const antwort = await frage(`
@@ -91,13 +152,13 @@ export async function frageNachbrennerDauer({ vorschlag, mindestens }) {
   return antwort ? dauer : undefined;
 }
 
-// Alle Angaben in Sekunden. Antwort: neue Dauer oder undefined, wenn sie bleiben soll.
-export async function frageDauer({ gemessen, geplant }) {
+// Alle Angaben in Sekunden. herkunft: woher die gemessene Dauer kommt. Antwort: neue Dauer oder undefined, wenn sie bleiben soll.
+export async function frageDauer({ gemessen, geplant, herkunft = 'laut Timer' }) {
   const antwort = await frage(`
     <h2 id="frage-titel">Wie lange hast du trainiert?</h2>
     <div class="knopf-paar">
       <button class="knopf knopf-ruhig" type="button" data-antwort="${geplant}">${alsUhr(geplant)}<small>wie geplant</small></button>
-      <button class="knopf knopf-ruhig" type="button" data-antwort="${gemessen}">${alsUhr(gemessen)}<small>laut Timer</small></button>
+      <button class="knopf knopf-ruhig" type="button" data-antwort="${gemessen}">${alsUhr(gemessen)}<small>${herkunft}</small></button>
     </div>
     <form>
       <p>Oder eine andere Dauer:</p>

@@ -1,17 +1,18 @@
 // Timer, Zahlen und Zusammenfassung (Konzept, Kapitel 4, 9.4 und 9.5).
-import { letzteNachbrennerDauer, letzteReihe } from '../auswertung.js';
+import { letzteNachbrennerDauer } from '../auswertung.js';
 import { schliesseAuswahl, waehleUebung } from '../auswahl.js';
 import { bild } from '../design.js';
 import {
-  frageAbbruch, frageDauer, frageNachbrennerDauer, frageVerwerfen, frageZahl, schliesseDialog,
+  frageAbbruch, frageDauer, frageNachbrennerDauer, frageNurHeute, frageVerwerfen, schliesseDialog,
 } from '../dialoge.js';
-import { nennePlatz, zeichneEingabe } from '../eingabe.js';
-import { beschreibeUmfang, naechsteNachbrennerDauer, ordneAuswahl } from '../einheit.js';
+import { beschreibeAbweichung, beschreibeUmfang, naechsteNachbrennerDauer, ordneAuswahl } from '../einheit.js';
 import { alsUhr } from '../format.js';
+import { planAenderung, schluesselVon } from '../fortschritt.js';
 import { ladeKatalog } from '../katalog.js';
 import { ladeHistorie, laufendesTraining, machBereit, merkeTraining, schliesseTrainingAb } from '../laufend.js';
 import { schliesseMeldung, zeigeMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
+import { ladeProgramm } from '../programm.js';
 import { istVergessen, signal, standVon, vergangen } from '../timer.js';
 import { spieleTon, weckeTon } from '../ton.js';
 import {
@@ -20,9 +21,8 @@ import {
   starteUebung, zeitplanVon,
 } from '../training.js';
 import { bildschirmFrei } from '../wach.js';
-import {
-  baueNachbrennerEin, loescheZahl, nimmZurueck, trageEin, trageRundeEin, vergissSchritte,
-} from '../zahlen.js';
+import { baueNachbrennerEin, vergissSchritte } from '../zahlen.js';
+import { baueZahlenfeld } from '../zahlenfeld.js';
 import { zeichneErgebnisse, zeichneZusammenfassung } from '../zusammenfassung.js';
 
 const PRUEFUNG_MS = 100;
@@ -51,7 +51,6 @@ export function zeige(ort) {
 function baueAuf(ort, geladenes, katalog, historie) {
   let training = geladenes;
   let bearbeitete; // Gruppe, deren Zahlen und Dauer der Nutzer nach dem Beenden ändert
-  let wahl; // { stelle, nummer }: Zahl, die er gerade ändert
   let gesperrtBis = 0;
   let speichert = false;
   const jetzigerStand = () => training.timer && vergangen(training.timer, Date.now());
@@ -164,24 +163,12 @@ function baueAuf(ort, geladenes, katalog, historie) {
     const eingabe = finde('#eingabe');
     const zustand = eingabeZustand();
     const { uebungen } = training.gruppen[gruppeDerEingabe()];
-    const fokus = eingabe.contains(document.activeElement) ? document.activeElement.id : undefined;
     eingabe.dataset.zustand = zustand; // Im Vorlauf sind die Knöpfe noch verborgen.
-    eingabe.innerHTML = methode === 'hochintensitaet' && zustand !== 'offen'
-      ? '<p class="leise">Deine Zahl trägst du nach der letzten Runde ein.</p>'
-      : zeichneEingabe({
-        training,
-        gruppe: gruppeDerEingabe(),
-        katalog,
-        wahl,
-        zuletzt: (varianteId, stelle) => letzteReihe(historie, { methode, varianteId, stelle }),
-        nachbrenner: methode === 'stufenintervall' && uebungen.length === 1 && bearbeitete === undefined && !teiler,
-      });
-    // Lange Reihen zeigen die neueste Zahl oder die, die gerade geändert wird.
-    eingabe.querySelectorAll('.plaetze').forEach((plaetze) => {
-      const ziel = plaetze.querySelector('[aria-pressed="true"], .naechster') ?? plaetze.lastElementChild;
-      if (ziel) plaetze.scrollLeft = ziel.offsetLeft - plaetze.offsetLeft - plaetze.clientWidth / 2;
-    });
-    if (fokus) document.getElementById(fokus)?.focus({ preventScroll: true });
+    if (methode === 'hochintensitaet' && zustand !== 'offen') {
+      eingabe.innerHTML = '<p class="leise">Deine Zahl trägst du nach der letzten Runde ein.</p>';
+      return;
+    }
+    feld.zeichne(eingabe, methode === 'stufenintervall' && uebungen.length === 1 && bearbeitete === undefined && !teiler);
   }
 
   // Anzeige, zehnmal pro Sekunde
@@ -247,7 +234,7 @@ function baueAuf(ort, geladenes, katalog, historie) {
   function uebernimm(neu) {
     if (neu.timer !== training.timer) bisher = neu.timer && vergangen(neu.timer, Date.now());
     training = neu;
-    wahl = undefined;
+    feld.vergissWahl();
     merkeTraining(training);
     sperreKurz();
     zeichne();
@@ -260,15 +247,20 @@ function baueAuf(ort, geladenes, katalog, historie) {
       return;
     }
     training = neu;
-    wahl = undefined;
+    feld.vergissWahl();
     merkeTraining(training);
     sperreKurz();
     zeichneZahlen();
   }
 
-  const tragZahlEin = (stelle, wiederholungen) => uebernimmZahlen(trageEin(training, {
-    gruppe: gruppeDerEingabe(), stelle, nummer: wahl?.stelle === stelle ? wahl.nummer : undefined, wiederholungen,
-  }, Date.now()));
+  const feld = baueZahlenfeld({
+    katalog,
+    historie,
+    stand: () => ({ training, gruppe: gruppeDerEingabe() }),
+    uebernimm: uebernimmZahlen,
+    zeichneNeu: zeichneZahlen,
+    jetzt: Date.now,
+  });
 
   function bearbeite(gruppe) {
     bearbeitete = gruppe;
@@ -302,17 +294,32 @@ function baueAuf(ort, geladenes, katalog, historie) {
     });
   }
 
-  async function speichere() {
+  // Weicht das Training vom Plan ab, entscheidet der Nutzer einmal am Ende (Konzept, Kapitel 3.3).
+  // Ausgelassene Übungen zählen nicht als Abweichung. Sie bleiben im Plan.
+  async function schliesseAb() {
+    const { art, plan, gruppen, einheitId } = training;
+    const aenderungen = art === 'programm' ? beschreibeAbweichung(plan, gruppen, katalog.nameVon) : [];
+    if (aenderungen.length === 0) {
+      speichere(false);
+      return;
+    }
+    const nummer = (await ladeProgramm().catch(() => undefined))?.plan.find(({ id }) => id === einheitId)?.nummer;
+    const antwort = await frageNurHeute({ einheit: nummer ? `Einheit ${nummer}` : 'diese Einheit', aenderungen });
+    if (antwort) speichere(antwort === 'immer');
+  }
+
+  async function speichere(abJetztImmer) {
     speichert = true;
     try {
-      await schliesseTrainingAb(training);
+      const einheit = abJetztImmer && (await ladeProgramm()).plan.find(({ id }) => id === training.einheitId);
+      await schliesseTrainingAb(training, einheit ? planAenderung(einheit, training.gruppen) : []);
     } catch (fehler) {
       speichert = false;
       zeigeMeldung({
         id: 'training-ende',
         text: `Das Training konnte nicht gespeichert werden (${fehler?.name}). Deine Zahlen sind noch da.`,
         knopf: 'Noch einmal versuchen', // Die Meldung verdeckt den Knopf „Fertig“.
-        aktion: speichere,
+        aktion: () => speichere(abJetztImmer),
       });
       return;
     }
@@ -339,19 +346,7 @@ function baueAuf(ort, geladenes, katalog, historie) {
       pruefeEnde(gruppe);
     },
 
-    platz: ({ stelle, nummer }) => {
-      const neue = { stelle: Number(stelle), nummer: Number(nummer) };
-      wahl = wahl?.stelle === neue.stelle && wahl.nummer === neue.nummer ? undefined : neue;
-      zeichneZahlen();
-    },
-    zahl: ({ stelle, wert }) => tragZahlEin(Number(stelle), Number(wert)),
-    eigene: async ({ stelle }) => {
-      const zahl = await frageZahl(nennePlatz(training, gruppeDerEingabe(), Number(stelle), wahl));
-      if (zahl !== undefined) tragZahlEin(Number(stelle), zahl);
-    },
-    runde: () => uebernimmZahlen(trageRundeEin(training, gruppeDerEingabe(), Date.now())),
-    loeschen: () => uebernimmZahlen(loescheZahl(training, { gruppe: gruppeDerEingabe(), ...wahl })),
-    rueckgaengig: () => uebernimmZahlen(nimmZurueck(training)),
+    ...feld.aktionen,
     nachbrenner: async () => {
       const gruppe = aktuelleNummer(training);
       const bereich = katalog.bereichVon(training.gruppen[gruppe].uebungen[0].varianteId);
@@ -371,14 +366,14 @@ function baueAuf(ort, geladenes, katalog, historie) {
     korrigieren: () => korrigiere(bearbeitete),
     weiter: () => bearbeite(undefined),
 
-    fertig: () => (teiler ? verlasse('#/schnelltest') : speichere()),
+    fertig: () => (teiler ? verlasse('#/schnelltest') : schliesseAb()),
     verwerfen: async () => {
       if (teiler || !hatTrainiert(training) || await frageVerwerfen()) verwirf();
     },
     verlassen: async () => {
       const laeuft = training.timer && jetzigerStand() >= 0;
       if (!laeuft && !hatTrainiert(training)) {
-        verlasse(teiler ? '#/schnelltest' : '#/vorschau');
+        verlasse(teiler ? '#/schnelltest' : `#/vorschau/${schluesselVon(training)}`);
         return;
       }
       const antwort = await frageAbbruch({ schnelltest: Boolean(teiler) });

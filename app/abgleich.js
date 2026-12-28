@@ -81,8 +81,11 @@ const NAMEN = {
 
 export function beschreibeImport(aenderungen) {
   const neue = aenderungen.filter(({ vorher, nachher }) => !vorher && !nachher.geloescht);
-  const geloeschte = aenderungen.filter(({ vorher, nachher }) => vorher && !vorher.geloescht && nachher.geloescht);
-  const geaenderte = aenderungen.filter(({ vorher, nachher }) => vorher && !nachher.geloescht);
+  // Sätze gehören zu ihrem Training. Sonst wäre ein geändertes Training „12 geänderte Einträge“.
+  const ohneSaetze = aenderungen.filter(({ bereich }) => bereich !== 'saetze');
+  const zaehlbare = ohneSaetze.length > 0 ? ohneSaetze : aenderungen;
+  const geloeschte = zaehlbare.filter(({ vorher, nachher }) => vorher && !vorher.geloescht && nachher.geloescht);
+  const geaenderte = zaehlbare.filter(({ vorher, nachher }) => vorher && !nachher.geloescht);
 
   const teile = Object.entries(NAMEN).flatMap(([bereich, [einzahl, mehrzahl]]) => {
     const zahl = neue.filter((aenderung) => aenderung.bereich === bereich).length;

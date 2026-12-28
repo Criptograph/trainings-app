@@ -2,7 +2,9 @@
 //
 // Alle Funktionen geben ein neues Training zurück. Gespeichert wird es in laufend.js.
 // id: Kennung, unter der das Training später gespeichert wird. Sie steht von Anfang an fest, damit es nie doppelt entsteht.
-// plan: die Gruppen, wie sie im Plan stehen. gruppen: was der Nutzer daraus gemacht hat.
+// art: 'programm', 'frei' oder 'kurz'. einheitId und runde (ab 2 für Zusatz-Einheiten) gibt es nur im Programm.
+// plan: die Gruppen, wie sie im Plan stehen. Bei freien Einheiten und Kurztrainings: wie der Nutzer sie zusammengestellt hat.
+// gruppen: was der Nutzer daraus gemacht hat.
 // dauern: tatsächliche Sekunden je Gruppe, null für ausgelassen, undefined für „kommt noch“
 // enden: Uhrzeit, zu der die Gruppe fertig war
 // zuletzt: Gruppe, die zuletzt fertig war oder ausgelassen wurde
@@ -12,10 +14,12 @@
 import { alsTag } from './format.js';
 import { halteAn, neuerTimer, setzeFort, vergangen, zeitplan } from './timer.js';
 
-export function neuesTraining({ id, methode, gruppen: plan }, gruppen, { jetzt, teiler }) {
+export function neuesTraining({ id, art = 'programm', runde, methode, gruppen: plan }, gruppen, { jetzt, teiler }) {
   return {
     id: crypto.randomUUID(),
+    art,
     einheitId: id,
+    runde,
     methode,
     plan: structuredClone(plan),
     gruppen: structuredClone(gruppen),
@@ -32,7 +36,7 @@ export function neuesTraining({ id, methode, gruppen: plan }, gruppen, { jetzt, 
 
 // Trainings aus der App-Version ohne Zahlen kennen die neuen Angaben noch nicht.
 export const ergaenzeAltes = (training) =>
-  ({ id: crypto.randomUUID(), plan: training.gruppen, enden: [], saetze: [], schritte: [], ...training });
+  ({ id: crypto.randomUUID(), art: 'programm', plan: training.gruppen, enden: [], saetze: [], schritte: [], ...training });
 
 const setze = (liste, stelle, wert) => {
   const neu = [...liste];
@@ -92,13 +96,14 @@ export const korrigiereDauer = (training, gruppe, sekunden) => ({
 
 // Das Training in der Form, in der es gespeichert wird (Konzept, Kapitel 10.1 und 10.2).
 // Summen und Vergleiche stehen nicht darin, sie werden immer neu berechnet.
-export function alsEintraege({ id, einheitId, methode, beginn, plan, gruppen, dauern, enden, saetze }) {
+export function alsEintraege({ id, art, einheitId, runde = 1, methode, beginn, plan, gruppen, dauern, enden, saetze }) {
   const alsZeit = (ms) => new Date(ms).toISOString();
   return {
     eintrag: {
       id,
-      art: 'programm',
-      einheitId,
+      art,
+      ...(einheitId !== undefined && { einheitId }),
+      ...(runde > 1 && { runde }),
       methode,
       datum: alsTag(beginn),
       beginn: alsZeit(beginn),
@@ -116,7 +121,7 @@ export function alsEintraege({ id, einheitId, methode, beginn, plan, gruppen, da
       stelle,
       nummer,
       wiederholungen,
-      zeit: alsZeit(zeit),
+      ...(zeit !== undefined && { zeit: alsZeit(zeit) }), // Nachgetragene Zahlen haben keine Uhrzeit.
     })),
   };
 }

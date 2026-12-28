@@ -170,6 +170,22 @@ test('Plan und tatsächliches Training werden getrennt gespeichert', () => {
   });
 });
 
+test('eine Zusatz-Einheit merkt sich ihre Runde, eine normale Einheit nicht', () => {
+  const zusatz = neuesTraining({ ...einheit, runde: 2 }, gruppen(), { jetzt: UM_ACHT });
+  assert.equal(alsEintraege(zusatz).eintrag.runde, 2);
+  assert.equal(Object.hasOwn(alsEintraege(neuesTraining({ ...einheit, runde: 1 }, gruppen(), { jetzt: UM_ACHT })).eintrag, 'runde'), false);
+});
+
+test('freie Einheiten und Kurztrainings speichern ihre Art und gehören zu keiner Programmeinheit', () => {
+  for (const art of ['frei', 'kurz']) {
+    const training = neuesTraining({ art, methode: 'stufenintervall', gruppen: gruppen() }, gruppen(), { jetzt: UM_ACHT });
+    const { eintrag } = alsEintraege(training);
+    assert.equal(eintrag.art, art);
+    assert.equal(Object.hasOwn(eintrag, 'einheitId'), false);
+    assert.deepEqual(eintrag.plan, gruppen());
+  }
+});
+
 test('das Datum ist der Kalendertag auf dem Gerät, nicht der in Weltzeit', () => {
   const kurzNachMitternacht = new Date(2026, 11, 28, 0, 10).getTime();
   const training = neuesTraining(einheit, gruppen(), { jetzt: kurzNachMitternacht });
@@ -212,6 +228,7 @@ test('ein Training aus der Version ohne Zahlen läuft nach dem Update weiter', (
   let training = ergaenzeAltes(altes);
   training = beendeUebung(tippe(training, 3, 510), nach(800));
   const { eintrag, saetze } = alsEintraege(training);
+  assert.equal(eintrag.art, 'programm');
   assert.equal(eintrag.tatsaechlich[0].trainiertSekunden, 450);
   assert.equal(eintrag.ende, '2026-12-28T08:13:20.000Z');
   assert.equal(saetze.length, 1);

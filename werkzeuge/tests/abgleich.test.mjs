@@ -137,6 +137,14 @@ test('meldet Neues, Geändertes und Gelöschtes zusammen', () => {
   assert.equal(importiere(vorhanden, neu), '1 neues Training, 1 geänderter und 1 gelöschter Eintrag übernommen.');
 });
 
+test('ein geändertes oder gelöschtes Training zählt einmal, seine Sätze zählen nicht extra', () => {
+  const vorhanden = { trainings: [eintrag('a'), eintrag('b')], saetze: [eintrag('a1'), eintrag('a2'), eintrag('b1')] };
+  const geaendert = { trainings: [eintrag('a', T2)], saetze: [eintrag('a1', T2), eintrag('a2', T2, { geloescht: true })] };
+  assert.equal(importiere(vorhanden, geaendert), '1 geänderter Eintrag übernommen.');
+  const geloescht = { trainings: [eintrag('b', T2, { geloescht: true })], saetze: [eintrag('b1', T2, { geloescht: true })] };
+  assert.equal(importiere(vorhanden, geloescht), '1 gelöschter Eintrag übernommen.');
+});
+
 test('meldet, wenn nichts Neues dabei war', () => {
   assert.equal(importiere({ trainings: [eintrag('a')] }, { trainings: [eintrag('a')] }),
     'Nichts Neues. Alles aus dieser Datei ist schon da.');

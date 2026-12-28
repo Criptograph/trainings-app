@@ -53,11 +53,12 @@ export function letzteNachbrennerDauer(historie) {
 }
 
 // Dieselbe Einheit heißt: gleiche Einheit im Programm oder gleicher Inhalt im Plan.
+// Freie Einheiten und Kurztrainings haben keine einheitId. Bei ihnen zählt nur der Inhalt, den der Nutzer zusammengestellt hat.
 const istDieselbeEinheit = (a, b) =>
-  a.einheitId === b.einheitId || (a.methode === b.methode && !weichtAb(a.plan, b.plan));
+  (a.einheitId !== undefined && a.einheitId === b.einheitId) || (a.methode === b.methode && !weichtAb(a.plan, b.plan));
 
 export const letztesGleiches = (historie, training) => historie.find((anderes) =>
-  anderes.beginn < training.beginn && anderes.saetze.length > 0 && istDieselbeEinheit(anderes, training));
+  anderes.id !== training.id && anderes.beginn < training.beginn && anderes.saetze.length > 0 && istDieselbeEinheit(anderes, training));
 
 // unterschied: undefined, wenn es nichts zu vergleichen gibt
 export function vergleiche(historie, training, istEinseitig) {

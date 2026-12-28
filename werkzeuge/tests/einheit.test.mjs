@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aendereDauer, aendereWiederholungen, beschreibeUmfang, entferneNachbrenner, entferneUebung, ergaenzeUebung, fuegeGruppeHinzu,
-  gesamtDauer, naechsteEinheit, naechsteNachbrennerDauer, ordneAuswahl, tauscheUebung, verstelleDauer, weichtAb,
+  aendereDauer, aendereWiederholungen, beschreibeAbweichung, beschreibeUmfang, entferneNachbrenner, entferneUebung, ergaenzeUebung,
+  fuegeGruppeHinzu, gesamtDauer, naechsteNachbrennerDauer, ordneAuswahl, tauscheUebung, verschiebeGruppe, verstelleDauer, weichtAb,
 } from '../../app/einheit.js';
 
 const stufen = () => [
@@ -13,16 +13,6 @@ const stufen = () => [
 const paare = () => [{ dauerSekunden: 480, uebungen: [{ varianteId: 'a' }, { varianteId: 'b' }] }];
 const zirkel = () => [{ dauerSekunden: 1200, uebungen: [{ varianteId: 'a', wiederholungen: 6 }, { varianteId: 'b', wiederholungen: 12 }] }];
 const ids = (gruppen) => gruppen.map(({ uebungen }) => uebungen.map(({ varianteId }) => varianteId));
-
-// Nächste Einheit
-
-test('die nächste Einheit ist die mit der kleinsten Nummer', () => {
-  assert.equal(naechsteEinheit([{ nummer: 3 }, { nummer: 1 }, { nummer: 2 }]).nummer, 1);
-});
-
-test('ohne Plan gibt es keine nächste Einheit', () => {
-  assert.equal(naechsteEinheit([]), undefined);
-});
 
 // Tauschen
 
@@ -162,6 +152,49 @@ test('hin und zurück geändert gilt nicht als Abweichung', () => {
 
 test('zurück auf die Übung aus dem Buch getauscht gilt nicht als Abweichung', () => {
   assert.equal(weichtAb(stufen(), tauscheUebung(tauscheUebung(stufen(), 0, 0, 'x'), 0, 0, 'a')), false);
+});
+
+// Was ist anders? Für die Frage „Nur heute oder ab jetzt immer?“
+
+const name = (varianteId) => varianteId.toUpperCase();
+const anders = (plan, gruppen) => beschreibeAbweichung(plan, gruppen, name);
+
+test('ein Tausch nennt die neue und die fehlende Übung', () => {
+  assert.deepEqual(anders(stufen(), tauscheUebung(stufen(), 0, 0, 'x')), ['Neu: X', 'Nicht mehr dabei: A']);
+});
+
+test('eine andere Dauer steht mit beiden Werten da', () => {
+  assert.deepEqual(anders(stufen(), aendereDauer(stufen(), 1, 'stufenintervall', 1)), ['B: 8:00 statt 7:30']);
+});
+
+test('ein Nachbrenner nennt die zweite Übung und die neue Dauer', () => {
+  assert.deepEqual(anders(stufen(), ergaenzeUebung(stufen(), 0, 'x', 600)), ['Neu: X', 'A + X: 10:00 statt 7:30']);
+});
+
+test('andere Wiederholungen im Zirkel stehen mit beiden Werten da', () => {
+  assert.deepEqual(anders(zirkel(), aendereWiederholungen(zirkel(), 0, 0, 1)), ['A: 7 × statt 6 ×']);
+});
+
+test('eine andere Reihenfolge wird erkannt', () => {
+  assert.deepEqual(anders(stufen(), verschiebeGruppe(stufen(), 0, 1)), ['Andere Reihenfolge']);
+  assert.deepEqual(anders(paare(), [{ dauerSekunden: 480, uebungen: [{ varianteId: 'b' }, { varianteId: 'a' }] }]), ['Andere Reihenfolge']);
+});
+
+test('ohne Abweichung gibt es nichts zu beschreiben', () => {
+  assert.deepEqual(anders(stufen(), stufen()), []);
+});
+
+// Kurztraining
+
+test('im Kurztraining bekommt eine neue Übung die kürzere Dauer', () => {
+  assert.equal(fuegeGruppeHinzu([], 'stufenintervall', 'x', true)[0].dauerSekunden, 270);
+  assert.equal(fuegeGruppeHinzu([], 'zirkel', 'x', true)[0].dauerSekunden, 540);
+  assert.equal(fuegeGruppeHinzu([], 'hochintensitaet', 'x', true)[0].dauerSekunden, 240);
+});
+
+test('ohne Nachbrenner gilt im Kurztraining wieder die kürzere Dauer', () => {
+  const kurz = fuegeGruppeHinzu([], 'stufenintervall', 'a', true);
+  assert.equal(entferneNachbrenner(ergaenzeUebung(kurz, 0, 'x', 600), 0, 1, true)[0].dauerSekunden, 270);
 });
 
 // Auswahl

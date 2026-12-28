@@ -7,6 +7,13 @@ export const alsZeitpunkt = (zeit) => new Date(zeit).toLocaleString('de-DE', {
   day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
 });
 
+// „2026-12-28“ wird zu „Montag, 28. Dezember“, in anderen Jahren mit Jahreszahl
+export function alsDatum(tag) {
+  const datum = new Date(`${tag}T12:00:00`);
+  const jahr = datum.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' };
+  return datum.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', ...jahr });
+}
+
 // 450 wird zu „7:30“
 export const alsUhr = (sekunden) =>
   `${Math.floor(sekunden / 60)}:${String(sekunden % 60).padStart(2, '0')}`;

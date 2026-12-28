@@ -1,6 +1,8 @@
 // Merkt sich das laufende Training auf dem Gerät. Schließt sich die App, geht es an derselben Stelle weiter.
 // Es steht nicht im Export. Erst schliesseTrainingAb() macht daraus ein gespeichertes Training.
 import { baueHistorie } from './auswertung.js';
+import { entwuerfe } from './entwurf.js';
+import { schluesselVon } from './fortschritt.js';
 import { schliesseMeldung, zeigeMeldung } from './meldung.js';
 import { alle, liesEinstellung, setzeEinstellung, speichereZusammen } from './speicher.js';
 import { schalteTonFrei } from './ton.js';
@@ -39,13 +41,14 @@ export function merkeTraining(training) {
 
 // Speichert das fertige Training. Im selben Vorgang enden das laufende Training und der Entwurf aus der Vorschau.
 // So kann es weder verloren gehen noch doppelt entstehen, auch wenn sich die App genau dabei schließt.
-export async function schliesseTrainingAb(training) {
+// weitere: Einträge, die dazugehören, zum Beispiel eine Änderung am persönlichen Plan
+export async function schliesseTrainingAb(training, weitere = []) {
   if (training.teiler) throw new Error('Der Schnelltest wird nie gespeichert.');
   await warteschlange;
   const { eintrag, saetze } = alsEintraege(training);
   await speichereZusammen(
-    [['trainings', eintrag], ...saetze.map((satz) => ['saetze', satz])],
-    { training: undefined, entwurf: undefined },
+    [['trainings', eintrag], ...saetze.map((satz) => ['saetze', satz]), ...weitere],
+    { training: undefined, [entwuerfe.name]: await entwuerfe.ohne(schluesselVon(training)) },
   );
   geladen = Promise.resolve();
   merkeAnzeige();

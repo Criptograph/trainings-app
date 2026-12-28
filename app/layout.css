@@ -703,7 +703,7 @@ p {
   border-top: 1px solid var(--linie);
 }
 
-.ergebnisse button {
+.ergebnisse :is(button, a) {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -717,6 +717,70 @@ p {
   text-align: left;
   touch-action: manipulation;
   cursor: pointer;
+}
+
+.ergebnisse a {
+  text-decoration: none;
+}
+
+/* Diese Listen lassen sich durch langes Drücken umordnen. */
+[data-bildschirm='bearbeiten'] .ergebnisse button {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Datum, Zuordnung und Notiz */
+.felder {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 12px;
+}
+
+.felder p {
+  margin: 0;
+}
+
+.felder p:empty,
+#hindernis:empty {
+  display: none;
+}
+
+.feld {
+  display: block;
+  min-width: 0;
+  color: var(--text-leise);
+}
+
+.feld-breit {
+  grid-column: 1 / -1;
+}
+
+.feld :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin: 6px 0 0;
+  padding: 8px 14px;
+  border: 2px solid var(--linie);
+  border-radius: var(--rundung-knopf);
+  background: var(--flaeche);
+  color: var(--text);
+  font: inherit;
+}
+
+/* Auswahlfelder behalten ihren Pfeil, damit sie als Auswahl zu erkennen sind. */
+.feld :is(input, textarea) {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.felder .knopf {
+  margin: 0;
+}
+
+#hindernis {
+  margin: 0 0 8px;
 }
 
 /* Am Ende steht der Knopf unten, auch wenn die Liste kurz ist. */
@@ -755,6 +819,11 @@ p {
 
 .frage small {
   font: 400 14px/1.4 var(--schrift);
+}
+
+.aenderungen {
+  margin: 12px 0;
+  padding-left: 22px;
 }
 
 .dauer-felder {
@@ -816,6 +885,13 @@ p {
   margin: 0;
 }
 
+/* Mit Meldung lässt sich die Seite weiter hochschieben, damit sie keinen Knopf verdeckt. */
+[data-bildschirm]:not([data-bildschirm='training']) .meldungen:not(:empty) ~ .inhalt::after {
+  content: '';
+  display: block;
+  height: 132px;
+}
+
 /* Hinweis, während eine Datei ins Fenster gezogen wird */
 .zieht-datei::after {
   content: 'Datei zum Importieren hier loslassen';
@@ -835,15 +911,29 @@ p {
   margin-top: 32px;
 }
 
+h2.abschnitt {
+  margin-bottom: 12px;
+}
+
 /* Plan */
 .block {
   margin: 32px 0 4px;
+}
+
+.block-lage {
+  margin: 0 0 12px;
 }
 
 .woche summary {
   color: var(--akzent);
   font: 600 18px/48px var(--schrift-titel);
   cursor: pointer;
+}
+
+.woche summary .leise {
+  margin-left: 6px;
+  font: 400 16px/1 var(--schrift);
+  font-variant-numeric: tabular-nums;
 }
 
 .einheit {
@@ -860,6 +950,27 @@ p {
 
 .einheit p {
   margin: 2px 0 8px;
+}
+
+.einheit .einheit-lage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--akzent);
+  font-weight: 700;
+}
+
+.einheit-lage svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.einheit-aendern {
+  display: inline-block;
+  padding: 12px 0 2px;
+  color: var(--akzent);
+  font-weight: 600;
 }
 
 .einheit ol {

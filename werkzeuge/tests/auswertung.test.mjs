@@ -128,8 +128,29 @@ test('ein Training wird nie mit sich selbst oder einem späteren verglichen', ()
   assert.equal(letztesGleiches([training('spaeter', '21', [['a', 0, [5]]]), heute()], heute()), undefined);
 });
 
+test('ein geändertes Training wird nicht mit seiner alten Fassung verglichen, auch wenn es auf später verlegt ist', () => {
+  const alteFassung = training('heute', '10', [['a', 0, [5]]]);
+  assert.equal(letztesGleiches([alteFassung], heute()), undefined);
+});
+
 test('ein Training ohne Zahlen taugt nicht zum Vergleich', () => {
   assert.equal(letztesGleiches([training('2', '02', [['a', 0, []]]), training('1', '01', [['a', 0, [5]]])], heute()).id, '1');
+});
+
+// Freie Einheiten und Kurztrainings haben keine Einheit im Programm. Als Plan gilt, was der Nutzer zusammengestellt hat.
+const frei = (id, tag, mehr) => training(id, tag, [['a', 0, [5]]], { art: 'frei', einheitId: undefined, ...mehr });
+
+test('zwei freie Trainings mit verschiedenen Übungen sind nicht dieselbe Einheit', () => {
+  assert.equal(letztesGleiches([frei('1', '01', { plan: ANDERER_PLAN })], frei('2', '02')), undefined);
+});
+
+test('freie Trainings mit gleichen Übungen, gleicher Methode und Dauer werden verglichen', () => {
+  assert.equal(letztesGleiches([frei('1', '01')], frei('2', '02')).id, '1');
+  assert.equal(letztesGleiches([frei('1', '01', { methode: 'intervallsatz' })], frei('2', '02')), undefined);
+});
+
+test('eine freie Wiederholung einer Programmeinheit wird mit dieser verglichen', () => {
+  assert.equal(letztesGleiches([training('1', '01', [['a', 0, [5]]])], frei('2', '02')).id, '1');
 });
 
 test('der Vergleich nennt den Unterschied der Wiederholungen', () => {
