@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bausteineVon, findeVariante, kennungVon, liesGewicht, neueVariante, nurGewichtAnders, OHNE_BAUSTEINE, pruefeEintrag, vereinheitliche,
-  waehlbareWerte,
+  waehlbareWerte, WAHLARTEN,
 } from '../../app/bausteine.js';
 
 const LIEGESTUETZ = 'uebung-liegestuetz';
@@ -72,7 +72,7 @@ test('eine vorhandene Variante behält ihre Kennung, auch wenn die App sie heute
 test('eine neue Variante ist als eigene erkennbar und hat alle Bausteine', () => {
   assert.deepEqual(neueVariante(LIEGESTUETZ, { winkel: 'Füße erhöht', gewichtKg: 5 }), {
     id: 'variante-liegestuetz--fuesse-erhoeht--5-kg', uebungId: LIEGESTUETZ, eigen: true,
-    gewichtKg: 5, winkel: 'Füße erhöht', untergrund: null, haltezeit: null,
+    gewichtKg: 5, winkel: 'Füße erhöht', griffe: null, untergrund: null, haltezeit: null,
   });
 });
 
@@ -146,7 +146,40 @@ test('was gerade gesetzt ist, steht immer zur Wahl', () => {
   assert.deepEqual(waehlbareWerte('haltezeit', { varianten: [], uebungId: LIEGESTUETZ, benutzte: new Set(), aktuell: '10 s' }), ['1–3 s', '4–6 s', '10 s']);
 });
 
+// Griffe
+
+test('Griffe gehören zur Kennung, hohe und flache sind verschiedene Varianten', () => {
+  assert.equal(kennung({ griffe: 'hohe Griffe' }), 'variante-liegestuetz--hohe-griffe');
+  assert.equal(kennung({ griffe: 'flache Griffe' }), 'variante-liegestuetz--flache-griffe');
+  assert.equal(kennung({ winkel: 'Füße erhöht', griffe: 'hohe Griffe', haltezeit: '1–3 s', gewichtKg: 5 }),
+    'variante-liegestuetz--fuesse-erhoeht--hohe-griffe--1-3-s--5-kg');
+});
+
+test('Einträge ohne das Feld für Griffe behalten ihre Kennung und werden gefunden', () => {
+  const alte = { id: 'variante-liegestuetz--fuesse-erhoeht', uebungId: LIEGESTUETZ, gewichtKg: null, winkel: 'Füße erhöht', untergrund: null, haltezeit: null };
+  assert.equal(kennungVon(LIEGESTUETZ, alte), alte.id);
+  assert.equal(findeVariante([alte], LIEGESTUETZ, mit({ winkel: 'Füße erhöht', griffe: '' })), alte);
+  assert.equal(findeVariante([alte], LIEGESTUETZ, mit({ winkel: 'Füße erhöht', griffe: 'hohe Griffe' })), undefined);
+});
+
+test('bei den Griffen stehen genau zwei Arten zur Wahl, bei jeder Übung', () => {
+  for (const uebungId of [LIEGESTUETZ, 'uebung-trizepsdip']) {
+    assert.deepEqual(waehlbareWerte('griffe', { varianten: BUCH, uebungId, benutzte: new Set() }), ['hohe Griffe', 'flache Griffe']);
+  }
+  assert.equal(WAHLARTEN.griffe.nurBeispiele, true);
+});
+
+test('bei den Griffen steht der Hinweis zur Sicherheit', () => {
+  assert.equal(WAHLARTEN.griffe.hinweis, 'Griffe nur auf den festen, rutschfreien Boden stellen, nie auf Stuhl oder Kiste.');
+});
+
 // Vergleich
+
+test('andere Griffe sind mehr als ein anderes Gewicht', () => {
+  assert.equal(nurGewichtAnders(mit({ griffe: 'hohe Griffe' }), mit({ griffe: 'hohe Griffe', gewichtKg: 5 })), true);
+  assert.equal(nurGewichtAnders(mit({ griffe: 'hohe Griffe' }), mit({ griffe: 'flache Griffe', gewichtKg: 5 })), false);
+  assert.equal(nurGewichtAnders(mit({}), mit({ griffe: 'hohe Griffe', gewichtKg: 5 })), false);
+});
 
 test('erkennt, ob sich nur das Gewicht unterscheidet', () => {
   assert.equal(nurGewichtAnders(mit({}), mit({ gewichtKg: 5 })), true);

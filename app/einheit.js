@@ -3,6 +3,7 @@
 // Eine Einheit besteht aus Gruppen. Jede Gruppe hat einen Timer:
 // eine Übung, beim Supersatz ein Übungspaar, beim Zirkel alle Übungen zusammen.
 // Alle Funktionen geben neue Gruppen zurück. Der Buchplan bleibt dadurch unverändert.
+import { bausteineVon } from './bausteine.js';
 import { alsUhr } from './format.js';
 import { methoden, ueblicheDauer } from './methoden.js';
 import { BEREICHE, variantenName } from './uebungen.js';
@@ -157,7 +158,7 @@ export function beschreibeAbweichung(plan, gruppen, nameVon) {
 export function ordneAuswahl(uebungen, varianten, zuerst, benutzte = new Set()) {
   const nachId = new Map(uebungen.map((uebung) => [uebung.id, uebung]));
   const reihenfolge = [...zuerst, ...BEREICHE.filter((bereich) => !zuerst.includes(bereich))];
-  const istGrundform = ({ gewichtKg, winkel, untergrund, haltezeit }) => !(gewichtKg || winkel || untergrund || haltezeit);
+  const istGrundform = (variante) => Object.values(bausteineVon(variante)).every((wert) => wert === null);
   return reihenfolge.map((bereich) => ({
     bereich,
     eintraege: varianten

@@ -1,20 +1,24 @@
-// Bausteine machen eine Übung schwerer: Gewicht, Winkel, Untergrund und Haltezeit (Konzept, Kapitel 5.1).
+// Bausteine verändern eine Übung: Gewicht, Winkel, Griffe, Untergrund und Haltezeit (Konzept, Kapitel 5.1, Griffe aus dem Auftrag).
 // Übung plus Bausteine ergibt eine Variante. Hier wird nur gerechnet, nichts gespeichert.
 
-export const OHNE_BAUSTEINE = { gewichtKg: null, winkel: null, untergrund: null, haltezeit: null };
+export const OHNE_BAUSTEINE = { gewichtKg: null, winkel: null, griffe: null, untergrund: null, haltezeit: null };
 
 // Bausteine zum Auswählen, mit den Beispielen aus dem Konzept. Das Gewicht wird als Zahl eingetragen.
-// Die Reihenfolge gilt auch in Kennung und Namen.
+// Die Reihenfolge gilt auch in Kennung und Namen. nurBeispiele: Eigene Einträge gibt es hier nicht.
 export const WAHLARTEN = {
   winkel: { name: 'Winkel', beispiele: ['Füße erhöht', 'Hände erhöht'] },
+  griffe: {
+    name: 'Griffe', beispiele: ['hohe Griffe', 'flache Griffe'], nurBeispiele: true,
+    hinweis: 'Griffe nur auf den festen, rutschfreien Boden stellen, nie auf Stuhl oder Kiste.',
+  },
   untergrund: { name: 'Untergrund', beispiele: ['Stuhl', 'Gymnastikball', 'Kissen'] },
   haltezeit: { name: 'Haltezeit', beispiele: ['1–3 s', '4–6 s'] },
 };
 
 const HOECHSTGEWICHT = 300;
 
-export const bausteineVon = ({ gewichtKg, winkel, untergrund, haltezeit }) =>
-  ({ gewichtKg: gewichtKg || null, winkel: winkel || null, untergrund: untergrund || null, haltezeit: haltezeit || null });
+export const bausteineVon = (variante) =>
+  Object.fromEntries(Object.keys(OHNE_BAUSTEINE).map((art) => [art, variante[art] || null]));
 
 // Kennungen
 

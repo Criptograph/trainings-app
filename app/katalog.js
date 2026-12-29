@@ -1,7 +1,7 @@
 // Alle Übungen und Varianten, einmal geladen, zum Nachschlagen und Anzeigen.
 import { sicher } from './format.js';
 import { alle, alleAuchGeloeschte } from './speicher.js';
-import { variantenName } from './uebungen.js';
+import { beschreibeBausteine, nenneAngebot, nenneBausteine, variantenName } from './uebungen.js';
 
 const nachId = (eintraege) => new Map(eintraege.map((eintrag) => [eintrag.id, eintrag]));
 
@@ -14,10 +14,12 @@ export async function ladeKatalog() {
   const varianteVon = (varianteId) => varianteNachId.get(varianteId);
   const uebungVon = (varianteId) => uebungNachId.get(varianteVon(varianteId)?.uebungId);
 
-  const nameVon = (varianteId) => {
+  // benenne: Funktion aus uebungen.js, die Übung und Bausteine zu einem Text macht
+  const alsText = (benenne, unbekannt = '') => (varianteId) => {
     const uebung = uebungVon(varianteId);
-    return uebung ? variantenName(uebung, varianteVon(varianteId)) : 'Unbekannte Übung';
+    return uebung ? benenne(uebung, varianteVon(varianteId)) : unbekannt;
   };
+  const nameVon = alsText(variantenName, 'Unbekannte Übung');
 
   return {
     uebungen,
@@ -26,6 +28,9 @@ export async function ladeKatalog() {
     varianteVon,
     uebungVon,
     nameVon,
+    nenneBausteine: alsText(nenneBausteine),
+    beschreibeBausteine: alsText(beschreibeBausteine),
+    nenneAngebot: alsText(nenneAngebot),
     // Merkt sich, was gerade neu gespeichert wurde. So kennt es auch der Bildschirm, der schon offen ist.
     nimmAuf(uebung, variante) {
       if (uebung && !uebungen.some(({ id }) => id === uebung.id)) {

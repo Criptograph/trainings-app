@@ -8,6 +8,7 @@ import { baueKurve } from '../kurvenbild.js';
 import { ladeHistorie } from '../laufend.js';
 import { methoden } from '../methoden.js';
 import { reihenAus, verlaufVon } from '../statistik.js';
+import { standardGriffeVon } from '../uebungen.js';
 
 export function zeige(ort, uebungId) {
   ort.innerHTML = `
@@ -41,9 +42,11 @@ function zeichne(bereich, uebung, { historie, katalog, levelups }) {
       <div data-methode="${variante}/${stelle}"></div>
     </details>`;
 
+  const angaben = [uebung.bereich, uebung.einseitig && 'gezählt werden beide Seiten', standardGriffeVon(uebung)].filter(Boolean).join(', ');
+
   bereich.innerHTML = `
     <h2>${sicher(uebung.name)}</h2>
-    <p class="leise vorschau-angaben">${sicher(uebung.bereich)}${uebung.einseitig ? ', gezählt werden beide Seiten' : ''}</p>
+    <p class="leise vorschau-angaben">${sicher(angaben)}</p>
     ${verlauf.length === 0 ? '<p class="leer">Für diese Übung hast du noch keine Zahlen eingetragen.</p>' : ''}
     ${verlauf.map(({ varianteId, methoden: seineMethoden }, variante) => `
       <section class="${variante === 0 ? '' : 'abschnitt'}">

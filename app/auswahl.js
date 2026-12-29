@@ -2,7 +2,7 @@
 import { liesGewicht, pruefeEintrag, vereinheitliche, WAHLARTEN } from './bausteine.js';
 import { bild } from './design.js';
 import { sicher } from './format.js';
-import { variantenName } from './uebungen.js';
+import { standardGriffeVon, variantenName } from './uebungen.js';
 
 export const NEUE_UEBUNG = 'neu';
 
@@ -58,18 +58,24 @@ export const waehleUebung = ({ titel, bereiche, aktuell }) => zeigeVollbild({
 
 const alsText = (gewichtKg) => (gewichtKg ?? 0).toLocaleString('de-DE', { useGrouping: false });
 
-const zeichneWahl = (art, werte, aktuell) => {
+// Arten mit einem Feld für eigene Einträge
+const MIT_EIGENEM = Object.keys(WAHLARTEN).filter((art) => !WAHLARTEN[art].nurBeispiele);
+
+const zeichneWahl = (art, werte, aktuell, uebung) => {
+  const { name: titel, nurBeispiele, hinweis } = WAHLARTEN[art];
+  const beschriftung = (wert) => (art === 'griffe' && wert === uebung.standardGriffe ? standardGriffeVon(uebung) : wert);
   const punkt = (wert, name, gewaehlt, mehr = '') =>
     `<label><input type="radio" name="${art}" value="${sicher(wert)}" ${gewaehlt ? 'checked' : ''} ${mehr}><span>${sicher(name)}</span></label>`;
   return `
     <fieldset class="baustein">
-      <legend>${WAHLARTEN[art].name}</legend>
+      <legend>${titel}</legend>
       <div class="wahl">
         ${punkt('', 'Ohne', !aktuell)}
-        ${werte.map((wert) => punkt(wert, wert, wert === aktuell)).join('')}
-        ${punkt('', 'Eigener Eintrag', false, 'data-eigen')}
+        ${werte.map((wert) => punkt(wert, beschriftung(wert), wert === aktuell)).join('')}
+        ${nurBeispiele ? '' : punkt('', 'Eigener Eintrag', false, 'data-eigen')}
       </div>
-      <label class="feld" hidden>Eigener Eintrag <input type="text" name="${art}-eigen" maxlength="60" autocomplete="off" enterkeyhint="done"></label>
+      ${nurBeispiele ? '' : `<label class="feld" hidden>Eigener Eintrag <input type="text" name="${art}-eigen" maxlength="60" autocomplete="off" enterkeyhint="done"></label>`}
+      ${hinweis ? `<p class="leise">${sicher(hinweis)}</p>` : ''}
     </fieldset>`;
 };
 
@@ -89,7 +95,7 @@ export const waehleBausteine = ({ uebung, bausteine, werte }) => zeigeVollbild({
           <button type="button" data-richtung="1" aria-label="Ein Kilo mehr">+</button>
         </div>
       </fieldset>
-      ${Object.keys(WAHLARTEN).map((art) => zeichneWahl(art, werte[art], bausteine[art])).join('')}
+      ${Object.keys(WAHLARTEN).map((art) => zeichneWahl(art, werte[art], bausteine[art], uebung)).join('')}
       <div class="los-leiste">
         <p class="baustein-name" aria-live="polite"></p>
         <p class="hindernis" role="alert"></p>
@@ -109,7 +115,7 @@ export const waehleBausteine = ({ uebung, bausteine, werte }) => zeigeVollbild({
     const neue = { gewichtKg: gewichtKg ?? null };
     let fehler = gewichtKg === undefined ? { feld: felder.gewicht, text: 'Trage das Gewicht als Zahl ein, zum Beispiel 2,5.' } : undefined;
     for (const art of Object.keys(WAHLARTEN)) {
-      const eingabe = eigenesFeld(art).value;
+      const eingabe = eigenesFeld(art)?.value;
       const text = istEigen(art) && pruefeEintrag(eingabe);
       if (text) fehler ??= { feld: eigenesFeld(art), text: `${WAHLARTEN[art].name}: ${text}` };
       neue[art] = istEigen(art) ? !text && vereinheitliche(art, eingabe, werte[art]) : dialog.querySelector(`[name="${art}"]:checked`).value;
@@ -118,7 +124,7 @@ export const waehleBausteine = ({ uebung, bausteine, werte }) => zeigeVollbild({
   }
 
   function aktualisiere() {
-    for (const art of Object.keys(WAHLARTEN)) eigenesFeld(art).closest('.feld').hidden = !istEigen(art);
+    for (const art of MIT_EIGENEM) eigenesFeld(art).closest('.feld').hidden = !istEigen(art);
     dialog.querySelector('.baustein-name').textContent = variantenName(uebung, lies().neue);
     hindernis.textContent = '';
   }

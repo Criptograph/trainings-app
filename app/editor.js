@@ -9,7 +9,7 @@ import {
 import { alsUhr, sicher } from './format.js';
 import { erreichteVariante } from './levelup.js';
 import { regler } from './regler.js';
-import { bausteinKnopf, frageBausteine, frageUebung, nenneBausteine } from './uebungswahl.js';
+import { bausteinKnopf, frageBausteine, frageUebung } from './uebungswahl.js';
 import { macheVerschiebbar } from './verschieben.js';
 import { beschreibeReihe } from './zahlen.js';
 
@@ -46,7 +46,7 @@ export function baueEditor(ort, {
   const bestwert = ({ varianteId }) => {
     const leistung = bestwertVon(historie, { methode, varianteId, istEinseitig: katalog.istEinseitig });
     if (leistung) return `Bestwert ${beschreibeBestwert(leistung)}`;
-    return nenneBausteine(katalog, varianteId) && wurdeTrainiert(varianteId) ? 'Noch kein Bestwert' : '';
+    return katalog.nenneBausteine(varianteId) && wurdeTrainiert(varianteId) ? 'Noch kein Bestwert' : '';
   };
 
   function namen(uebungen) {
@@ -73,8 +73,7 @@ export function baueEditor(ort, {
   const angebot = ({ varianteId }, stelle, uebungen) => {
     const erreichte = erreichteVariante(levelups, varianteId, katalog.varianteVon);
     if (!erreichte) return '';
-    const bausteine = nenneBausteine(katalog, erreichte);
-    const wieder = bausteine ? `Wieder mit ${bausteine}` : 'Wieder ohne Bausteine';
+    const wieder = katalog.nenneAngebot(erreichte);
     return `<button class="knopf knopf-ruhig" type="button" data-aktion="angebot" data-stelle="${stelle}" data-variante="${sicher(erreichte)}">${
       sicher(uebungen.length > 1 ? `${katalog.uebungVon(varianteId).name}: ${wieder}` : wieder)}</button>`;
   };

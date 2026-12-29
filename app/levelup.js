@@ -49,10 +49,10 @@ export function gleicheLevelupsAb(training, levelups) {
   });
 }
 
-// Hat die Variante alles, was die andere verlangt, und höchstens mehr?
+// Hat die Variante alles, was die andere verlangt, und höchstens mehr? Griffe sind kein Mehr, sie müssen genau stimmen.
 function enthaelt(variante, verlangte) {
-  const { gewichtKg, ...uebrige } = bausteineVon(verlangte);
-  return (variante.gewichtKg ?? 0) >= (gewichtKg ?? 0) && Object.entries(uebrige).every(([art, wert]) =>
+  const { gewichtKg, griffe, ...uebrige } = bausteineVon(verlangte);
+  return bausteineVon(variante).griffe === griffe && (variante.gewichtKg ?? 0) >= (gewichtKg ?? 0) && Object.entries(uebrige).every(([art, wert]) =>
     wert === null || (variante[art] && kennungVon('', { [art]: variante[art] }) === kennungVon('', { [art]: wert })));
 }
 

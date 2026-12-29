@@ -12,6 +12,10 @@ const V = {
   kg5: neueVariante(LIEGE, { gewichtKg: 5 }),
   kg10: neueVariante(LIEGE, { gewichtKg: 10 }),
   erhoeht5: neueVariante(LIEGE, { winkel: 'Füße erhöht', gewichtKg: 5 }),
+  hoch: neueVariante(LIEGE, { griffe: 'hohe Griffe' }),
+  hoch5: neueVariante(LIEGE, { griffe: 'hohe Griffe', gewichtKg: 5 }),
+  hochHaende: neueVariante(LIEGE, { winkel: 'Hände erhöht', griffe: 'hohe Griffe' }),
+  flach: neueVariante(LIEGE, { griffe: 'flache Griffe' }),
   dip: neueVariante('uebung-dip', OHNE_BAUSTEINE),
   dip5: neueVariante('uebung-dip', { gewichtKg: 5 }),
 };
@@ -41,6 +45,11 @@ test('nur mehr Gewicht gilt ohne Nachfrage als schwerer', () => {
 
 test('mehr Gewicht und ein anderer Winkel führt zur Frage', () => {
   assert.deepEqual(finde(training('2', '02', [V.erhoeht5]), [DAVOR]), [[V.normal.id, V.erhoeht5.id, false]]);
+});
+
+test('andere Griffe führen zur Frage, mehr Gewicht mit denselben Griffen nicht', () => {
+  assert.deepEqual(finde(training('2', '02', [V.flach]), [training('1', '01', [V.hoch])]), [[V.hoch.id, V.flach.id, false]]);
+  assert.deepEqual(finde(training('2', '02', [V.hoch5]), [training('1', '01', [V.hoch])]), [[V.hoch.id, V.hoch5.id, true]]);
 });
 
 test('nur weniger Gewicht ist sicher nicht schwerer, darum keine Frage', () => {
@@ -152,6 +161,17 @@ test('verlangt der Plan einen bestimmten Winkel, muss das Angebot ihn enthalten'
 test('ein Wechsel auf einen anderen Winkel wird dort angeboten, wo er herkam', () => {
   assert.equal(angebot([levelup('02', V.haende, V.erhoeht)], V.haende), V.erhoeht.id);
   assert.equal(angebot([levelup('02', V.haende, V.erhoeht), levelup('03', V.erhoeht, V.erhoeht5)], V.haende), V.erhoeht5.id);
+});
+
+test('ein Angebot mit anderen Griffen als im Plan gibt es nicht, nur weil es sonst alles enthält', () => {
+  assert.equal(angebot([levelup('02', V.normal, V.kg5)], V.hoch), undefined);
+  assert.equal(angebot([levelup('02', V.hoch, V.hochHaende)], V.haende), undefined);
+  assert.equal(angebot([levelup('02', V.hoch, V.hoch5)], V.normal), undefined);
+  assert.equal(angebot([levelup('02', V.hoch, V.hoch5)], V.hoch), V.hoch5.id);
+});
+
+test('ein Wechsel der Griffe, der ein Level-up war, wird angeboten', () => {
+  assert.equal(angebot([levelup('02', V.hoch, V.flach)], V.hoch), V.flach.id);
 });
 
 test('ein Kreis aus Level-ups führt nicht in eine Endlosschleife', () => {

@@ -3,17 +3,40 @@ import { kuerzel, neueVariante, OHNE_BAUSTEINE } from './bausteine.js';
 
 export const BEREICHE = ['Drücken', 'Ziehen', 'Beine', 'Core'];
 
-// Übung plus Bausteine ergibt den Namen der Variante (Konzept, Kapitel 5.1).
-// Das geschützte Leerzeichen \u00a0 hält Zahl und Einheit in einer Zeile.
-export function variantenName(uebung, { winkel, untergrund, haltezeit, gewichtKg }) {
-  return [
-    uebung.name,
-    winkel,
-    untergrund,
-    haltezeit && `Halt ${haltezeit.replaceAll(' ', '\u00a0')}`,
-    gewichtKg && `${gewichtKg.toLocaleString('de-DE')}\u00a0kg`,
-  ].filter(Boolean).join(', ');
+// Bausteine als Text. Das geschützte Leerzeichen \u00a0 hält Zahl und Einheit in einer Zeile.
+const zaehleAuf = ({ winkel, untergrund, haltezeit, gewichtKg }, griffe) => [
+  winkel,
+  griffe,
+  untergrund,
+  haltezeit && `Halt ${haltezeit.replaceAll(' ', '\u00a0')}`,
+  gewichtKg && `${gewichtKg.toLocaleString('de-DE')}\u00a0kg`,
+].filter(Boolean).join(', ');
+
+// Manche Übungen macht der Nutzer immer mit denselben Griffen. Dieser Standard steht als standardGriffe an der Übung
+// und kommt aus der Plan-Datei. Damit Namen kurz bleiben, nennen sie Griffe nur, wenn sie davon abweichen.
+const hatStandardGriffe = ({ standardGriffe }, { griffe }) => (griffe || null) === (standardGriffe || null);
+
+// „flache Griffe“, „ohne Griffe“ oder leer, wenn es der Standard ist
+const abweichendeGriffe = (uebung, bausteine) => (hatStandardGriffe(uebung, bausteine) ? '' : bausteine.griffe || 'ohne Griffe');
+
+// „hohe Griffe (dein Standard)“, ohne Standard leer
+export const standardGriffeVon = ({ standardGriffe }) => (standardGriffe ? `${standardGriffe} (dein Standard)` : '');
+
+// Kurz, ohne den Standard: „Füße erhöht, 5 kg“
+export const nenneBausteine = (uebung, bausteine) => zaehleAuf(bausteine, abweichendeGriffe(uebung, bausteine));
+
+// Ausführlich, mit dem Standard: „Füße erhöht, hohe Griffe (dein Standard), 5 kg“
+export const beschreibeBausteine = (uebung, bausteine) =>
+  zaehleAuf(bausteine, hatStandardGriffe(uebung, bausteine) ? standardGriffeVon(uebung) : abweichendeGriffe(uebung, bausteine));
+
+// Knopf, der nach einem Level-up die erreichte Variante anbietet: „Wieder mit flachen Griffen“ oder „Wieder ohne Griffe“
+export function nenneAngebot(uebung, bausteine) {
+  const text = nenneBausteine(uebung, bausteine) || uebung.standardGriffe || 'ohne Bausteine';
+  return text.startsWith('ohne ') ? `Wieder ${text}` : `Wieder mit ${text.replace(/(hohe|flache) Griffe/, '$1n Griffen')}`;
 }
+
+// Übung plus Bausteine ergibt den Namen der Variante (Konzept, Kapitel 5.1).
+export const variantenName = (uebung, bausteine) => [uebung.name, nenneBausteine(uebung, bausteine)].filter(Boolean).join(', ');
 
 // Eigene Übungen
 

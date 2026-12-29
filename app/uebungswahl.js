@@ -6,7 +6,6 @@ import { ordneAuswahl } from './einheit.js';
 import { sicher } from './format.js';
 import { zeigeMeldung } from './meldung.js';
 import { speichere } from './speicher.js';
-import { variantenName } from './uebungen.js';
 
 // Varianten, die in Trainings oder in der offenen Einheit vorkommen
 const benutzteVarianten = (historie, gruppen) => new Set(
@@ -50,10 +49,7 @@ export async function frageBausteine({ katalog, historie, gruppen, varianteId })
   }
 }
 
-// „Füße erhöht, 5 kg“, ohne Bausteine leer
-export const nenneBausteine = (katalog, varianteId) => variantenName({ name: '' }, katalog.varianteVon(varianteId) ?? {});
-
 export const bausteinKnopf = (katalog, varianteId, stelle) => `
   <button class="knopf knopf-ruhig knopf-zweizeilig" type="button" data-aktion="bausteine" data-stelle="${stelle}">
-    Bausteine<small>${sicher(nenneBausteine(katalog, varianteId) || 'Gewicht, Winkel, Untergrund, Haltezeit')}</small>
+    Bausteine<small>${sicher(katalog.beschreibeBausteine(varianteId) || 'Gewicht, Winkel, Griffe, Untergrund, Haltezeit')}</small>
   </button>`;

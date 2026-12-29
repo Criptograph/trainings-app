@@ -240,6 +240,21 @@ test('eigene Varianten stehen erst in der Auswahl, wenn sie benutzt werden, eige
     ['ei1', 'ls1', 'ls-5', 'ls-10', 'ls2', 'mp1']);
 });
 
+test('eine eigene Übung mit Griffen steht erst in der Auswahl, wenn sie so benutzt wird', () => {
+  const eigene = [{ id: 'ei1', uebungId: 'ei', eigen: true }, { id: 'ei-hoch', uebungId: 'ei', eigen: true, griffe: 'hohe Griffe' }];
+  const nurEigene = [{ id: 'ei', name: 'Handstand', bereich: 'Drücken', eigen: true }];
+  const auswahl = (benutzte) => ordneAuswahl(nurEigene, eigene, ['Drücken'], benutzte)[0].eintraege.map(({ name }) => name);
+  assert.deepEqual(auswahl(new Set()), ['Handstand']);
+  assert.deepEqual(auswahl(new Set(['ei-hoch'])), ['Handstand', 'Handstand, hohe Griffe']);
+});
+
+test('die Auswahl nennt Griffe nur, wenn sie vom Standard der Übung abweichen', () => {
+  const uebung = [{ id: 'ls', name: 'Liegestütz', bereich: 'Drücken', standardGriffe: 'hohe Griffe' }];
+  const alle = [{ id: 'a', uebungId: 'ls' }, { id: 'b', uebungId: 'ls', griffe: 'hohe Griffe' }];
+  assert.deepEqual(ordneAuswahl(uebung, alle, ['Drücken'])[0].eintraege,
+    [{ varianteId: 'b', name: 'Liegestütz' }, { varianteId: 'a', name: 'Liegestütz, ohne Griffe' }]);
+});
+
 // Bausteine setzen
 
 test('andere Bausteine lassen Hinweis und Wiederholungen stehen, der Buchtext passt nicht mehr', () => {

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aendereUebung, entferneUebungsart, pruefeUebungsname, variantenName } from '../../app/uebungen.js';
+import {
+  aendereUebung, beschreibeBausteine, entferneUebungsart, nenneAngebot, nenneBausteine, pruefeUebungsname, standardGriffeVon, variantenName,
+} from '../../app/uebungen.js';
 
 const liegestuetz = { name: 'Liegestütz' };
 
@@ -21,6 +23,56 @@ test('ohne Bausteine bleibt nur die Übung', () => {
   assert.equal(variantenName(liegestuetz, { gewichtKg: null, winkel: null, untergrund: null, haltezeit: null }), 'Liegestütz');
 });
 
+// Griffe: Der Standard einer Übung steht in der Plan-Datei und nicht im Namen.
+
+const mitGriffen = { name: 'Liegestütz', standardGriffe: 'hohe Griffe' };
+
+test('der Standard steht nicht im Namen', () => {
+  assert.equal(variantenName(mitGriffen, { griffe: 'hohe Griffe' }), 'Liegestütz');
+  assert.equal(variantenName(mitGriffen, { winkel: 'Füße erhöht', griffe: 'hohe Griffe', haltezeit: '1–3 s' }), 'Liegestütz, Füße erhöht, Halt 1–3\u00a0s');
+});
+
+test('was vom Standard abweicht, steht im Namen', () => {
+  assert.equal(variantenName(mitGriffen, { griffe: 'flache Griffe' }), 'Liegestütz, flache Griffe');
+  assert.equal(variantenName(mitGriffen, { griffe: null }), 'Liegestütz, ohne Griffe');
+  assert.equal(variantenName(mitGriffen, { griffe: '' }), 'Liegestütz, ohne Griffe');
+  assert.equal(variantenName(mitGriffen, {}), 'Liegestütz, ohne Griffe');
+  assert.equal(variantenName(mitGriffen, { winkel: 'Hände erhöht', gewichtKg: 5 }), 'Liegestütz, Hände erhöht, ohne Griffe, 5\u00a0kg');
+});
+
+test('ohne Standard stehen nur vorhandene Griffe im Namen', () => {
+  assert.equal(variantenName(liegestuetz, { griffe: 'hohe Griffe' }), 'Liegestütz, hohe Griffe');
+  assert.equal(variantenName(liegestuetz, { griffe: null }), 'Liegestütz');
+});
+
+test('die kurze Liste der Bausteine lässt den Standard weg', () => {
+  assert.equal(nenneBausteine(mitGriffen, { griffe: 'hohe Griffe' }), '');
+  assert.equal(nenneBausteine(mitGriffen, { griffe: 'hohe Griffe', gewichtKg: 5 }), '5\u00a0kg');
+  assert.equal(nenneBausteine(mitGriffen, { griffe: 'flache Griffe' }), 'flache Griffe');
+  assert.equal(nenneBausteine(mitGriffen, {}), 'ohne Griffe');
+});
+
+test('die ausführliche Beschreibung nennt auch den Standard', () => {
+  assert.equal(beschreibeBausteine(mitGriffen, { griffe: 'hohe Griffe' }), 'hohe Griffe (dein Standard)');
+  assert.equal(beschreibeBausteine(mitGriffen, { winkel: 'Füße erhöht', griffe: 'hohe Griffe' }), 'Füße erhöht, hohe Griffe (dein Standard)');
+  assert.equal(beschreibeBausteine(mitGriffen, { griffe: 'flache Griffe' }), 'flache Griffe');
+  assert.equal(beschreibeBausteine(liegestuetz, { griffe: 'hohe Griffe' }), 'hohe Griffe');
+  assert.equal(beschreibeBausteine(liegestuetz, {}), '');
+});
+
+test('der Knopf nach einem Level-up nennt, womit es weitergeht', () => {
+  assert.equal(nenneAngebot(mitGriffen, { griffe: 'hohe Griffe', gewichtKg: 5 }), 'Wieder mit 5\u00a0kg');
+  assert.equal(nenneAngebot(mitGriffen, { griffe: 'flache Griffe' }), 'Wieder mit flachen Griffen');
+  assert.equal(nenneAngebot(mitGriffen, {}), 'Wieder ohne Griffe');
+  assert.equal(nenneAngebot(mitGriffen, { griffe: 'hohe Griffe' }), 'Wieder mit hohen Griffen');
+  assert.equal(nenneAngebot(liegestuetz, {}), 'Wieder ohne Bausteine');
+});
+
+test('die Übung selbst nennt ihren Standard, ohne Standard bleibt es leer', () => {
+  assert.equal(standardGriffeVon(mitGriffen), 'hohe Griffe (dein Standard)');
+  assert.equal(standardGriffeVon(liegestuetz), '');
+});
+
 // Eigene Übungen (vom Nutzer gewünscht, siehe STAND.md)
 
 const BUCH = [{ id: 'uebung-klimmzug', name: 'Klimmzug', bereich: 'Ziehen', einseitig: false }];
@@ -31,7 +83,7 @@ test('eine eigene Übung bekommt eine Kennung aus ihrem Namen und eine Variante 
     ['uebungen', { id: 'uebung-klimmzug-mit-handtuch', name: 'Klimmzug mit Handtuch', bereich: 'Ziehen', einseitig: false, eigen: true }],
     ['varianten', {
       id: 'variante-klimmzug-mit-handtuch', uebungId: 'uebung-klimmzug-mit-handtuch', eigen: true,
-      gewichtKg: null, winkel: null, untergrund: null, haltezeit: null,
+      gewichtKg: null, winkel: null, griffe: null, untergrund: null, haltezeit: null,
     }],
   ]);
 });
