@@ -126,6 +126,12 @@ export const BEDINGUNG = 'morgens nüchtern';
 
 export const mittelVon = (werte) => werte.reduce((summe, wert) => summe + wert, 0) / werte.length;
 
+// Standardabweichung einer Stichprobe, mindestens zwei Werte
+export function streuungVon(werte) {
+  const mittel = mittelVon(werte);
+  return Math.sqrt(werte.reduce((summe, wert) => summe + (wert - mittel) ** 2, 0) / (werte.length - 1));
+}
+
 // werte: zwei Zahlen aus liesZahl(), die zweite ist freiwillig
 export function pruefeKoerpermass({ datum, werte: [erste, zweite], einheit }, heute) {
   if (erste === null) return 'Trage die erste Messung ein.';

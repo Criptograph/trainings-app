@@ -5,29 +5,39 @@ import { berechneKurve, beschreibeKurve, naechsterPunkt } from './kurve.js';
 
 const HOEHE = 160;
 
-function zeichneSvg({ rahmen, punkte, sichtbare, striche, enden, band, mitte }, breite) {
+const KLEIN = 2.5; // So große Punkte bleiben auch dicht nebeneinander einzeln sichtbar.
+
+const nennePunkt = ({ name, datum }) => name ?? alsKurzdatum(datum);
+
+// einzeln: Alle Punkte bleiben stehen, auch wenn es viele sind. Die Linie zeigt dann etwas anderes.
+function zeichneSvg({ rahmen, punkte, sichtbare, striche, enden, band, mitte, baender, linie }, { breite, einzeln }) {
   const { links, rechts, oben, unten } = rahmen;
+  const gezeigte = einzeln ? punkte : sichtbare;
+  const radius = gezeigte.length > sichtbare.length ? KLEIN : 4;
   const anker = (stelle) => (enden.length === 1 ? 'middle' : ['start', 'end'][stelle]);
   return `
     <svg width="${breite}" height="${HOEHE}" viewBox="0 0 ${breite} ${HOEHE}" aria-hidden="true">
       ${band ? `<rect class="kurve-band" x="${links}" width="${rechts - links}" y="${band.oben}" height="${band.unten - band.oben}"/>` : ''}
+      ${baender.map((eines) => `<rect class="kurve-band" x="${eines.links}" width="${eines.rechts - eines.links}" y="${eines.oben}" height="${eines.unten - eines.oben}"/>`).join('')}
       ${striche.map(({ text, y }) => `
         <line class="kurve-strich" x1="${links}" x2="${rechts}" y1="${y}" y2="${y}"/>
         <text x="${links - 8}" y="${y}" text-anchor="end" dominant-baseline="central">${text}</text>`).join('')}
-      ${enden.map(({ x, datum }, stelle) =>
-        `<text x="${x}" y="${HOEHE - 6}" text-anchor="${anker(stelle)}">${sicher(alsKurzdatum(datum))}</text>`).join('')}
+      ${enden.map((ende, stelle) =>
+        `<text x="${ende.x}" y="${HOEHE - 6}" text-anchor="${anker(stelle)}">${sicher(nennePunkt(ende))}</text>`).join('')}
       ${mitte === undefined ? '' : `<line class="kurve-mitte" x1="${links}" x2="${rechts}" y1="${mitte}" y2="${mitte}"/>`}
       <line class="kurve-ablesen" y1="${oben}" y2="${unten}" hidden/>
-      <path class="kurve-linie" d="${punkte.map(({ x, y }, stelle) => `${stelle === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')}"/>
-      ${sichtbare.map(({ x, y, leise }) => `<circle class="kurve-punkt ${leise ? 'kurve-punkt-leise' : ''}" cx="${x}" cy="${y}" r="4"/>`).join('')}
+      <path class="kurve-linie" d="${linie.map(({ x, y }, stelle) => `${stelle === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')}"/>
+      ${gezeigte.map(({ x, y, leise }) => `<circle class="kurve-punkt ${leise ? 'kurve-punkt-leise' : ''}" cx="${x}" cy="${y}" r="${radius}"/>`).join('')}
       <circle class="kurve-punkt kurve-gewaehlt" r="6"/>
     </svg>`;
 }
 
 // werte: [{ zeit, datum, wert }], der älteste zuerst, mindestens einer. beschreibe(wert): der Wert mit seiner Einheit
 // schritt: siehe berechneKurve(). Antwort: Funktion zum Aufräumen
-// ueberschrift: false, wenn der Name schon darüber steht. band, mitte, zeitraum: siehe berechneKurve(). leise: true an einem Wert zeichnet ihn hohl
-export function baueKurve(ort, { name, werte, beschreibe, schritt, ueberschrift = true, band, mitte, zeitraum }) {
+// ueberschrift: false, wenn der Name schon darüber steht. band, mitte, baender, zeitraum: siehe berechneKurve(). leise: true an einem Wert zeichnet ihn hohl
+// linie: { name, werte }, eigene Punkte für die Linie. Sie steht mit in der Tabelle. spalte: was statt der Tage dasteht
+export function baueKurve(ort, { name, werte, beschreibe, schritt, ueberschrift = true, band, mitte, baender, linie, zeitraum, spalte = 'Tag' }) {
+  const linienwert = new Map(linie?.werte.map(({ zeit, wert }) => [zeit, wert]));
   ort.innerHTML = `
     <figure class="kurve">
       ${ueberschrift ? `<figcaption>${sicher(name)}</figcaption>` : ''}
@@ -36,9 +46,9 @@ export function baueKurve(ort, { name, werte, beschreibe, schritt, ueberschrift 
       <details class="woche">
         <summary>Als Tabelle</summary>
         <table class="tabelle">
-          <thead><tr><th scope="col">Tag</th><th scope="col">${sicher(name)}</th></tr></thead>
-          <tbody>${werte.toReversed().map(({ datum, wert }) =>
-            `<tr><td>${sicher(alsKurzdatum(datum))}</td><td>${sicher(beschreibe(wert))}</td></tr>`).join('')}</tbody>
+          <thead><tr><th scope="col">${sicher(spalte)}</th><th scope="col">${sicher(name)}</th>${linie ? `<th scope="col">${sicher(linie.name)}</th>` : ''}</tr></thead>
+          <tbody>${(werte[0].name === undefined ? werte.toReversed() : werte).map((punkt) => `
+            <tr><td>${sicher(nennePunkt(punkt))}</td><td>${sicher(beschreibe(punkt.wert))}</td>${linie ? `<td>${linienwert.has(punkt.zeit) ? sicher(beschreibe(linienwert.get(punkt.zeit))) : '–'}</td>` : ''}</tr>`).join('')}</tbody>
         </table>
       </details>
     </figure>`;
@@ -47,10 +57,10 @@ export function baueKurve(ort, { name, werte, beschreibe, schritt, ueberschrift 
   let punkte = [];
 
   function waehle(stelle) {
-    const { x, y, wert, datum } = punkte[stelle];
+    const { x, y, wert, name: eigener } = punkte[stelle];
     const letzter = stelle === punkte.length - 1;
     anzeige.querySelector('strong').textContent = beschreibe(wert);
-    anzeige.querySelector('.leise').textContent = `${letzter ? 'zuletzt, ' : ''}${alsKurzdatum(datum)}`;
+    anzeige.querySelector('.leise').textContent = `${letzter && eigener === undefined ? 'zuletzt, ' : ''}${nennePunkt(punkte[stelle])}`;
     const faden = bild.querySelector('.kurve-ablesen');
     faden.toggleAttribute('hidden', letzter);
     faden.setAttribute('x1', x);
@@ -66,9 +76,9 @@ export function baueKurve(ort, { name, werte, beschreibe, schritt, ueberschrift 
   const beobachter = new ResizeObserver(() => {
     if (bild.clientWidth === 0 || bild.clientWidth === breite) return;
     breite = bild.clientWidth;
-    const kurve = berechneKurve(werte, { breite, hoehe: HOEHE, schritt, band, mitte, zeitraum });
+    const kurve = berechneKurve(werte, { breite, hoehe: HOEHE, schritt, band, mitte, baender, linie: linie?.werte, zeitraum });
     ({ punkte } = kurve);
-    bild.innerHTML = zeichneSvg(kurve, breite);
+    bild.innerHTML = zeichneSvg(kurve, { breite, einzeln: Boolean(linie) });
     zumLetzten();
   });
   beobachter.observe(bild);

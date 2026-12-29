@@ -2,7 +2,7 @@
 
 // Der folgende Abschnitt wird von werkzeuge/vor-dem-hochladen.sh geschrieben. Nicht von Hand ändern.
 // ANFANG DATEILISTE
-const VERSION = 'adb33af';
+const VERSION = '4ad1a5d';
 const DATEIEN = [
   'app/abgleich.js',
   'app/angaben.js',
@@ -11,6 +11,7 @@ const DATEIEN = [
   'app/archiv.js',
   'app/auswahl.js',
   'app/auswertung.js',
+  'app/balkenbild.js',
   'app/bausteine.js',
   'app/befinden.js',
   'app/begleitdaten.js',
@@ -39,7 +40,9 @@ const DATEIEN = [
   'app/bildschirme/testtermin.js',
   'app/bildschirme/testvorbereitung.js',
   'app/bildschirme/training.js',
+  'app/bildschirme/trainingsstatistik.js',
   'app/bildschirme/uebung.js',
+  'app/bildschirme/uebungsstatistik.js',
   'app/bildschirme/verlauf.js',
   'app/bildschirme/vorhersage.js',
   'app/bildschirme/vorhersageeintrag.js',
@@ -61,7 +64,9 @@ const DATEIEN = [
   'app/format.js',
   'app/fortschritt.js',
   'app/hauptbild.js',
+  'app/jahreskalender.js',
   'app/kalender.js',
+  'app/kalenderbild.js',
   'app/katalog.js',
   'app/kernwerte.js',
   'app/koerpergewicht.js',
@@ -84,6 +89,7 @@ const DATEIEN = [
   'app/offline.js',
   'app/ortsfragen.js',
   'app/programm.js',
+  'app/rauschband.js',
   'app/regler.js',
   'app/reihen.js',
   'app/rueckblick.js',
@@ -93,10 +99,12 @@ const DATEIEN = [
   'app/startphase.js',
   'app/starttermine.js',
   'app/statistik.js',
+  'app/statistikteile.js',
   'app/streak.js',
   'app/studiendaten.js',
   'app/studienplan.js',
   'app/studientexte.js',
+  'app/tagesform.js',
   'app/teilen.js',
   'app/testablauf.js',
   'app/testanzeige.js',
@@ -111,8 +119,10 @@ const DATEIEN = [
   'app/timer.js',
   'app/ton.js',
   'app/training.js',
+  'app/trainingsstatistik.js',
   'app/uebertragung.js',
   'app/uebungen.js',
+  'app/uebungsstatistik.js',
   'app/uebungswahl.js',
   'app/verschieben.js',
   'app/vorhersage.js',

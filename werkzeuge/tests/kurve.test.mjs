@@ -114,3 +114,32 @@ test('zwei Kurven mit demselben Zeitraum stehen genau übereinander', () => {
   assert.equal(enden[0].x, ganze.punkte[0].x, 'Der erste Tag des Zeitraums steht links.');
   assert.equal(enden[0].datum, '2026-12-01');
 });
+
+test('mehrere Bänder teilen sich die Breite, das alte bleibt neben dem neuen stehen', () => {
+  const [a, b, c, d] = werte([0, 10], [1, 11], [2, 20], [3, 21]);
+  const baender = [{ ab: 0, bisStelle: 1, von: 9, bis: 12 }, { ab: 2, bisStelle: 3, von: 18, bis: 23 }];
+  const { baender: [alt, neu], punkte, rahmen, striche } = kurve([a, b, c, d], { baender });
+  assert.equal(alt.links, rahmen.links);
+  assert.equal(neu.rechts, rahmen.rechts);
+  assert.ok(alt.rechts > punkte[1].x && alt.rechts < punkte[2].x && Math.abs(alt.rechts - neu.links) < 0.001);
+  assert.ok(neu.oben < neu.unten && neu.unten < alt.oben);
+  assert.ok(striche[0].wert <= 9 && striche.at(-1).wert >= 23, 'Beide Bänder passen in die Skala.');
+});
+
+test('endet ein Band vor den letzten Werten, hört es dort auf', () => {
+  const ergebnis = kurve(werte([0, 10], [1, 11], [2, 20]), { baender: [{ ab: 0, bisStelle: 1, von: 9, bis: 12 }] });
+  assert.ok(ergebnis.baender[0].rechts < ergebnis.punkte[2].x);
+});
+
+test('eine eigene Linie liegt auf derselben Skala und Zeit wie die Punkte', () => {
+  const einzelne = werte([0, 10], [1, 30], [2, 20]);
+  const { linie, punkte } = kurve(einzelne, { linie: [{ ...einzelne[1], wert: 20 }, einzelne[2]] });
+  assert.equal(linie[0].x, punkte[1].x);
+  assert.equal(linie[0].y, punkte[2].y);
+});
+
+test('Stufen haben Namen statt Tage', () => {
+  const stufen = [2, 3, 4].map((nummer) => ({ zeit: nummer, name: `Stufe ${nummer}`, wert: nummer * 5 }));
+  assert.deepEqual(kurve(stufen).enden.map(({ name }) => name), ['Stufe 2', 'Stufe 4']);
+  assert.match(beschreibeKurve('Zeit', stufen, (wert) => `${wert} s`), /^Zeit: 3 Werte von Stufe 2 bis Stufe 4\. /);
+});

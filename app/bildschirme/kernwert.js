@@ -9,6 +9,7 @@ import { ladeHistorie } from '../laufend.js';
 import { methoden } from '../methoden.js';
 import { bereichAus, MINDESTENS } from '../messrauschen.js';
 import { passendeReihe, standVerlauf } from '../reihen.js';
+import { ENTDECKUNG, mehrzahl } from '../statistikteile.js';
 import { beschreibeKernwertlage } from '../studientexte.js';
 import { KERNWERTE, MESSARTEN, nenneTermin, nenneTestMitStufe, TESTS } from '../testkatalog.js';
 import { ladeTermine, laufenderTermin } from '../testlaufend.js';
@@ -48,7 +49,6 @@ const nenneReihe = ({ test, stufe, messart }) => [nenneTestMitStufe(test, stufe)
 const EINHEITEN = { wiederholungen: 'Wiederholungen', sekunden: 'Haltezeit', cm: 'Abstand' };
 const nenneGroesse = (name) => `${EINHEITEN[TESTS[name].einheit] ?? 'Puls nach 60 Sekunden'}${TESTS[name].seiten ? ', schwächere Seite' : ''}`;
 
-const mehrzahl = (zahl, eins, viele) => `${zahl} ${zahl === 1 ? eins : viele}`;
 const angabe = (name, wert) => `<div><dt>${name}</dt><dd>${wert}</dd></div>`;
 
 function zeichneVergleich(name, beurteilung) {
@@ -113,8 +113,6 @@ function zeichneTermine(name, { punkte, startmittel }) {
         ${startmittel === undefined || gewertet === false ? '' : `<span class="karte-dauer"><small>${sicher(abstand(wert))} zum Start</small></span>`}
       </a></li>`).join('')}</ul>`;
 }
-
-const ENTDECKUNG = '<p class="leise">Entdeckung, kann Zufall sein.</p>';
 
 // Antwort: { html, kurven: [[platz, Angaben für baueKurve()]] }
 function pulserholungsteil(termine, versuche) {

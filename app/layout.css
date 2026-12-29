@@ -1545,10 +1545,334 @@ h2.abschnitt {
   text-align: left;
 }
 
+.tabelle :is(th, td):nth-child(n + 3) {
+  padding-left: 12px;
+}
+
 .tabelle th {
+  hyphens: auto;
+  overflow-wrap: anywhere;
   border-top: 0;
   color: var(--text-leise);
   font-weight: 400;
+}
+
+/* Balken nebeneinander zum Vergleichen */
+.balken {
+  margin: 0 0 12px;
+}
+
+.balken div {
+  padding: 6px 0;
+}
+
+.balken dt {
+  font-weight: 600;
+}
+
+.balken dd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0 0;
+}
+
+.balken-spur {
+  flex: 1;
+  height: 14px;
+}
+
+.balken-spur span {
+  display: block;
+  width: calc(var(--anteil) * 100%);
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--kurve);
+}
+
+.balken-wert {
+  min-width: 84px;
+  color: var(--text-leise);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Säulen der Reihe nach: Wochen, Monate, Runden, Stufen */
+.saeulen {
+  display: flex;
+  gap: 2px;
+  margin: 0 0 12px;
+  padding: 14px 12px 10px;
+  background: var(--flaeche);
+  border-radius: var(--rundung-flaeche);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.saeule {
+  container-type: inline-size;
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.saeule-platz {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 132px;
+  border-bottom: 1px solid var(--linie);
+}
+
+.saeule-wert {
+  display: block;
+  min-height: 18px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.saeule-balken {
+  position: relative;
+  display: block;
+  width: min(100%, 32px);
+  height: calc(var(--anteil) * 112px);
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+  background: var(--kurve);
+}
+
+/* Der Anteil, der nur im Plan steht, ist heller. */
+.saeule-balken::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--davon) * 100%);
+  background: var(--flaeche);
+  opacity: 0.55;
+}
+
+.saeule-leise .saeule-balken {
+  opacity: 0.45;
+}
+
+.saeule-name {
+  display: block;
+  min-height: 20px;
+  color: var(--text-leise);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+/* Sind die Säulen schmaler als ihre Beschriftung, trägt nur jede zweite eine. Die Zahl im Namen ist die Zahl der Zeichen. */
+@container (max-width: 28px) {
+  :is(.wert-4 .saeule-zweite .saeule-wert, .name-4 .saeule-zweite .saeule-name) {
+    visibility: hidden;
+  }
+
+  .wert-4 .saeule-wert {
+    font-size: 11px;
+  }
+}
+
+@container (max-width: 37px) {
+  :is(.wert-5 .saeule-zweite .saeule-wert, .name-5 .saeule-zweite .saeule-name) {
+    visibility: hidden;
+  }
+}
+
+@container (max-width: 42px) {
+  :is(.wert-6 .saeule-zweite .saeule-wert, .name-6 .saeule-zweite .saeule-name) {
+    visibility: hidden;
+  }
+}
+
+/* Zentriert auch dann, wenn die Beschriftung breiter ist als ihre Säule. */
+.saeulen :is(.saeule-wert, .saeule-name) {
+  display: flex;
+  justify-content: center;
+}
+
+/* Wochentag und Stunde */
+.stundenraster {
+  display: grid;
+  grid-template-columns: auto repeat(7, 1fr);
+  gap: 2px;
+  margin: 0 0 12px;
+  padding: 12px;
+  background: var(--flaeche);
+  border-radius: var(--rundung-flaeche);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stundenraster-name {
+  padding-right: 6px;
+  color: var(--text-leise);
+  line-height: 28px;
+  text-align: center;
+}
+
+.stundenraster-feld {
+  position: relative;
+  z-index: 0;
+  min-height: 28px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--hintergrund);
+  line-height: 28px;
+  text-align: center;
+}
+
+.stundenraster-feld::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--kurve);
+  opacity: calc(var(--staerke) * 0.45);
+}
+
+/* Jahreskalender */
+.jahr-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.jahr-kopf h2 {
+  margin: 0;
+}
+
+.jahr-kopf button:last-child svg {
+  transform: scaleX(-1);
+}
+
+.jahr {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 14px 12px;
+  padding: 14px;
+  background: var(--flaeche);
+  border-radius: var(--rundung-flaeche);
+  touch-action: manipulation;
+}
+
+.monat h3 {
+  margin: 0 0 4px;
+  color: var(--text-leise);
+  font: 400 14px/1.3 var(--schrift);
+}
+
+.monat-tage {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.monat-tage > :first-child {
+  grid-column-start: var(--versatz);
+}
+
+.tag {
+  --feld: var(--kurve);
+  display: block;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--feld);
+}
+
+button.tag {
+  cursor: pointer;
+}
+
+.tag[data-gold] {
+  --feld: var(--superwoche);
+}
+
+.tag[data-lage='bonus'] {
+  border: 2px solid var(--feld);
+  background: transparent;
+}
+
+.tag[data-lage='schutz'] {
+  --feld: var(--linie);
+}
+
+.tag[data-lage='leer'] {
+  --feld: var(--hintergrund);
+}
+
+.tag[data-kuenftig] {
+  opacity: 0.5;
+}
+
+.tag[aria-pressed='true'] {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 10px 0 12px;
+  padding: 0;
+  color: var(--text-leise);
+  font-size: 15px;
+  list-style: none;
+}
+
+.legende li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legende .tag {
+  width: 14px;
+}
+
+/* Weg von Variante zu Variante */
+.leiter {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.leiter li {
+  position: relative;
+  padding: 0 0 18px 24px;
+}
+
+.leiter li::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--kurve);
+}
+
+.leiter li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 22px;
+  bottom: -2px;
+  left: 7px;
+  width: 2px;
+  background: var(--linie);
+}
+
+.leiter .leise {
+  display: block;
 }
 
 /* Test */

@@ -1,11 +1,13 @@
-// Körper und Messwerte (Auftrag, Schritt A2): Stammdaten, Tageswerte, Ruhepuls, Körpermaße und Hub-Messungen.
+// Körper und Messwerte (Auftrag, Schritte A2 und A6): Körpergewicht, Stammdaten, Tageswerte, Ruhepuls, Körpermaße und Hub-Messungen.
 // Alles ist freiwillig. Maße stehen ohne Ziel und ohne Bewertung da.
 import { schliesseAuswahl } from '../auswahl.js';
 import { bild } from '../design.js';
 import { schliesseDialog } from '../dialoge.js';
-import { schliesseEintragMeldung } from '../eintraege.js';
+import { bearbeiteGewicht, schliesseEintragMeldung } from '../eintraege.js';
 import { alsDatum, alsTag, sicher } from '../format.js';
 import { ladeKatalog } from '../katalog.js';
+import { beschreibeGewicht } from '../koerpergewicht.js';
+import { baueKurve } from '../kurvenbild.js';
 import { ladeHistorie } from '../laufend.js';
 import {
   beschreibeKoerpermass, beschreibeStammwert, beschreibeTageswert, MESSPUNKTE, STAMMFELDER, stammwertVon,
@@ -18,7 +20,7 @@ import { alle } from '../speicher.js';
 import { frageUebung } from '../uebungswahl.js';
 
 const NEUESTE = 3; // So viele Einträge stehen gleich da, der Rest ist zugeklappt.
-const BEREICHE = ['stammdaten', 'tageswerte', 'ruhepuls', 'koerpermasse', 'hubmessungen'];
+const BEREICHE = ['koerpergewicht', 'stammdaten', 'tageswerte', 'ruhepuls', 'koerpermasse', 'hubmessungen'];
 
 export function zeige(ort) {
   ort.innerHTML = `
@@ -32,13 +34,16 @@ export function zeige(ort) {
   let katalog;
   let historie;
   let heute;
+  let raeumeKurveAuf = () => {};
 
   const lade = () => Promise.all([ladeKatalog(), ladeHistorie(), ...BEREICHE.map(alle)]).then(([neuerKatalog, neueHistorie, ...inhalte]) => {
     if (!bereich.isConnected) return;
     const offene = new Set([...bereich.querySelectorAll('details[open]')].map(({ id }) => id));
     [katalog, historie, heute] = [neuerKatalog, neueHistorie, alsTag(Date.now())];
     daten = Object.fromEntries(BEREICHE.map((name, stelle) => [name, inhalte[stelle].sort(neuesteZuerst)]));
+    raeumeKurveAuf();
     bereich.innerHTML = zeichne(daten, katalog);
+    raeumeKurveAuf = zeichneGewichtskurve(bereich, daten.koerpergewicht.toReversed());
     bereich.querySelectorAll('details').forEach((details) => { details.open = offene.has(details.id); });
   }).catch((fehler) => {
     bereich.textContent = `Deine Messwerte lassen sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
@@ -48,6 +53,7 @@ export function zeige(ort) {
 
   const finde = (name, id) => daten[name].find((eintrag) => eintrag.id === id);
   const aktionen = {
+    koerpergewicht: (id) => bearbeiteGewicht(finde('koerpergewicht', id), daten.koerpergewicht.toReversed(), heute, lade),
     stammdaten: (name) => bearbeiteStammwert(STAMMFELDER.find((feld) => feld.name === name), daten.stammdaten[0], lade),
     tageswerte: (id) => bearbeiteTageswert(finde('tageswerte', id) ?? { datum: heute }, daten.tageswerte, heute, lade),
     ruhepuls: (id) => bearbeiteRuhepuls(finde('ruhepuls', id), daten.ruhepuls, heute, lade),
@@ -74,6 +80,7 @@ export function zeige(ort) {
 
   return () => {
     raeumeTagAuf();
+    raeumeKurveAuf();
     schliesseAuswahl();
     schliesseDialog();
     schliesseEintragMeldung();
@@ -114,8 +121,25 @@ function zeichneStammdaten(ich, gruppe) {
   }).join('')}</ul>`;
 }
 
-const zeichne = ({ stammdaten: [ich], tageswerte, ruhepuls, koerpermasse, hubmessungen }, katalog) => `
-  <p>Alles hier ist freiwillig. Je mehr du einträgst, desto genauer werden später deine Statistiken. Dein Gewicht steht auf der Seite „Statistik“.</p>
+// gewichte: das neueste zuerst. Die Kurve steht oben, ändern lässt sich alles darunter.
+const zeichneGewicht = (gewichte) => `
+  <h2 class="abschnitt">Körpergewicht</h2>
+  ${gewichte.length === 0 ? '<p class="leer">Noch kein Eintrag. Es gilt immer der letzte, bis ein neuer kommt.</p>' : `
+    <div id="gewichtskurve"></div>
+    <details class="woche" id="gewichte"><summary>Einträge ändern <span class="leise">${gewichte.length.toLocaleString('de-DE')}</span></summary>
+      <ul class="ergebnisse">${gewichte.map(({ id, datum, kg }) => zeile('koerpergewicht', id, beschreibeGewicht(kg), alsDatum(datum))).join('')}</ul>
+    </details>`}
+  ${neu('koerpergewicht', 'Gewicht eintragen')}`;
+
+// gewichte: das älteste zuerst
+const zeichneGewichtskurve = (bereich, gewichte) => (gewichte.length === 0 ? () => {} : baueKurve(bereich.querySelector('#gewichtskurve'), {
+  name: 'Körpergewicht', ueberschrift: false, beschreibe: beschreibeGewicht, schritt: 1,
+  werte: gewichte.map(({ datum, kg }) => ({ zeit: new Date(`${datum}T12:00:00`).getTime(), datum, wert: kg })),
+}));
+
+const zeichne = ({ koerpergewicht, stammdaten: [ich], tageswerte, ruhepuls, koerpermasse, hubmessungen }, katalog) => `
+  <p>Alles hier ist freiwillig. Je mehr du einträgst, desto genauer werden später deine Statistiken.</p>
+  ${zeichneGewicht(koerpergewicht)}
 
   <h2 class="abschnitt">Schlaf und Stress</h2>
   ${liste('tageswerte', tageswerte, 'Noch kein Eintrag. Die Schlafdauer kannst du auch vor einem Training eintragen, unter „Mehr“.',
