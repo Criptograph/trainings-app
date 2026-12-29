@@ -1,8 +1,10 @@
 // Startpunkt der App.
 import { gemerktesDesign, waehleDesign } from './design.js';
+import { alsTag } from './format.js';
 import { laufendesTraining } from './laufend.js';
 import { starteNavigation } from './navigation.js';
 import { starteOffline } from './offline.js';
+import { laufenderTermin } from './testlaufend.js';
 import { starteUebertragung } from './uebertragung.js';
 
 waehleDesign(gemerktesDesign());
@@ -10,9 +12,13 @@ starteNavigation();
 starteOffline();
 starteUebertragung();
 
-// Hat sich die App mitten im Training geschlossen, geht es dort weiter.
-laufendesTraining()
-  .then((training) => { if (training) location.replace('#/training'); })
+// Hat sich die App mitten im Training oder Test geschlossen, geht es dort weiter.
+// Einen Test, den der Nutzer unterbrochen hat oder der von gestern ist, findet er unter „Studie“.
+Promise.all([laufendesTraining(), laufenderTermin()])
+  .then(([training, termin]) => {
+    if (training) location.replace('#/training');
+    else if (termin && !termin.unterbrochen && termin.datum === alsTag(Date.now())) location.replace('#/testlauf');
+  })
   .catch(() => {});
 
 // Bittet das Gerät, die Daten nicht von selbst zu löschen.

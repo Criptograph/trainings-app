@@ -36,7 +36,7 @@ test('das Standard-Design hat jede Rolle, nach der die App fragt', () => {
   const quellen = readdirSync(new URL('app/', ORDNER), { recursive: true }).filter((name) => name.endsWith('.js')).map((name) => lies(`app/${name}`)).join('\n');
   const gefragt = (art) => [...quellen.matchAll(new RegExp(`\\b${art}\\('(\\w+)'`, 'g'))].map(([, rolle]) => rolle);
   for (const rolle of gefragt('bild')) assert.equal(typeof standard.bilder[rolle], 'function', `Bild „${rolle}“ fehlt`);
-  for (const rolle of [...gefragt('ton'), 'takt', 'ende']) assert.ok(Array.isArray(standard.toene[rolle]), `Ton „${rolle}“ fehlt`);
+  for (const rolle of [...gefragt('ton'), 'takt', 'ende', 'schlag', 'schlagBetont']) assert.ok(Array.isArray(standard.toene[rolle]), `Ton „${rolle}“ fehlt`);
   for (const rolle of gefragt('text')) assert.equal(typeof standard.texte[rolle], 'string', `Text „${rolle}“ fehlt`);
 });
 

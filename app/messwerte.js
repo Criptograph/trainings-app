@@ -14,7 +14,7 @@ export function liesZahl(text) {
 }
 
 // Antwort: was an der Zahl nicht stimmt, sonst leer
-const pruefeZahl = (wert, { von, bis, einheit = '' }) => {
+export const pruefeZahl = (wert, { von, bis, einheit = '' }) => {
   if (wert === undefined) return 'Trage eine Zahl ein, zum Beispiel 12,5.';
   if (wert !== null && (wert < von || wert > bis)) return `Prüfe die Zahl. Möglich sind ${von} bis ${bis}${einheit}.`;
   return '';

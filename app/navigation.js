@@ -19,12 +19,19 @@ import * as uebung from './bildschirme/uebung.js';
 import * as test from './bildschirme/test.js';
 import * as testeintrag from './bildschirme/testeintrag.js';
 import * as koerper from './bildschirme/koerper.js';
+import * as studie from './bildschirme/studie.js';
+import * as sicherheit from './bildschirme/sicherheit.js';
+import * as testaufbau from './bildschirme/testaufbau.js';
+import * as testvorbereitung from './bildschirme/testvorbereitung.js';
+import * as testlauf from './bildschirme/testlauf.js';
+import * as testtermin from './bildschirme/testtermin.js';
 
 // Jeder Bildschirm hat eine Funktion zeige(ort, angabe). angabe ist der Teil der Adresse hinter dem Namen, sonst leer.
 // Sie darf eine Funktion zurückgeben, die beim Verlassen aufräumt.
 const bildschirme = {
   start, plan, verlauf, statistik, einstellungen, geraetetest, vorschau, training, schnelltest,
   anderes, planeinheit, nachtragen, bearbeiten, eintragen, bildvorschau, uebung, test, testeintrag, koerper,
+  studie, sicherheit, testaufbau, testvorbereitung, testlauf, testtermin,
 };
 
 const reiter = [
@@ -32,6 +39,7 @@ const reiter = [
   { id: 'plan', name: 'Plan', symbol: 'symbolPlan' },
   { id: 'verlauf', name: 'Verlauf', symbol: 'symbolVerlauf' },
   { id: 'statistik', name: 'Statistik', symbol: 'symbolStatistik' },
+  { id: 'studie', name: 'Studie', symbol: 'symbolStudie' },
 ];
 
 let aufraeumen;
@@ -61,7 +69,7 @@ function zeigeBildschirm() {
 
   aufraeumen?.();
   inhalt.replaceChildren();
-  document.body.dataset.bildschirm = id; // Während des Trainings ist die Navigation ausgeblendet.
+  document.body.dataset.bildschirm = id; // Während eines Trainings oder Tests ist die Navigation ausgeblendet.
   aufraeumen = bildschirme[id].zeige(inhalt, angabe);
   markiereReiter(id);
 }

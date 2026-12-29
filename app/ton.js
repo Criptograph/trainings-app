@@ -37,12 +37,18 @@ export async function spieleTon(rolle) {
     }
     if (Date.now() - gewuenscht > HOECHSTENS_ZU_SPAET_MS) return;
   }
-  const jetzt = kontext.currentTime + 0.05;
+  planeTon(rolle, kontext.currentTime + 0.05);
+}
 
+// Für das Metronom: die Uhr des Tonsystems, undefined vor dem ersten schalteTonFrei()
+export const tonkontext = () => kontext;
+
+// Spielt einen Ton zu einer festen Zeit auf der Uhr des Tonsystems.
+export function planeTon(rolle, zeit, ausgang = kontext.destination) {
   for (const note of ton(rolle)) {
     const quelle = kontext.createOscillator();
     const lautstaerke = kontext.createGain();
-    const beginn = jetzt + note.beginn;
+    const beginn = zeit + note.beginn;
     const ende = beginn + note.dauer;
 
     quelle.type = note.welle;
@@ -53,7 +59,7 @@ export async function spieleTon(rolle) {
     lautstaerke.gain.setValueAtTime(note.lautstaerke, beginn + note.dauer * 0.4);
     lautstaerke.gain.linearRampToValueAtTime(0, ende);
 
-    quelle.connect(lautstaerke).connect(kontext.destination);
+    quelle.connect(lautstaerke).connect(ausgang);
     quelle.start(beginn);
     quelle.stop(ende);
   }

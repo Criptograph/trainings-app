@@ -640,16 +640,17 @@ input[type='range'] {
 }
 
 /* Training: Die Anzeige füllt den freien Platz, damit sie auch aus der Ferne zu erkennen ist. */
-[data-bildschirm='training'] {
+:is([data-bildschirm='training'], [data-bildschirm='testlauf']) {
   --leiste: 0px;
 }
 
-[data-bildschirm='training'] .navigation,
-.im-training .meldung-spaeter {
+:is([data-bildschirm='training'], [data-bildschirm='testlauf']) .navigation,
+.im-training .meldung-spaeter,
+[data-bildschirm='testlauf'] .meldung-spaeter {
   display: none;
 }
 
-[data-bildschirm='training'] .inhalt {
+:is([data-bildschirm='training'], [data-bildschirm='testlauf']) .inhalt {
   display: flex;
   flex-direction: column;
   padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
@@ -736,7 +737,7 @@ input[type='range'] {
   color: var(--text-auf-zeit-um);
 }
 
-[data-bildschirm='training'] .los-leiste .knopf {
+:is([data-bildschirm='training'], [data-bildschirm='testlauf']) .los-leiste .knopf {
   min-height: 64px;
 }
 
@@ -745,11 +746,11 @@ input[type='range'] {
 }
 
 /* „Hochintensitätssätze“ muss neben Zähler und Design-Knopf passen. */
-[data-bildschirm='training'] h1 {
+:is([data-bildschirm='training'], [data-bildschirm='testlauf']) h1 {
   font-size: clamp(18px, 5.6vw, 24px);
 }
 
-[data-bildschirm='training'] .inhalt > .anzeige-uebung {
+:is([data-bildschirm='training'], [data-bildschirm='testlauf']) .inhalt > .anzeige-uebung {
   margin-bottom: 16px;
 }
 
@@ -889,6 +890,10 @@ input[type='range'] {
 /* Eine Frage mit einer Reihe von Knöpfen, zum Beispiel „Energie“ von 1 bis 5 */
 .skala {
   margin: 0 0 16px;
+}
+
+:is(.felder, .woche .feld) + .skala {
+  margin-top: 16px;
 }
 
 .skala-frage {
@@ -1077,7 +1082,7 @@ input[type='range'] {
 }
 
 /* Am Ende steht der Knopf unten, auch wenn die Liste kurz ist. */
-[data-bildschirm='training'] .los-leiste {
+:is([data-bildschirm='training'], [data-bildschirm='testlauf']) .los-leiste {
   margin-top: auto;
 }
 
@@ -1272,7 +1277,7 @@ input[type='range'] {
 }
 
 /* Mit Meldung lässt sich die Seite weiter hochschieben, damit sie keinen Knopf verdeckt. */
-[data-bildschirm]:not([data-bildschirm='training']) .meldungen:not(:empty) ~ .inhalt::after {
+[data-bildschirm]:not([data-bildschirm='training'], [data-bildschirm='testlauf']) .meldungen:not(:empty) ~ .inhalt::after {
   content: '';
   display: block;
   height: 132px;
@@ -1340,6 +1345,10 @@ h2.abschnitt {
 
 .einheit p {
   margin: 2px 0 8px;
+}
+
+.einheit > .knopf:last-child {
+  margin-bottom: 4px;
 }
 
 .einheit .einheit-lage {
@@ -1489,6 +1498,10 @@ h2.abschnitt {
   margin: 0;
 }
 
+.einheit h3 + .testwerte {
+  margin-top: 8px;
+}
+
 .testwerte div {
   display: flex;
   justify-content: space-between;
@@ -1543,6 +1556,61 @@ h2.abschnitt {
 
 #gewicht:empty {
   display: none;
+}
+
+[data-bildschirm='testlauf'] :is(h2 + :is(.ergebnisse, .einheit, form), form > .feld + .feld) {
+  margin-top: 12px;
+}
+
+/* Testtermin: Beim Takt leuchtet immer das Wort auf, das gerade dran ist. */
+.takt {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin: 12px 0;
+}
+
+.takt span {
+  flex: 1;
+  max-width: 130px;
+  padding: 12px 2px;
+  border: 2px solid var(--linie);
+  border-radius: var(--rundung-knopf);
+  font: 700 clamp(17px, 5vw, 24px)/1.2 var(--schrift-titel);
+}
+
+.takt [data-an] {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--text-auf-akzent);
+}
+
+/* Eintragen für links und rechts nebeneinander, ein Versuch je Zeile */
+.raster {
+  display: grid;
+  grid-template-columns: 24px 1fr 1fr;
+  align-items: start;
+  gap: 8px 12px;
+  margin: 12px 0;
+}
+
+.raster > span {
+  align-self: center;
+}
+
+.raster .feld :is(input, select) {
+  margin-top: 0;
+}
+
+.raster .feld select {
+  margin-top: 6px;
+  padding: 8px;
+}
+
+.zaehlt-nicht input {
+  color: var(--text-leise);
+  text-decoration: line-through;
 }
 
 /* Gerätetest */

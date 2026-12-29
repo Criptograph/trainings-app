@@ -2,7 +2,7 @@
 
 // Der folgende Abschnitt wird von werkzeuge/vor-dem-hochladen.sh geschrieben. Nicht von Hand ändern.
 // ANFANG DATEILISTE
-const VERSION = '4364f1c';
+const VERSION = '42e27e2';
 const DATEIEN = [
   'app/abgleich.js',
   'app/angaben.js',
@@ -27,10 +27,16 @@ const DATEIEN = [
   'app/bildschirme/plan.js',
   'app/bildschirme/planeinheit.js',
   'app/bildschirme/schnelltest.js',
+  'app/bildschirme/sicherheit.js',
   'app/bildschirme/start.js',
   'app/bildschirme/statistik.js',
+  'app/bildschirme/studie.js',
   'app/bildschirme/test.js',
+  'app/bildschirme/testaufbau.js',
   'app/bildschirme/testeintrag.js',
+  'app/bildschirme/testlauf.js',
+  'app/bildschirme/testtermin.js',
+  'app/bildschirme/testvorbereitung.js',
   'app/bildschirme/training.js',
   'app/bildschirme/uebung.js',
   'app/bildschirme/verlauf.js',
@@ -66,6 +72,7 @@ const DATEIEN = [
   'app/messwerteintraege.js',
   'app/messwertfragen.js',
   'app/methoden.js',
+  'app/metronom.js',
   'app/navigation.js',
   'app/neuertag.js',
   'app/offline.js',
@@ -77,8 +84,16 @@ const DATEIEN = [
   'app/statistik.js',
   'app/streak.js',
   'app/teilen.js',
+  'app/testablauf.js',
+  'app/testanzeige.js',
+  'app/testaufbau.js',
+  'app/testfragen.js',
+  'app/testkatalog.js',
+  'app/testlaufend.js',
+  'app/testplanung.js',
   'app/testregeln.js',
   'app/testspeicher.js',
+  'app/testwertung.js',
   'app/timer.js',
   'app/ton.js',
   'app/training.js',

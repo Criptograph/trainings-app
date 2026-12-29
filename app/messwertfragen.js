@@ -17,6 +17,7 @@ const ARTEN = {
     zeichne: ({ name, wert = '' }) => `<input type="text" name="${name}" value="${sicher(wert)}" maxlength="60" autocomplete="off" enterkeyhint="done">`,
     lies: (text) => text.trim() || undefined,
   },
+  notiz: { zeichne: ({ name, wert = '' }) => `<textarea name="${name}" rows="4" maxlength="500">${sicher(wert)}</textarea>`, lies: (text) => text.trim() || undefined },
   tag: { zeichne: ({ name, wert, heute }) => `<input type="date" name="${name}" value="${sicher(wert)}" max="${heute}">`, lies: (text) => text },
   uhrzeit: { zeichne: ({ name, wert = '' }) => `<input type="time" name="${name}" value="${sicher(wert)}">`, lies: (text) => text || undefined },
   wahl: {
