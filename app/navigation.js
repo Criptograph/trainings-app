@@ -25,6 +25,9 @@ import * as testaufbau from './bildschirme/testaufbau.js';
 import * as testvorbereitung from './bildschirme/testvorbereitung.js';
 import * as testlauf from './bildschirme/testlauf.js';
 import * as testtermin from './bildschirme/testtermin.js';
+import * as kernwert from './bildschirme/kernwert.js';
+import * as vorhersage from './bildschirme/vorhersage.js';
+import * as vorhersageeintrag from './bildschirme/vorhersageeintrag.js';
 
 // Jeder Bildschirm hat eine Funktion zeige(ort, angabe). angabe ist der Teil der Adresse hinter dem Namen, sonst leer.
 // Sie darf eine Funktion zurückgeben, die beim Verlassen aufräumt.
@@ -32,6 +35,7 @@ const bildschirme = {
   start, plan, verlauf, statistik, einstellungen, geraetetest, vorschau, training, schnelltest,
   anderes, planeinheit, nachtragen, bearbeiten, eintragen, bildvorschau, uebung, test, testeintrag, koerper,
   studie, sicherheit, testaufbau, testvorbereitung, testlauf, testtermin,
+  kernwert, vorhersage, vorhersageeintrag,
 };
 
 const reiter = [

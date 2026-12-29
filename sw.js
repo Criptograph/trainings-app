@@ -2,7 +2,7 @@
 
 // Der folgende Abschnitt wird von werkzeuge/vor-dem-hochladen.sh geschrieben. Nicht von Hand ändern.
 // ANFANG DATEILISTE
-const VERSION = '42e27e2';
+const VERSION = '4c0768b';
 const DATEIEN = [
   'app/abgleich.js',
   'app/angaben.js',
@@ -22,6 +22,7 @@ const DATEIEN = [
   'app/bildschirme/einstellungen.js',
   'app/bildschirme/eintragen.js',
   'app/bildschirme/geraetetest.js',
+  'app/bildschirme/kernwert.js',
   'app/bildschirme/koerper.js',
   'app/bildschirme/nachtragen.js',
   'app/bildschirme/plan.js',
@@ -40,6 +41,8 @@ const DATEIEN = [
   'app/bildschirme/training.js',
   'app/bildschirme/uebung.js',
   'app/bildschirme/verlauf.js',
+  'app/bildschirme/vorhersage.js',
+  'app/bildschirme/vorhersageeintrag.js',
   'app/bildschirme/vorschau.js',
   'app/bildstand.js',
   'app/blockfragen.js',
@@ -59,6 +62,7 @@ const DATEIEN = [
   'app/hauptbild.js',
   'app/kalender.js',
   'app/katalog.js',
+  'app/kernwerte.js',
   'app/koerpergewicht.js',
   'app/korrektur.js',
   'app/kurve.js',
@@ -68,6 +72,7 @@ const DATEIEN = [
   'app/levelup.js',
   'app/levelupfragen.js',
   'app/meldung.js',
+  'app/messrauschen.js',
   'app/messwerte.js',
   'app/messwerteintraege.js',
   'app/messwertfragen.js',
@@ -78,11 +83,18 @@ const DATEIEN = [
   'app/offline.js',
   'app/programm.js',
   'app/regler.js',
+  'app/reihen.js',
   'app/rueckblick.js',
+  'app/ruhepuls.js',
   'app/skala.js',
   'app/speicher.js',
+  'app/startphase.js',
+  'app/starttermine.js',
   'app/statistik.js',
   'app/streak.js',
+  'app/studiendaten.js',
+  'app/studienplan.js',
+  'app/studientexte.js',
   'app/teilen.js',
   'app/testablauf.js',
   'app/testanzeige.js',
@@ -101,6 +113,7 @@ const DATEIEN = [
   'app/uebungen.js',
   'app/uebungswahl.js',
   'app/verschieben.js',
+  'app/vorhersage.js',
   'app/wach.js',
   'app/wochen.js',
   'app/wochenanzeige.js',
@@ -213,6 +226,14 @@ self.addEventListener('message', (ereignis) => {
   if (ereignis.data === 'version') ereignis.ports[0].postMessage(VERSION);
 });
 
+// Ohne „no-cache“ nimmt Safari Dateien bis zu 10 Minuten lang aus dem Arbeitsspeicher, ohne hier zu fragen.
+// Direkt nach „Aktualisieren“ liefen dann alte und neue Dateien durcheinander, und die Seite blieb leer.
+function ohneFrist(antwort) {
+  const headers = new Headers(antwort.headers);
+  headers.set('Cache-Control', 'no-cache');
+  return new Response(antwort.body, { status: antwort.status, statusText: antwort.statusText, headers });
+}
+
 self.addEventListener('fetch', (ereignis) => {
   const { request } = ereignis;
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
@@ -222,6 +243,6 @@ self.addEventListener('fetch', (ereignis) => {
     const gespeichert = request.mode === 'navigate'
       ? await speicher.match('index.html')
       : await speicher.match(request);
-    return gespeichert ?? fetch(request);
+    return gespeichert ? ohneFrist(gespeichert) : fetch(request);
   })());
 });

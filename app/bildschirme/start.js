@@ -16,6 +16,10 @@ import { beiNeuemTag } from '../neuertag.js';
 import { ladeProgramm } from '../programm.js';
 import { alle } from '../speicher.js';
 import { letzterPausentag } from '../streak.js';
+import { ladeStudie } from '../studiendaten.js';
+import { beschreibeFaelliges } from '../studientexte.js';
+import { nenneTerminImSatz } from '../testkatalog.js';
+import { laufenderTermin } from '../testlaufend.js';
 import { ordneTests } from '../testregeln.js';
 import { aktuelleNummer, istFertig } from '../training.js';
 import { waehleImportDatei } from '../uebertragung.js';
@@ -32,15 +36,19 @@ export function zeige(ort) {
     </header>
     <div class="hauptbild" role="img"></div>
     <section id="stand"></section>
+    <section id="faellig"></section>
     <section id="naechstes"></section>`;
   const hauptbild = ort.querySelector('.hauptbild');
   const stand = ort.querySelector('#stand');
+  const faellig = ort.querySelector('#faellig');
   const bereich = ort.querySelector('#naechstes');
 
   const zeichne = () => {
     zeigeStand(hauptbild, stand, zeichne).catch((fehler) => {
       stand.textContent = `Dein Streak lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
     });
+    // Ohne die Karte bleibt der Startbildschirm vollständig, deshalb steht hier keine Fehlermeldung.
+    zeigeFaelliges(faellig).catch(() => { faellig.innerHTML = ''; });
     zeigeNaechstes(bereich, zeichne).catch((fehler) => {
       bereich.textContent = `Dein nächstes Training lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
     });
@@ -72,6 +80,19 @@ async function zeigeStand(hauptbild, bereich, zeichneNeu) {
   bereich.innerHTML = zeichneStand(wochen);
   bereich.querySelector('[data-aktion="gesund"]')?.addEventListener('click', () =>
     meldeGesund(offeneKrankheit(wochen.zeitraeume), wochen, zeichneNeu));
+}
+
+// Kleine Karte, wenn ein Test dran ist oder gerade läuft
+async function zeigeFaelliges(bereich) {
+  const [training, termin] = await Promise.all([laufendesTraining(), laufenderTermin()]);
+  const { faellig, heute } = training || termin ? {} : await ladeStudie();
+  const karte = termin && !training ? { titel: `Dein ${nenneTerminImSatz(termin.art)} läuft`, text: 'Weiter testen', ziel: '#/testlauf' }
+    : faellig && beschreibeFaelliges(faellig, heute);
+  bereich.innerHTML = karte ? `
+    <ul class="ergebnisse"><li><a href="${karte.ziel}">
+      <span class="karte-uebungen"><span>${sicher(karte.titel)}</span><small class="leise">${sicher(karte.text)}</small></span>
+      <span class="karte-dauer"><small>Ansehen</small></span>
+    </a></li></ul>` : '';
 }
 
 const beschreibeBlock = ({ zyklus, nummer, plaetze, offen }) =>

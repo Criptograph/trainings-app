@@ -46,3 +46,6 @@ export const bearbeitungen = entwurfsliste('bearbeitungen');
 
 // Tests, die gerade eingetragen werden: { datum, felder }, siehe bildschirme/testeintrag.js. Kennung: id des Tests
 export const testentwuerfe = entwurfsliste('testentwuerfe');
+
+// Vorhersagen, die gerade geschrieben werden: { Feldname: Text }, siehe bildschirme/vorhersageeintrag.js. Kennung: „zyklus-2“
+export const vorhersageentwuerfe = entwurfsliste('vorhersageentwuerfe');

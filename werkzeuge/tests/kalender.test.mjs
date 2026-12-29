@@ -1,7 +1,7 @@
 // Prüft die Kalenderwochen im Verlauf (Konzept, Kapitel 9.1 und Annahme 1).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { beschreibeWoche, beschreibeZeitraum, montagVon, nachWochen } from '../../app/kalender.js';
+import { beschreibeWoche, beschreibeZeitraum, montagVon, nachWochen, tageZwischen } from '../../app/kalender.js';
 
 test('die Woche läuft von Montag bis Sonntag', () => {
   assert.equal(montagVon('2026-12-28'), '2026-12-28'); // Montag
@@ -43,4 +43,11 @@ test('ein Zeitraum steht mit Anfang und Ende da', () => {
 test('ein Zeitraum ohne Ende steht mit „seit“ da, in der Zukunft mit „ab“', () => {
   assert.equal(beschreibeZeitraum({ beginn: '2026-12-29' }, '2026-12-30'), 'seit 29. Dezember');
   assert.equal(beschreibeZeitraum({ beginn: '2026-12-31' }, '2026-12-30'), 'ab 31. Dezember');
+});
+
+test('Tage zwischen zwei Daten, auch über Schaltjahr und Zeitumstellung', () => {
+  assert.equal(tageZwischen('2027-01-05', '2027-01-07'), 2);
+  assert.equal(tageZwischen('2028-02-28', '2028-03-01'), 2);
+  assert.equal(tageZwischen('2027-03-27', '2027-03-29'), 2);
+  assert.equal(tageZwischen('2027-01-07', '2027-01-05'), -2);
 });

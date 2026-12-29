@@ -28,17 +28,20 @@ function baueSkala(werte, kleinster) {
 const alsZahl = (wert) => wert.toLocaleString('de-DE');
 
 // schritt: kleinster Abstand zwischen zwei Strichen, bei ganzen Zahlen 1
+// band: { von, bis }, der Bereich des üblichen Schwankens. mitte: der Startwert darin
+// zeitraum: { von, bis } in Millisekunden, damit zwei Kurven genau übereinander stehen. Ohne ihn reicht die Kurve vom ersten bis zum letzten Wert.
 // Antwort: rahmen, punkte (die Werte mit x und y), sichtbare (Punkte, die gezeichnet werden),
-// striche [{ wert, text, y }] und enden (der erste und der letzte Tag)
-export function berechneKurve(werte, { breite, hoehe, schritt = 0.5 }) {
-  const skala = baueSkala(werte.map(({ wert }) => wert), schritt);
+// striche [{ wert, text, y }], enden (der erste und der letzte Tag), band { oben, unten } und mitte als Höhen
+export function berechneKurve(werte, { breite, hoehe, schritt = 0.5, band, mitte, zeitraum }) {
+  const raender = band ? [Math.max(0, band.von), band.bis] : [];
+  const skala = baueSkala([...werte.map(({ wert }) => wert), ...raender], schritt);
   const texte = skala.map(alsZahl);
   const rahmen = {
     links: Math.max(...texte.map(({ length }) => length)) * ZEICHENBREITE + 8,
     rechts: breite - RAND.rechts, oben: RAND.oben, unten: hoehe - RAND.unten,
   };
-  const { zeit: erste } = werte[0];
-  const dauer = werte.at(-1).zeit - erste;
+  const [erste, letzte] = zeitraum ? [zeitraum.von, zeitraum.bis] : [werte[0].zeit, werte.at(-1).zeit];
+  const dauer = letzte - erste;
   const [anfang, ende] = [rahmen.links + RAND.punkt, rahmen.rechts - RAND.punkt];
   const xVon = (zeit) => (dauer === 0 ? (rahmen.links + rahmen.rechts) / 2 : anfang + ((zeit - erste) / dauer) * (ende - anfang));
   const yVon = (wert) => rahmen.unten - ((wert - skala[0]) / (skala.at(-1) - skala[0])) * (rahmen.unten - rahmen.oben);
@@ -49,7 +52,10 @@ export function berechneKurve(werte, { breite, hoehe, schritt = 0.5 }) {
     rahmen, punkte,
     sichtbare: (punkte.length - 1) * PUNKTABSTAND <= ende - anfang ? punkte : [letzter],
     striche: skala.map((wert, stelle) => ({ wert, text: texte[stelle], y: yVon(wert) })),
-    enden: alsTag(erste) === alsTag(letzter.zeit) ? [letzter] : [punkte[0], letzter],
+    enden: alsTag(erste) === alsTag(letzte) ? [letzter]
+      : zeitraum ? [erste, letzte].map((zeit) => ({ x: xVon(zeit), datum: alsTag(zeit) })) : [punkte[0], letzter],
+    ...(band && { band: { oben: yVon(raender[1]), unten: yVon(raender[0]) } }),
+    ...(mitte !== undefined && { mitte: yVon(mitte) }),
   };
 }
 

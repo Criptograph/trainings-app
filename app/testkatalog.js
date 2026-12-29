@@ -19,11 +19,12 @@ const RUCKSACK = { name: 'mit 10 kg', hinweis: 'Pack 10 kg in einen Rucksack, de
 // vorlauf: Sekunden bis zum Start. hoechstens: Obergrenze in Sekunden
 // anstrengend: Davor gehören 2 bis 3 Minuten Pause. seitenpause: Sekunden zwischen links und rechts
 // vorzeichen: Namen für unter und über null, weil der Zahlentastatur des iPhones das Minus fehlt
+// kernwert: Er trägt die Studie. wenigerIstBesser: Ein kleinerer Wert ist ein Fortschritt
 // aufbau: Felder aus testaufbau.js, von denen das Ergebnis abhängt
 // gruende: eigene Gründe, warum ein Versuch nicht zählt. zuLeichtAb und schwerer: ab wann die App welche nächste Stufe vorschlägt
 export const TESTS = {
   stufentest: {
-    name: 'Stufentest', art: 'stufentest', ...EIN_VERSUCH, kernwert: true, messgroessen: ['pulsSofort', 'pulsNach60'],
+    name: 'Stufentest', art: 'stufentest', ...EIN_VERSUCH, kernwert: true, wenigerIstBesser: true, messgroessen: ['pulsSofort', 'pulsNach60'],
     takt: { bpm: 96, worte: ['rauf', 'rauf', 'runter', 'runter'], dauer: 180 }, dauer: 180, vorlauf: 10,
     aufbau: ['teststufeCm', 'schuhe', 'untergrund'],
     anleitung: [
@@ -186,10 +187,19 @@ export const RUHIGES = {
 
 export const KERNWERTE = Object.keys(TESTS).filter((name) => TESTS[name].kernwert);
 
+// Beim Stufentest zählt der Puls nach der Erholung, sonst gibt es nur eine Messgröße.
+export const kernmessgroesse = (name) => TESTS[name].messgroessen.at(-1);
+
 const GROSSE_STATIONEN = [
   'sitzen', 'stufentest', 'knieZurWand', 'einbeinstand', 'sprung', 'klimmzuege', 'schuerzengriff', 'liegestuetze', 'sitAndReach', 'seitstuetz', 'bruecke',
 ];
 const NUR_KERNWERTE = GROSSE_STATIONEN.filter((name) => name === 'sitzen' || KERNWERTE.includes(name));
+
+// Nur die sechs Kernwerte, sonst wie der Große Test
+const KERNTERMIN = {
+  linie: 'gross', dauer: 35, stationen: NUR_KERNWERTE,
+  bereit: ['Teststufe und Stuhl', 'Klimmzugstange', 'hohe Griffe und Tiefenmarke', 'Maßband'],
+};
 
 // linie: Werte verschiedener Linien werden nie miteinander verglichen. dauer: ungefähr, in Minuten
 export const TERMINARTEN = {
@@ -208,14 +218,24 @@ export const TERMINARTEN = {
     wann: 'Freiwillig, höchstens einmal je Zyklus.',
     bereit: ['Stufenkante und Step-down-Stufe', 'Klimmzugstange', 'flaches Kissen', 'Maßband', 'Klebeband für drei Streifen'],
   },
-  // Diese beiden bietet die App erst mit der Studie an (Schritt A4).
-  startphase: { name: 'Startphase', linie: 'gross', dauer: 35, stationen: NUR_KERNWERTE },
-  nachtest: { name: 'Nachtest', linie: 'gross', dauer: 35, stationen: NUR_KERNWERTE },
+  startphase: {
+    ...KERNTERMIN, name: 'Startphase', imSatz: 'Starttermin',
+    wann: 'Sechs Termine vor dem ersten Training, etwa zwei je Woche.',
+  },
+  nachtest: {
+    ...KERNTERMIN, name: 'Nachtest',
+    wann: 'Freiwillig, 2 bis 7 Tage nach dem Großen Test. Er macht deine Schwellen genauer.',
+  },
+  zwischentest: {
+    ...KERNTERMIN, name: 'Zwischentest',
+    wann: 'Dieser Zyklus läuft schon länger als 20 Wochen. Ein Termin zwischendurch hält deine Kurve lückenlos.',
+  },
 };
 
-export const ANGEBOT = ['kurztest', 'grosserTest', 'zusatztag'];
-
 export const nenneTermin = (art) => TERMINARTEN[art]?.name ?? 'Testtermin';
+
+// Nach „dein“: „dein Großer Test“, aber „dein Starttermin“
+export const nenneTerminImSatz = (art) => TERMINARTEN[art]?.imSatz ?? nenneTermin(art);
 
 export const stationVon = (name) => TESTS[name] ?? RUHIGES[name];
 

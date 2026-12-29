@@ -84,6 +84,14 @@ test('an drei Terminen werden alte und neue Stufe gemessen, danach nur noch die 
   assert.equal(planeStationen('kurztest', aufbau, termine, nurEine).rolle, 'ueberlappung', 'Ein Termin mit nur einer Stufe zählt nicht.');
 });
 
+test('ein Starttermin behält seine Rolle, auch mit zwei Stufen am selben Tag', () => {
+  const aufbau = { version: 1, stufen: { liegestuetze: 2 } };
+  const plan = planeStationen('startphase', aufbau, [], [], 'start');
+  assert.equal(plan.rolle, 'start');
+  assert.deepEqual(namen(plan).filter((name) => name.startsWith('liegestuetze')), ['liegestuetze', 'liegestuetze/2']);
+  assert.equal(planeStationen('startphase', { version: 1 }, [], [], 'uebung').rolle, 'uebung');
+});
+
 test('beim Puls ist die Messart vom letzten Mal vorgewählt, beim ersten Mal „von Hand“', () => {
   const termine = [{ id: 'a', beginn: vor(900) }, { id: 'b', beginn: vor(100) }];
   assert.equal(letzteMessart(termine, []), 'gezaehlt');

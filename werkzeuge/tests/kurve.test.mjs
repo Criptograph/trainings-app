@@ -89,3 +89,28 @@ test('die Textfassung nennt Zahl, Zeitraum und die wichtigsten Werte', () => {
     'Höchste Stufe: 3 Werte vom 1. Dezember 2024 bis 20. Dezember 2024. Erster Wert Stufe 5, letzter Stufe 8, niedrigster Stufe 5, höchster Stufe 9.');
   assert.equal(beschreibeKurve('Höchste Stufe', mitDatum(['2024-12-01', 5]), beschreibe), 'Höchste Stufe: ein Wert, Stufe 5 am 1. Dezember 2024.');
 });
+
+test('Band und Startwert liegen auf derselben Skala wie die Werte und ganz im Rahmen', () => {
+  const { band, mitte, rahmen, punkte } = kurve(werte([0, 22], [3, 24]), { band: { von: 19.1, bis: 26.1 }, mitte: 22 });
+  assert.equal(mitte, punkte[0].y);
+  assert.ok(band.oben < punkte[1].y && band.unten > punkte[0].y);
+  assert.ok(band.oben >= rahmen.oben && band.unten <= rahmen.unten);
+  const ohne = kurve(werte([0, 22], [3, 24]));
+  assert.deepEqual([ohne.band, ohne.mitte], [undefined, undefined]);
+});
+
+test('ein Band unter null endet am unteren Rand bei null', () => {
+  const { band, striche, rahmen } = kurve(werte([0, 1], [3, 2]), { band: { von: -3, bis: 5 }, mitte: 1.5 });
+  assert.equal(striche[0].wert, 0);
+  assert.equal(band.unten, rahmen.unten);
+});
+
+test('zwei Kurven mit demselben Zeitraum stehen genau übereinander', () => {
+  const zeitraum = { von: START, bis: START + 10 * TAG };
+  const { punkte: [a, b], enden } = kurve(werte([5, 30], [10, 31]), { zeitraum });
+  const ganze = kurve(werte([0, 30], [5, 30], [10, 31]));
+  assert.deepEqual([a.x, b.x], [ganze.punkte[1].x, ganze.punkte[2].x]);
+  assert.equal(enden.length, 2);
+  assert.equal(enden[0].x, ganze.punkte[0].x, 'Der erste Tag des Zeitraums steht links.');
+  assert.equal(enden[0].datum, '2026-12-01');
+});

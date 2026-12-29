@@ -1,5 +1,5 @@
 // Was aus den Versuchen eines Testtermins wird (Auftrag, Anhang 1, Teile 1 und 3). Immer frisch gerechnet, nie gespeichert.
-// Hier steht kein Urteil. Ob eine Änderung echt ist, zeigt erst der Vergleich mit dem eigenen Messrauschen (Schritt A4).
+// Hier steht kein Urteil. Ob eine Änderung echt ist, zeigt der Vergleich mit dem eigenen Messrauschen in kernwerte.js.
 import { alsUhr } from './format.js';
 import { mittelVon } from './messwerte.js';
 import { SEITEN, TERMINARTEN, TESTS } from './testkatalog.js';
@@ -60,6 +60,9 @@ export function zuLeichte(versuche) {
 
 const zahl = (wert) => (Math.round(wert * 10) / 10).toLocaleString('de-DE');
 const alsZeit = (sekunden) => (sekunden >= 60 ? `${alsUhr(Math.round(sekunden))}\u00a0min` : `${zahl(sekunden)}\u00a0s`);
+
+// Nur die Zahl, mit Zeichen nur bei Zeit und Länge: „28“, „1:12 min“ oder „10,5 cm“
+export const beschreibeKurz = (name, wert) => ({ sekunden: alsZeit, cm: (laenge) => `${zahl(laenge)}\u00a0cm` }[TESTS[name].einheit] ?? zahl)(wert);
 
 // Ein einzelner Versuch, so wie er eingetragen wurde
 export function beschreibeVersuch({ test, einheit, wert }) {

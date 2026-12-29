@@ -36,3 +36,6 @@ export function beschreibeZeitraum({ beginn, ende }, heute) {
 
 // Einträge mit Datum nach Kalenderwochen: Map vom Montag zur Liste. Die Reihenfolge der Einträge bleibt.
 export const nachWochen = (eintraege) => Map.groupBy(eintraege, ({ datum }) => montagVon(datum));
+
+// Tage von einem Tag bis zum anderen, zum Beispiel 2 vom 5. bis zum 7.
+export const tageZwischen = (von, bis) => Math.round((alsZahl(bis) - alsZahl(von)) / TAG_MS);

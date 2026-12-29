@@ -12,16 +12,26 @@ const WENIG_SCHLAF = 6;
 const UEBERLAPPUNGEN = 3; // So oft werden alte und neue Stufe zusammen gemessen.
 
 // buchtests: die Tests vor und nach einem Zyklus. Sie haben keine Uhrzeit, deshalb zählt der Mittag.
-// Antwort: { art: 'training' oder 'test', stunden } oder undefined, wenn der Abstand reicht
-export function letzteBelastung({ trainings, termine, buchtests }, jetzt) {
-  const zeiten = [
+// Antwort: { art: 'training' oder 'test', zeit } oder undefined, wenn der Abstand reicht
+function juengsteBelastung({ trainings, termine, buchtests }, jetzt) {
+  return [
     ...trainings.map(({ ende }) => ({ art: 'training', zeit: Date.parse(ende) })),
     ...termine.map(({ ende }) => ({ art: 'test', zeit: Date.parse(ende) })),
     ...buchtests.map(({ datum }) => ({ art: 'test', zeit: new Date(`${datum}T12:00:00`).getTime() })),
-  ].filter(({ zeit }) => jetzt - zeit < ABSTAND_STUNDEN * STUNDE_MS);
-  if (zeiten.length === 0) return undefined;
-  const { art, zeit } = zeiten.reduce((letzte, eine) => (eine.zeit > letzte.zeit ? eine : letzte));
-  return { art, stunden: Math.max(0, Math.floor((jetzt - zeit) / STUNDE_MS)) };
+  ].filter(({ zeit }) => jetzt - zeit < ABSTAND_STUNDEN * STUNDE_MS)
+    .reduce((letzte, eine) => (letzte && letzte.zeit >= eine.zeit ? letzte : eine), undefined);
+}
+
+// Antwort: { art, stunden } oder undefined, wenn der Abstand reicht
+export function letzteBelastung(belastungen, jetzt) {
+  const letzte = juengsteBelastung(belastungen, jetzt);
+  return letzte && { art: letzte.art, stunden: Math.max(0, Math.floor((jetzt - letzte.zeit) / STUNDE_MS)) };
+}
+
+// Ab wann ein Test wieder gut vergleichbar ist, in Millisekunden. undefined heißt: ab sofort
+export function fruehesterBeginn(belastungen, jetzt) {
+  const letzte = juengsteBelastung(belastungen, jetzt);
+  return letzte && letzte.zeit + ABSTAND_STUNDEN * STUNDE_MS;
 }
 
 export function beschreibeAbstand({ art, stunden }) {
@@ -68,8 +78,9 @@ function zaehleUeberlappungen(test, versuche) {
   return [...stufen.values()].filter((einige) => [1, 2].every((stufe) => einige.some((versuch) => versuch.stufe === stufe))).length;
 }
 
+// startrolle: 'uebung' oder 'start' bei Terminen der Startphase, siehe startphase.js
 // Antwort: { rolle, stationen: [{ name, stufe, startseite }] }. Stationen ohne Messung haben nur einen Namen.
-export function planeStationen(art, aufbau, termine, versuche) {
+export function planeStationen(art, aufbau, termine, versuche, startrolle) {
   const stationen = TERMINARTEN[art].stationen.flatMap((name) => {
     if (!Object.hasOwn(TESTS, name)) return [{ name }];
     const schwerer = aufbau.stufen?.[name] === 2;
@@ -78,5 +89,5 @@ export function planeStationen(art, aufbau, termine, versuche) {
     return stufen.map((stufe) => ({ name, stufe, ...(startseite && { startseite }) }));
   });
   const mitBeiden = stationen.some(({ name }, stelle) => stelle > 0 && stationen[stelle - 1].name === name);
-  return { rolle: mitBeiden ? 'ueberlappung' : 'regulaer', stationen };
+  return { rolle: startrolle ?? (mitBeiden ? 'ueberlappung' : 'regulaer'), stationen };
 }

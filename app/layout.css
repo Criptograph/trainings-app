@@ -212,8 +212,17 @@ p {
 /* Startbildschirm */
 /* Das Bild nimmt den Platz, der übrig bleibt. So sind alle Knöpfe ohne Scrollen zu sehen. */
 .hauptbild {
-  height: clamp(130px, calc(100dvh - 528px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 46vh);
+  height: clamp(130px, calc(100dvh - 528px - var(--platz-karte, 0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 46vh);
   margin: 0 -20px;
+}
+
+/* Ist ein Test dran, macht das Bild Platz für seine Karte. So bleiben die Knöpfe ohne Scrollen sichtbar. */
+#inhalt:has(#faellig li) {
+  --platz-karte: 82px;
+}
+
+#faellig .ergebnisse {
+  margin: 12px 0 0;
 }
 
 .hauptbild > svg {
@@ -1351,6 +1360,27 @@ h2.abschnitt {
   margin-bottom: 4px;
 }
 
+.fortschritt {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 0 0 12px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--linie);
+  overflow: hidden;
+}
+
+.fortschritt::-webkit-progress-bar {
+  background: var(--linie);
+}
+
+.fortschritt::-webkit-progress-value {
+  background: var(--akzent);
+}
+
 .einheit .einheit-lage {
   display: flex;
   align-items: center;
@@ -1468,6 +1498,29 @@ h2.abschnitt {
   fill: var(--kurve);
   stroke: var(--flaeche);
   stroke-width: 2;
+}
+
+.kernaussage {
+  margin-bottom: 12px;
+}
+
+/* Hohl: Der Wert steht nur da und zählt nicht für den Startwert. */
+.kurve-punkt-leise {
+  fill: var(--flaeche);
+  stroke: var(--kurve);
+}
+
+/* Bereich des üblichen Schwankens, in der Mitte der Startwert */
+.kurve-band {
+  fill: var(--kurve);
+  opacity: 0.16;
+}
+
+.kurve-mitte {
+  stroke: var(--kurve);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  opacity: 0.7;
 }
 
 .tabelle {

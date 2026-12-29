@@ -1,17 +1,20 @@
 // Ein gespeicherter Testtermin mit Ergebnissen, dem Wert vom letzten Mal und allen Versuchen (Auftrag, Schritt A3).
-// Adresse: „#/testtermin/<id>“. Hier steht kein Urteil. Ob eine Änderung echt ist, zeigt erst die Studie (Schritt A4).
+// Adresse: „#/testtermin/<id>“. Ob eine Änderung echt ist, zeigt die Seite des Kernwerts. Hier steht nur, ob der Unterschied
+// zum letzten Mal über das übliche Schwanken hinausgeht.
 import { bild } from '../design.js';
 import { schliesseDialog } from '../dialoge.js';
 import { mitRueckgaengig, schliesseEintragMeldung, versuche as versucheSpeichern } from '../eintraege.js';
 import { alsDatum, alsKurzdatum, sicher } from '../format.js';
+import { istMehrAlsSchwanken } from '../kernwerte.js';
 import { schliesseMeldung } from '../meldung.js';
 import { frageMesswert } from '../messwertfragen.js';
 import { alle, loesche, speichere, speichereZusammen } from '../speicher.js';
+import { nummerImStart } from '../starttermine.js';
 import { geaenderterEintrag } from '../testablauf.js';
 import { zeichneErgebnisse } from '../testanzeige.js';
 import { aktuellerAufbau, hatAnderenAufbau, nimmSchwerereStufe } from '../testaufbau.js';
 import { frageVersuch } from '../testfragen.js';
-import { MESSARTEN, MESSGROESSEN, nenneTermin, nenneTestMitStufe, TESTS } from '../testkatalog.js';
+import { KERNWERTE, MESSARTEN, MESSGROESSEN, nenneTermin, nenneTestMitStufe, TESTS } from '../testkatalog.js';
 import { ladeTermine, laufenderTermin } from '../testlaufend.js';
 import { beschreibeErgebnis, beschreibeVersuch, frueheresErgebnis, zuLeichte } from '../testwertung.js';
 
@@ -129,15 +132,22 @@ function zeichne({ termin, termine, versuche, aufbauten, eigene, stammdaten }) {
     const frueheres = frueheresErgebnis(ergebnis, termin, termine, versuche, stammdaten);
     if (!frueheres) return '';
     const anders = hatAnderenAufbau(ergebnis.test, frueheres.protokollversion, termin.protokollversion, aufbauten);
-    return `<br><small class="leise">am ${alsKurzdatum(frueheres.datum)}: ${sicher(beschreibeErgebnis(frueheres))}${anders ? ', anderer Aufbau' : ''}</small>`;
+    // Mit anderem Aufbau lässt sich nicht sagen, woher ein Unterschied kommt.
+    const mehr = anders ? undefined : istMehrAlsSchwanken(ergebnis, frueheres, termine, versuche);
+    const urteil = anders ? 'anderer Aufbau' : mehr === undefined ? '' : mehr ? 'mehr als das übliche Schwanken' : 'übliches Schwanken';
+    return `<br><small class="leise">am ${alsKurzdatum(frueheres.datum)}: ${sicher(beschreibeErgebnis(frueheres))}${urteil && `<br>${urteil}`}</small>`;
   };
   // Eine Stufe gilt für alle Termine. Deshalb schlägt sie nur der neueste vor.
   const vorschlaege = aufbau && termine[0].id === termin.id ? zuLeichte(eigene).filter((test) => !aufbau.stufen?.[test]) : [];
   const ohneBeinlaenge = eigene.some(({ test, seite }) => TESTS[test].anteilDerBeinlaenge && !stammdaten?.[seite === 'links' ? 'beinlaengeLinksCm' : 'beinlaengeRechtsCm']);
+  const nummer = nummerImStart(termin, termine);
+  const kernwerte = KERNWERTE.filter((name) => eigene.some(({ test, gueltig }) => test === name && gueltig));
   return `
-    <p>${alsDatum(termin.datum)}${termin.abgebrochen ? ', vor dem Ende beendet' : ''}</p>
+    <p>${[alsDatum(termin.datum), nummer && `Startphase, Termin ${nummer}${nummer === 1 ? ' (Übung)' : ''}`, termin.abgebrochen && 'vor dem Ende beendet'].filter(Boolean).join(', ')}</p>
     ${zeichneErgebnisse(eigene, stammdaten, zuletzt) || '<p class="leer">Kein gültiger Wert. Die einzelnen Versuche stehen weiter unten.</p>'}
-    <p class="leise">Kleine Unterschiede sind normal, denn jeder Test schwankt von Tag zu Tag.</p>
+    <p class="leise">Kleine Unterschiede sind normal, denn jeder Test schwankt von Tag zu Tag. Ob sich wirklich etwas verändert hat, zeigt der Vergleich über mehrere Termine.</p>
+    ${kernwerte.length === 0 ? '' : `<details class="woche"><summary>Vergleich mit deinem Start</summary><ul class="ergebnisse">${kernwerte.map((name) => `
+      <li><a href="#/kernwert/${name}"><span class="karte-uebungen"><span>${sicher(TESTS[name].name)}</span></span><span class="karte-dauer"><small>Ansehen</small></span></a></li>`).join('')}</ul></details>`}
     ${ohneBeinlaenge ? '<p class="hinweis">Trägst du unter „Körper und Messwerte“ deine Beinlängen ein, zeigt die Y-Balance den Wert in Prozent davon.</p>' : ''}
     ${vorschlaege.map(zeichneVorschlag).join('')}
     <h2 class="abschnitt">Angaben</h2>

@@ -1,7 +1,7 @@
 // Prüft Tests und Termine gegen die Tabellen im Auftrag (Anhang 1, Teile 1 bis 3).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ANGEBOT, KERNWERTE, TERMINARTEN, TESTS, testsIn } from '../../app/testkatalog.js';
+import { KERNWERTE, TERMINARTEN, TESTS, testsIn } from '../../app/testkatalog.js';
 
 test('die Reihenfolge je Termin steht wie im Auftrag', () => {
   assert.deepEqual(TERMINARTEN.kurztest.stationen, ['aufwaermen', 'wadenheben', 'klimmzuege', 'knieZurWand', 'liegestuetze']);
@@ -11,9 +11,9 @@ test('die Reihenfolge je Termin steht wie im Auftrag', () => {
   assert.deepEqual(TERMINARTEN.zusatztag.stationen, ['wadenheben', 'hang', 'brustheben', 'stepdown', 'yBalance']);
 });
 
-test('Startphase und Nachtest sind der Große Test mit nur den sechs Kernwerten', () => {
+test('Startphase, Nachtest und Zwischentest sind der Große Test mit nur den sechs Kernwerten', () => {
   assert.deepEqual([...KERNWERTE].sort(), ['bruecke', 'klimmzuege', 'knieZurWand', 'liegestuetze', 'seitstuetz', 'stufentest']);
-  for (const art of ['startphase', 'nachtest']) {
+  for (const art of ['startphase', 'nachtest', 'zwischentest']) {
     assert.deepEqual(TERMINARTEN[art].stationen, TERMINARTEN.grosserTest.stationen.filter((name) => name === 'sitzen' || KERNWERTE.includes(name)));
   }
 });
@@ -24,8 +24,8 @@ test('Startphase, Großer Test und Nachtest teilen eine Linie, Kurztest und Zusa
   assert.equal(new Set(Object.values(linien)).size, 3);
 });
 
-test('der Nutzer kann Kurztest, Großen Test und Zusatztag wählen', () => {
-  assert.deepEqual(ANGEBOT, ['kurztest', 'grosserTest', 'zusatztag']);
+test('zu jedem Termin steht da, wann er passt und was bereitliegt', () => {
+  for (const { wann, bereit, dauer } of Object.values(TERMINARTEN)) assert.ok(wann && bereit.length > 0 && dauer > 0);
 });
 
 test('Versuche, Proben, Takte und Grenzen stimmen mit der Tabelle überein', () => {
