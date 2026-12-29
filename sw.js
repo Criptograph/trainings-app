@@ -2,14 +2,18 @@
 
 // Der folgende Abschnitt wird von werkzeuge/vor-dem-hochladen.sh geschrieben. Nicht von Hand ändern.
 // ANFANG DATEILISTE
-const VERSION = 'f6390d6';
+const VERSION = '4364f1c';
 const DATEIEN = [
   'app/abgleich.js',
+  'app/angaben.js',
+  'app/angabenfragen.js',
   'app/app.js',
   'app/archiv.js',
   'app/auswahl.js',
   'app/auswertung.js',
   'app/bausteine.js',
+  'app/befinden.js',
+  'app/begleitdaten.js',
   'app/bestwerte.js',
   'app/bezeichnung.js',
   'app/bildschirme/anderes.js',
@@ -18,6 +22,7 @@ const DATEIEN = [
   'app/bildschirme/einstellungen.js',
   'app/bildschirme/eintragen.js',
   'app/bildschirme/geraetetest.js',
+  'app/bildschirme/koerper.js',
   'app/bildschirme/nachtragen.js',
   'app/bildschirme/plan.js',
   'app/bildschirme/planeinheit.js',
@@ -57,6 +62,9 @@ const DATEIEN = [
   'app/levelup.js',
   'app/levelupfragen.js',
   'app/meldung.js',
+  'app/messwerte.js',
+  'app/messwerteintraege.js',
+  'app/messwertfragen.js',
   'app/methoden.js',
   'app/navigation.js',
   'app/neuertag.js',
@@ -64,6 +72,7 @@ const DATEIEN = [
   'app/programm.js',
   'app/regler.js',
   'app/rueckblick.js',
+  'app/skala.js',
   'app/speicher.js',
   'app/statistik.js',
   'app/streak.js',

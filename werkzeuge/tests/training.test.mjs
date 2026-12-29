@@ -167,6 +167,7 @@ test('Plan und tatsächliches Training werden getrennt gespeichert', () => {
       { dauerSekunden: 450, uebungen: [{ varianteId: 'b' }], trainiertSekunden: 462 },
       { dauerSekunden: 300, uebungen: [{ varianteId: 'a' }], ausgelassen: true },
     ],
+    zeitzone: eintrag.zeitzone, // siehe angaben.test.mjs
   });
 });
 

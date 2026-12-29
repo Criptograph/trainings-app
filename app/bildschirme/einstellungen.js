@@ -118,9 +118,9 @@ function richteUebungenEin(liste, neu) {
   const eigene = () => katalog.uebungen.filter(({ eigen }) => eigen).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const lade = () => ladeKatalog().then((neuer) => {
     katalog = neuer;
-    liste.innerHTML = eigene().length === 0 ? '<p class="leer">Noch keine eigene Übung.</p>' : `<ul class="ergebnisse">${eigene().map(({ id, name, bereich, einseitig }) => `
+    liste.innerHTML = eigene().length === 0 ? '<p class="leer">Noch keine eigene Übung.</p>' : `<ul class="ergebnisse">${eigene().map(({ id, name, bereich, einseitig, zaehlart }) => `
       <li><button type="button" data-id="${sicher(id)}">
-        <span class="karte-uebungen"><span>${sicher(name)}</span><small class="leise">${sicher(bereich)}${einseitig ? ', rechts und links einzeln' : ''}</small></span>
+        <span class="karte-uebungen"><span>${sicher(name)}</span><small class="leise">${sicher(bereich)}${einseitig ? ', rechts und links einzeln' : ''}${zaehlart === 'sekunden' ? ', in Sekunden' : ''}</small></span>
         <span class="karte-dauer"><small>Ändern</small></span>
       </button></li>`).join('')}</ul>`;
   }).catch((fehler) => {

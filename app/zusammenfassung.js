@@ -1,18 +1,20 @@
 // Ergebnis einer Übung und des ganzen Trainings (Konzept, Kapitel 7.2 und 9.5). Nur Anzeige.
-import { summeVon, trainierteSekunden, vergleiche, zaehltDoppelt } from './auswertung.js';
+import { haltezeitVon, summeVon, trainierteSekunden, vergleiche, zaehltDoppelt } from './auswertung.js';
 import { beschreibeVergleich as beschreibeBestwert, beurteile } from './bestwerte.js';
 import { alsUhr, sicher } from './format.js';
 import { alsEintraege, hatTrainiert, istAusgelassen } from './training.js';
-import { beschreibeReihe, reiheVon } from './zahlen.js';
+import { beschreibeReihe, istLeer, reiheVon } from './zahlen.js';
 
 function zeichneUebung(training, gruppe, stelle, katalog, bestwert) {
   const { methode } = training;
   const { varianteId } = training.gruppen[gruppe].uebungen[stelle];
-  const reihe = reiheVon(training, gruppe, stelle);
+  // Hier ist die Übung vorbei. Fehlt rechts noch, kommt es nicht mehr, und die Zahl gilt pro Seite wie beim Überspringen.
+  const reihe = reiheVon(training, gruppe, stelle).map(({ wartet, ...platz }) => platz);
   const text = beschreibeReihe(methode, reihe, zaehltDoppelt(methode, katalog.istEinseitig(varianteId)));
-  const summe = summeVon(methode, reihe.filter(({ wiederholungen }) => wiederholungen !== undefined)
-    .map(({ wiederholungen }) => ({ varianteId, wiederholungen })), katalog.istEinseitig);
-  return `<span>${text ? `${summe} × ` : ''}${sicher(katalog.nameVon(varianteId))}<small class="leise">${text || 'keine Zahlen'}</small>${bestwert}</span>`;
+  const saetze = reihe.filter((platz) => !istLeer(platz)).map((platz) => ({ ...platz, varianteId }));
+  const haltezeit = haltezeitVon(methode, saetze, katalog.istEinseitig);
+  const menge = haltezeit > 0 ? `${haltezeit}\u00a0s` : `${summeVon(methode, saetze, katalog.istEinseitig)} ×`;
+  return `<span>${text ? `${menge} ` : ''}${sicher(katalog.nameVon(varianteId))}<small class="leise">${text || 'keine Zahlen'}</small>${bestwert}</span>`;
 }
 
 // Funktion, die zu einer Übung die Zeile mit dem Bestwert liefert (Konzept, Kapitel 5.2)
@@ -61,20 +63,33 @@ const beschreibeVergleich = (unterschied) => {
   return `${unterschied > 0 ? '+' : '−'}${Math.abs(unterschied)} gegenüber letztem Mal`;
 };
 
+// „120 Wiederholungen“, „1:30 gehalten“ oder beides
+export function beschreibeMenge(methode, saetze, istEinseitig) {
+  const summe = summeVon(methode, saetze, istEinseitig);
+  const haltezeit = haltezeitVon(methode, saetze, istEinseitig);
+  return [
+    (summe > 0 || haltezeit === 0) && `${summe.toLocaleString('de-DE')} ${summe === 1 ? 'Wiederholung' : 'Wiederholungen'}`,
+    haltezeit > 0 && `${alsUhr(haltezeit)} gehalten`,
+  ].filter(Boolean).join(', ');
+}
+
 // ohneVergleich: Text, wenn Zahlen da sind, aber noch kein Training zum Vergleichen
 // zeichneWoche: Funktion, die für den Eintrag die Zeilen zu Woche und Streak liefert. Nur nach einem Training
 export function zeichneGesamt(training, katalog, historie, ohneVergleich, zeichneWoche = () => '') {
   const { eintrag, saetze } = alsEintraege(training);
   const { summe, unterschied, gleicheVarianten } = vergleiche(historie, { ...eintrag, saetze }, katalog.istEinseitig);
+  const haltezeit = haltezeitVon(eintrag.methode, saetze, katalog.istEinseitig);
+  const nurGehalten = summe === 0 && haltezeit > 0;
   const hinweis = () => {
     if (training.teiler) return 'Der Schnelltest zählt nicht und wird nicht gespeichert.';
     if (saetze.length === 0) return 'Du hast keine Zahlen eingetragen. Tippe auf eine Übung, um sie nachzutragen.';
-    return ohneVergleich;
+    return nurGehalten ? '' : ohneVergleich;
   };
   return `
     <section class="gesamt">
-      <p class="gesamt-zahl">${summe.toLocaleString('de-DE')}</p>
-      <h2>${summe === 1 ? 'Wiederholung' : 'Wiederholungen'}</h2>
+      <p class="gesamt-zahl">${nurGehalten ? alsUhr(haltezeit) : summe.toLocaleString('de-DE')}</p>
+      <h2>${nurGehalten ? 'gehalten' : summe === 1 ? 'Wiederholung' : 'Wiederholungen'}</h2>
+      ${haltezeit > 0 && !nurGehalten ? `<p>Dazu ${alsUhr(haltezeit)} gehalten</p>` : ''}
       ${unterschied === undefined || training.teiler ? `<p>${hinweis()}</p>` : `<p class="gesamt-vergleich">${beschreibeVergleich(unterschied)}</p>
         ${gleicheVarianten ? '' : '<p class="leise">Beim letzten Mal waren es andere Übungen oder Bausteine. Genauer vergleichen die Bestwerte unten.</p>'}`}
       <p class="leise">Dauer ${alsUhr(trainierteSekunden(eintrag.tatsaechlich))}</p>
@@ -82,8 +97,10 @@ export function zeichneGesamt(training, katalog, historie, ohneVergleich, zeichn
     </section>`;
 }
 
-export const zeichneZusammenfassung = (training, katalog, historie, zeichneWoche) => `
+// fragen: HTML für die Frage nach dem Training, steht zwischen Gesamtzahl und Übungen
+export const zeichneZusammenfassung = (training, katalog, historie, zeichneWoche, fragen = '') => `
   ${hatTrainiert(training)
     ? zeichneGesamt(training, katalog, historie, 'Beim nächsten Mal siehst du hier den Vergleich.', zeichneWoche)
     : '<p>Du hast alle Übungen ausgelassen. Es gibt nichts zu speichern.</p>'}
+  ${hatTrainiert(training) ? fragen : ''}
   ${zeichneErgebnisse(training, [...training.gruppen.keys()], katalog, { historie: training.teiler ? undefined : historie })}`;

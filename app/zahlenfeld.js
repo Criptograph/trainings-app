@@ -3,7 +3,8 @@
 import { letzteReihe } from './auswertung.js';
 import { frageZahl } from './dialoge.js';
 import { nennePlatz, zeichneEingabe } from './eingabe.js';
-import { loescheZahl, nimmZurueck, trageEin, trageRundeEin } from './zahlen.js';
+import { waehle } from './skala.js';
+import { loescheZahl, nimmZurueck, trageEin, trageReserveEin, trageRundeEin, ueberspringeRechts, wartenderPlatz } from './zahlen.js';
 
 // stand(): { training, gruppe }, für die gerade Zahlen eingetragen werden
 // uebernimm(neu): bekommt das Training nach jeder Eingabe
@@ -27,10 +28,16 @@ export function baueZahlenfeld({ katalog, historie, stand, uebernimm, zeichneNeu
     if (fokus) document.getElementById(fokus)?.focus({ preventScroll: true });
   }
 
-  function trage(stelle, wiederholungen) {
+  const artenVon = (stelle) => {
+    const { training, gruppe } = stand();
+    return katalog.artenVon(training.gruppen[gruppe].uebungen[stelle].varianteId);
+  };
+
+  function trage(stelle, zahl) {
     const { training, gruppe } = stand();
     const nummer = wahl?.stelle === stelle ? wahl.nummer : undefined;
-    uebernimm(trageEin(training, { gruppe, stelle, nummer, wiederholungen }, jetzt()));
+    const { einseitig, halteuebung } = artenVon(stelle);
+    uebernimm(trageEin(training, { gruppe, stelle, nummer, einseitig, [halteuebung ? 'sekunden' : 'wiederholungen']: zahl }, jetzt()));
   }
 
   const aktionen = {
@@ -42,12 +49,23 @@ export function baueZahlenfeld({ katalog, historie, stand, uebernimm, zeichneNeu
     zahl: ({ stelle, wert }) => trage(Number(stelle), Number(wert)),
     eigene: async ({ stelle }) => {
       const { training, gruppe } = stand();
-      const zahl = await frageZahl(nennePlatz(training, gruppe, Number(stelle), wahl));
+      const { einseitig, halteuebung } = artenVon(stelle);
+      const zahl = await frageZahl(nennePlatz(training, gruppe, Number(stelle), wahl, einseitig), halteuebung ? 'Sekunden' : 'Wiederholungen');
       if (zahl !== undefined) trage(Number(stelle), zahl);
+    },
+    ohneRechts: () => {
+      const { training, gruppe } = stand();
+      uebernimm(training.gruppen[gruppe].uebungen.reduce((neu, _, stelle) =>
+        (wartenderPlatz(neu, gruppe, stelle) === undefined ? neu : ueberspringeRechts(neu, { gruppe, stelle })), training));
+    },
+    reserve: ({ stelle }, knopf) => {
+      const { training, gruppe } = stand();
+      const wert = waehle(knopf);
+      uebernimm(trageReserveEin(training, { gruppe, stelle: Number(stelle), wert: wert === undefined ? undefined : Number(wert) }));
     },
     runde: () => {
       const { training, gruppe } = stand();
-      uebernimm(trageRundeEin(training, gruppe, jetzt()));
+      uebernimm(trageRundeEin(training, gruppe, jetzt(), katalog.istHalteuebung));
     },
     loeschen: () => {
       const { training, gruppe } = stand();

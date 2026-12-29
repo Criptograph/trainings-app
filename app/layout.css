@@ -886,6 +886,62 @@ input[type='range'] {
   cursor: default;
 }
 
+/* Eine Frage mit einer Reihe von Knöpfen, zum Beispiel „Energie“ von 1 bis 5 */
+.skala {
+  margin: 0 0 16px;
+}
+
+.skala-frage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin: 0 0 6px;
+}
+
+.skala-werte {
+  display: grid;
+  grid-template-columns: repeat(var(--spalten), 1fr);
+  gap: 8px;
+}
+
+.skala-werte button {
+  min-height: 48px;
+  padding: 4px;
+  border: 2px solid var(--linie);
+  border-radius: var(--rundung-knopf);
+  background: var(--flaeche);
+  color: var(--text);
+  font: 600 18px/1.2 var(--schrift-titel);
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.skala-werte [aria-pressed='true'] {
+  border-color: var(--akzent);
+  background: var(--akzent);
+  color: var(--text-auf-akzent);
+}
+
+.reihe .skala {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+}
+
+.frage .skala {
+  margin-top: 16px;
+}
+
+.befinden {
+  margin-bottom: 20px;
+}
+
+.befinden .regler {
+  margin-bottom: 12px;
+}
+
 /* Zusammenfassung */
 .gesamt {
   margin: 0 -20px 16px;
@@ -1029,7 +1085,9 @@ input[type='range'] {
 .frage {
   width: calc(100% - 40px);
   max-width: 440px;
-  margin: max(env(safe-area-inset-top), 12vh) auto auto;
+  --abstand-oben: max(env(safe-area-inset-top), 12vh);
+  max-height: calc(100dvh - var(--abstand-oben) - max(env(safe-area-inset-bottom), 20px)); /* Längeres scrollt im Fenster. */
+  margin: var(--abstand-oben) auto auto;
   padding: 20px;
   border: 0;
   border-radius: var(--rundung-knopf);

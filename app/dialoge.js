@@ -116,12 +116,12 @@ export async function frageSpeichern({ moeglich = true } = {}) {
 }
 
 // titel: wofür die Zahl gilt. Antwort: ganze Zahl oder undefined
-export async function frageZahl(titel) {
+export async function frageZahl(titel, einheit = 'Wiederholungen') {
   const antwort = await frage(`
     <h2 id="frage-titel">${sicher(titel)}</h2>
     <form>
       <div class="dauer-felder">
-        <label><input name="zahl" type="number" inputmode="numeric" min="0" max="999" required autofocus> Wiederholungen</label>
+        <label><input name="zahl" type="number" inputmode="numeric" min="0" max="999" required autofocus> ${einheit}</label>
       </div>
       <button class="knopf" type="submit">Eintragen</button>
       <button class="knopf knopf-ruhig" type="button" data-antwort="">Abbrechen</button>

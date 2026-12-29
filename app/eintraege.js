@@ -21,7 +21,7 @@ export const schliesseEintragMeldung = () => schliesseMeldung(MELDUNG);
 const melde = (text, mehr) => zeigeMeldung({ id: MELDUNG, text, ...mehr });
 
 // Antwort: was die Aktion liefert, oder undefined nach einem Fehler
-async function versuche(aktion) {
+export async function versuche(aktion) {
   try {
     return await aktion() ?? true;
   } catch (fehler) {
@@ -30,7 +30,7 @@ async function versuche(aktion) {
   }
 }
 
-const mitRueckgaengig = (text, zurueck, danach) => melde(text, {
+export const mitRueckgaengig = (text, zurueck, danach) => melde(text, {
   knopf: 'Rückgängig',
   ruhig: true,
   aktion: async () => {
@@ -40,7 +40,7 @@ const mitRueckgaengig = (text, zurueck, danach) => melde(text, {
   },
 });
 
-async function entferne(bereich, eintrag, text, danach) {
+export async function entferne(bereich, eintrag, text, danach) {
   if (!await versuche(() => loesche(bereich, eintrag.id))) return;
   danach();
   mitRueckgaengig(text, () => speichere(bereich, eintrag), danach);

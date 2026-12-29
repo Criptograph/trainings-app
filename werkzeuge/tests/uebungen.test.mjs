@@ -127,3 +127,14 @@ test('Löschen markiert die Übung nur, damit alte Trainings ihren Namen behalte
   const eigene = { id: 'uebung-x', eigen: true, ...neue() };
   assert.deepEqual(entferneUebungsart(eigene), [['uebungen', { ...eigene, geloescht: true }]]);
 });
+
+// Zählart
+
+test('eine eigene Halteübung merkt sich ihre Zählart, alle anderen haben keine Angabe', () => {
+  const [[, gehalten]] = aendereUebung({ name: 'Brett', bereich: 'Core', einseitig: false, halteuebung: true }, []);
+  assert.equal(gehalten.zaehlart, 'sekunden');
+  const [[, gezaehlt]] = aendereUebung({ name: 'Rolle', bereich: 'Core', einseitig: false, halteuebung: false }, []);
+  assert.equal('zaehlart' in gezaehlt, false);
+  const [[, geaendert]] = aendereUebung({ id: gehalten.id, name: 'Brett', bereich: 'Core', einseitig: true, halteuebung: false }, [gehalten]);
+  assert.equal('zaehlart' in geaendert, false);
+});

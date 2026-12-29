@@ -2,6 +2,7 @@
 //
 // Sie entstehen jedes Mal neu aus den Trainings und werden nie gespeichert. So stimmen sie auch nach Korrekturen,
 // Löschungen und Importen.
+// Sind links und rechts einzeln eingetragen, gilt die schwächere Seite für beide. So hebt eine starke Seite allein keinen Bestwert.
 // training: gespeicherte Form mit { methode, beginn, tatsaechlich, saetze }. historie: Liste davon
 import { zaehltDoppelt } from './auswertung.js';
 
@@ -10,11 +11,13 @@ const GEZAEHLTE_PLAETZE = { intervallsatz: 3, hochintensitaet: 8 }; // Summe der
 const summeAus = (saetze) => saetze.reduce((summe, { wiederholungen }) => summe + wiederholungen, 0);
 const gerundet = (zahl) => Math.round(zahl * 10) / 10;
 
-// Was mit einer Zahlenreihe erreicht wurde: { stufe, proMinute }, { summe } oder { runden }. Ohne Zahlen undefined
+// Was mit einer Zahlenreihe erreicht wurde: { stufe, proMinute }, { summe }, { runden } oder bei Halteübungen { sekunden }.
+// Ohne Zahlen undefined
 function leistungAus(methode, saetze, sekunden, doppelt) {
   const zahlen = saetze.filter(({ wiederholungen }) => wiederholungen > 0);
-  if (zahlen.length === 0) return undefined;
-  if (methode === 'zirkel') return { runden: zahlen.length };
+  const gehaltene = saetze.map((satz) => satz.sekunden ?? 0).filter((gehalten) => gehalten > 0);
+  if (methode === 'zirkel' && zahlen.length + gehaltene.length > 0) return { runden: zahlen.length + gehaltene.length };
+  if (zahlen.length === 0) return gehaltene.length > 0 ? { sekunden: Math.max(...gehaltene) } : undefined;
   const faktor = doppelt ? 2 : 1;
   if (methode !== 'stufenintervall') {
     const summe = faktor * summeAus(zahlen.filter(({ nummer }) => nummer <= (GEZAEHLTE_PLAETZE[methode] ?? Infinity)));
@@ -67,6 +70,7 @@ const EINHEITEN = {
   proMinute: (wert) => `${zahl(wert)} pro\u00a0Minute`,
   summe: zahl,
   runden: (wert) => `${zahl(wert)} ${wert === 1 ? 'Runde' : 'Runden'}`,
+  sekunden: (wert) => `${zahl(wert)}\u00a0s gehalten`,
 };
 const ARTEN = Object.keys(EINHEITEN);
 

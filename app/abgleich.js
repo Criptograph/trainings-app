@@ -3,17 +3,30 @@
 
 export const APP = 'trainings-app';
 
-// Version des Datenformats. Ändert sich das Format, muss sie steigen, und liesDatei()
-// muss ältere Dateien in das neue Format umwandeln. Alte Exporte müssen immer lesbar bleiben.
-export const FORMAT = 1;
+// Version des Datenformats und der Datenbank. Ändert sich das Format, muss sie steigen, und liesDatei()
+// muss ältere Dateien weiter annehmen. Alte Exporte müssen immer lesbar bleiben.
+// Format 2 hat nur Bereiche und freiwillige Felder dazubekommen. Dateien im Format 1 gelten darum unverändert.
+export const FORMAT = 2;
 
-// Alle Bereiche, die gespeichert und übertragen werden (Konzept, Kapitel 10.1).
-// Die Einstellungen fehlen hier, weil sie für jedes Gerät einzeln gelten.
-export const BEREICHE = [
-  'uebungen', 'varianten', 'buchplan', 'planabweichungen', 'zyklen', 'blockentscheidungen',
-  'trainings', 'saetze', 'bonusarten', 'bonusaktivitaeten', 'zeitraeume', 'koerpergewicht',
-  'tests', 'levelups',
-];
+// Alle Bereiche, die gespeichert und übertragen werden (Konzept, Kapitel 10.1), nach dem Format, das sie gebracht hat.
+// Hier kommt nur dazu, nie etwas weg. Die Einstellungen fehlen, weil sie für jedes Gerät einzeln gelten.
+const BEREICHE_SEIT = {
+  1: [
+    'uebungen', 'varianten', 'buchplan', 'planabweichungen', 'zyklen', 'blockentscheidungen',
+    'trainings', 'saetze', 'bonusarten', 'bonusaktivitaeten', 'zeitraeume', 'koerpergewicht',
+    'tests', 'levelups',
+  ],
+  2: [
+    'stammdaten', 'hubmessungen', 'tageswerte', 'ruhepuls', 'koerpermasse', 'wetter',
+    'testaufbau', 'testtermine', 'testversuche', 'vorhersagen', 'funde',
+  ],
+};
+
+// Bereiche, die einer Datenbank mit dieser Version noch fehlen. 0 heißt: Es gibt noch keine.
+export const fehlendeBereiche = (version) =>
+  Object.entries(BEREICHE_SEIT).filter(([seit]) => Number(seit) > version).flatMap(([, bereiche]) => bereiche);
+
+export const BEREICHE = fehlendeBereiche(0);
 
 const ERINNERUNG_NACH_MS = 7 * 24 * 60 * 60 * 1000;
 const ZEITFORMAT = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
@@ -39,7 +52,7 @@ export function liesDatei(text) {
     throw new Error('Diese Datei stammt aus einer neueren Version. Aktualisiere zuerst die App auf diesem Gerät.');
   }
   const bereiche = Object.entries(datei.bereiche ?? {});
-  const gueltig = datei.format === FORMAT && bereiche.every(([name, eintraege]) =>
+  const gueltig = Number.isInteger(datei.format) && datei.format >= 1 && bereiche.every(([name, eintraege]) =>
     BEREICHE.includes(name) && Array.isArray(eintraege) && eintraege.every(istEintrag));
   if (!gueltig) throw new Error('Die Datei ist beschädigt. Es wurde nichts übernommen.');
   return datei;
@@ -80,15 +93,27 @@ const NAMEN = {
   aufgabe: ['1 Testaufgabe', (zahl) => `${zahl} Testaufgaben`],
   fernziel: ['1 Fernziel', (zahl) => `${zahl} Fernziele`],
   levelups: ['1 Level-up', (zahl) => `${zahl} Level-ups`],
+  stammdaten: ['Stammdaten', () => 'Stammdaten'],
+  tageswerte: ['1 Tageswert', (zahl) => `${zahl} Tageswerte`],
+  ruhepuls: ['1 Ruhepuls-Eintrag', (zahl) => `${zahl} Ruhepuls-Einträge`],
+  koerpermasse: ['1 Körpermaß', (zahl) => `${zahl} Körpermaße`],
+  hubmessungen: ['1 Hub-Messung', (zahl) => `${zahl} Hub-Messungen`],
+  wetter: ['1 Wetter-Eintrag', (zahl) => `${zahl} Wetter-Einträge`],
+  testaufbau: ['Testaufbau', () => 'Testaufbau'],
+  testtermine: ['1 Testtermin', (zahl) => `${zahl} Testtermine`],
+  vorhersagen: ['1 Vorhersage', (zahl) => `${zahl} Vorhersagen`],
+  funde: ['1 Fund', (zahl) => `${zahl} Funde`],
 };
+
+// Sie gehören zu einem Training oder Testtermin. Sonst wäre ein geändertes Training „12 geänderte Einträge“.
+const UNSELBSTSTAENDIGE = ['saetze', 'levelups', 'testversuche'];
 
 // Im Bereich „tests“ liegen auch die Aufgaben und die Fernziele (siehe testregeln.js). Sie haben eigene Namen.
 const namensgruppe = ({ bereich, nachher }) => (bereich === 'tests' && Object.hasOwn(NAMEN, nachher.art) ? nachher.art : bereich);
 
 export function beschreibeImport(aenderungen) {
   const neue = aenderungen.filter(({ vorher, nachher }) => !vorher && !nachher.geloescht);
-  // Sätze und Level-ups gehören zu ihrem Training. Sonst wäre ein geändertes Training „12 geänderte Einträge“.
-  const eigenstaendige = aenderungen.filter(({ bereich }) => bereich !== 'saetze' && bereich !== 'levelups');
+  const eigenstaendige = aenderungen.filter(({ bereich }) => !UNSELBSTSTAENDIGE.includes(bereich));
   const zaehlbare = eigenstaendige.length > 0 ? eigenstaendige : aenderungen;
   // Eine voreingestellte Bonusart ist da, auch wenn sie noch nie gespeichert wurde (siehe bonus.js).
   const geloeschte = zaehlbare.filter(({ bereich, vorher, nachher }) =>

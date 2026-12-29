@@ -4,19 +4,19 @@
 // - Er hat id, erstellt und geaendert. Darum kümmern sich speichere() und speichereZusammen().
 // - Gelöscht heißt „geloescht: true“. Der Eintrag bleibt erhalten, damit der Import davon erfährt.
 // - Berechnetes wie Streak oder Bestwerte wird nicht gespeichert.
-import { BEREICHE, berechneImport, berechneRueckgaengig, naechsteZeit } from './abgleich.js';
+import { BEREICHE, berechneImport, berechneRueckgaengig, fehlendeBereiche, FORMAT, naechsteZeit } from './abgleich.js';
 
 const NAME = 'trainings-app';
 
-// Version der Datenbank. Nur erhöhen und in richteEin() ergänzen, nie Vorhandenes entfernen.
-const VERSION = 1;
+// Die Datenbank trägt dieselbe Version wie das Datenformat. Neue Bereiche stehen in abgleich.js, Vorhandenes bleibt.
+const VERSION = FORMAT;
 
 const EINSTELLUNGEN = 'einstellungen'; // gilt nur für dieses Gerät
 const SICHERUNG = 'sicherung'; // alter Stand vor dem letzten Import
 
 function richteEin(datenbank, alteVersion) {
+  for (const bereich of fehlendeBereiche(alteVersion)) datenbank.createObjectStore(bereich, { keyPath: 'id' });
   if (alteVersion < 1) {
-    for (const bereich of BEREICHE) datenbank.createObjectStore(bereich, { keyPath: 'id' });
     datenbank.createObjectStore(EINSTELLUNGEN);
     datenbank.createObjectStore(SICHERUNG);
   }

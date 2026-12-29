@@ -17,9 +17,17 @@ export function baueHistorie(trainings, saetze) {
 // Im Zirkel gilt die Zahl aus dem Buch insgesamt.
 export const zaehltDoppelt = (methode, istEinseitig) => istEinseitig && methode !== 'zirkel';
 
-// istEinseitig: Funktion, die eine Variante beurteilt
-export const summeVon = (methode, saetze, istEinseitig) => saetze.reduce((summe, { varianteId, wiederholungen }) =>
-  summe + wiederholungen * (zaehltDoppelt(methode, istEinseitig(varianteId)) ? 2 : 1), 0);
+// Sind links und rechts einzeln eingetragen, zählen genau diese Zahlen, sonst die eine für beide Seiten.
+const beideSeiten = (methode, istEinseitig) => ({ varianteId, seiten, wartet }, zahl) =>
+  (seiten ? seiten.links + seiten.rechts : zahl * (!wartet && zaehltDoppelt(methode, istEinseitig(varianteId)) ? 2 : 1));
+
+// istEinseitig: Funktion, die eine Variante beurteilt. Halteübungen zählen nie bei den Wiederholungen mit.
+export const summeVon = (methode, saetze, istEinseitig) => saetze.filter(({ wiederholungen }) => wiederholungen !== undefined)
+  .reduce((summe, satz) => summe + beideSeiten(methode, istEinseitig)(satz, satz.wiederholungen), 0);
+
+// Gehaltene Sekunden aller Halteübungen
+export const haltezeitVon = (methode, saetze, istEinseitig) => saetze.filter(({ sekunden }) => sekunden !== undefined)
+  .reduce((summe, satz) => summe + beideSeiten(methode, istEinseitig)(satz, satz.sekunden), 0);
 
 export const trainierteSekunden = (gruppen) =>
   gruppen.reduce((summe, { trainiertSekunden = 0 }) => summe + trainiertSekunden, 0);
@@ -28,7 +36,8 @@ export const trainierteSekunden = (gruppen) =>
 export const trainierteVarianten = ({ tatsaechlich }) => new Set(tatsaechlich.filter(({ ausgelassen }) => !ausgelassen)
   .flatMap(({ uebungen }) => uebungen.map(({ varianteId }) => varianteId)));
 
-// Zahlen derselben Variante mit derselben Methode vom letzten Mal: [{ nummer, wiederholungen }] oder undefined
+// Zahlen derselben Variante mit derselben Methode vom letzten Mal: [{ nummer, wiederholungen, … }] oder undefined
+// Statt wiederholungen steht bei Halteübungen sekunden da, dazu gibt es vielleicht seiten.
 export function letzteReihe(historie, { methode, varianteId, stelle }) {
   for (const training of historie) {
     if (training.methode !== methode) continue;
@@ -39,7 +48,8 @@ export function letzteReihe(historie, { methode, varianteId, stelle }) {
     const erste = passende.reduce((a, b) => (b.gruppe < a.gruppe ? b : a));
     return passende
       .filter((satz) => satz.gruppe === erste.gruppe && satz.stelle === erste.stelle)
-      .map(({ nummer, wiederholungen }) => ({ nummer, wiederholungen }))
+      .map(({ nummer, wiederholungen, sekunden, seiten }) =>
+        ({ nummer, ...(sekunden === undefined ? { wiederholungen } : { sekunden }), ...(seiten && { seiten }) }))
       .sort((a, b) => a.nummer - b.nummer);
   }
   return undefined;
@@ -64,10 +74,14 @@ const istDieselbeEinheit = (a, b) =>
 export const letztesGleiches = (historie, training) => historie.find((anderes) =>
   anderes.id !== training.id && anderes.beginn < training.beginn && anderes.saetze.length > 0 && istDieselbeEinheit(anderes, training));
 
+const hatWiederholungen = ({ saetze }) => saetze.some(({ wiederholungen }) => wiederholungen !== undefined);
+
 // unterschied und gleicheVarianten: undefined, wenn es nichts zu vergleichen gibt
 export function vergleiche(historie, training, istEinseitig) {
   const summe = summeVon(training.methode, training.saetze, istEinseitig);
-  const letztes = training.saetze.length > 0 && letztesGleiches(historie, training);
+  // Reine Halteübungen haben keine Wiederholungen zum Vergleichen.
+  const davor = hatWiederholungen(training) ? letztesGleiches(historie, training) : undefined;
+  const letztes = davor && hatWiederholungen(davor) ? davor : undefined;
   return {
     summe,
     unterschied: letztes ? summe - summeVon(letztes.methode, letztes.saetze, istEinseitig) : undefined,

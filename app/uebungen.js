@@ -49,12 +49,16 @@ export function pruefeUebungsname(name, aktive, id) {
   return doppelt ? `„${doppelt.name}“ gibt es schon.` : '';
 }
 
+// halteuebung: Sie wird in Sekunden gezählt. Das steht als zaehlart an der Übung, ohne Angabe sind es Wiederholungen.
 // Legt eine Übung an (ohne id) oder ändert sie. gespeicherte: alle Übungen, auch gelöschte
 // Antwort: was zu speichern ist, [[bereich, eintrag], …]. Eine neue bekommt gleich ihre Variante ohne Bausteine.
-export function aendereUebung({ id, name, bereich, einseitig }, gespeicherte) {
+export function aendereUebung({ id, name, bereich, einseitig, halteuebung }, gespeicherte) {
   const sauber = name.normalize('NFC').trim().replace(/\s+/g, ' ');
-  const angaben = { name: sauber, bereich, einseitig, eigen: true };
-  if (id) return [['uebungen', { ...gespeicherte.find((uebung) => uebung.id === id), ...angaben, id }]];
+  const angaben = { name: sauber, bereich, einseitig, eigen: true, ...(halteuebung && { zaehlart: 'sekunden' }) };
+  if (id) {
+    const { zaehlart, ...bisherige } = gespeicherte.find((uebung) => uebung.id === id);
+    return [['uebungen', { ...bisherige, ...angaben, id }]];
+  }
 
   // Dieselbe Übung bekommt auf jedem Gerät dieselbe Kennung. Ist die schon anders vergeben, muss es eine zufällige sein.
   const geloeschte = gespeicherte.find((uebung) => uebung.geloescht && heissenGleich(uebung.name, sauber));

@@ -9,16 +9,16 @@ import { zeitraumArten } from './zeitraum.js';
 const HOECHSTES_TAGESLIMIT = 10;
 
 // Der Titel bekommt den Fokus. Sonst ginge auf dem iPhone sofort die Datumsauswahl auf.
-const titel = (text) => `<h2 id="frage-titel" tabindex="-1" autofocus>${text}</h2>`;
+export const titel = (text) => `<h2 id="frage-titel" tabindex="-1" autofocus>${text}</h2>`;
 
-const knoepfe = (loeschbar, name = 'Speichern') => `
+export const knoepfe = (loeschbar, name = 'Speichern') => `
   <p class="hindernis" role="alert"></p>
   <button class="knopf" type="submit">${name}</button>
   ${loeschbar ? '<button class="knopf knopf-ruhig" type="button" data-antwort="loeschen">Löschen</button>' : ''}
   <button class="knopf knopf-ruhig" type="button" data-antwort="">Abbrechen</button>`;
 
 // lies(felder) liefert die Angaben, pruefe(angaben) sagt, was daran nicht stimmt. Gespeichert wird nur ohne Hindernis.
-function pruefeBeimSpeichern(dialog, beende, lies, pruefe) {
+export function pruefeBeimSpeichern(dialog, beende, lies, pruefe) {
   const formular = dialog.querySelector('form');
   const hindernis = dialog.querySelector('.hindernis');
   formular.addEventListener('submit', (ereignis) => {
@@ -116,7 +116,7 @@ export async function frageBonusart({ art, pruefe }) {
   }) || undefined;
 }
 
-// uebung: { id, name, bereich, einseitig }, ohne id ist sie neu. Antwort: { name, bereich, einseitig }, 'loeschen' oder undefined
+// uebung: { id, name, bereich, einseitig, zaehlart }, ohne id ist sie neu. Antwort: { name, bereich, einseitig, halteuebung }, 'loeschen' oder undefined
 export async function frageEigeneUebung({ uebung, pruefe }) {
   return await frage(`
     ${titel(uebung.id ? 'Eigene Übung ändern' : 'Eigene Übung anlegen')}
@@ -125,10 +125,12 @@ export async function frageEigeneUebung({ uebung, pruefe }) {
       <label class="feld">Bereich <select name="bereich">${BEREICHE.map((bereich) =>
         `<option ${bereich === uebung.bereich ? 'selected' : ''}>${bereich}</option>`).join('')}</select></label>
       <label class="haken"><input type="checkbox" name="einseitig" ${uebung.einseitig ? 'checked' : ''}> Rechts und links einzeln</label>
-      <p class="leise">Zum Beispiel beim Ausfallschritt. Du trägst dann die Zahl pro Seite ein, die Summe zählt beide Seiten.</p>
+      <p class="leise">Zum Beispiel beim Ausfallschritt. Du trägst dann erst links, dann rechts ein, die Summe zählt beide Seiten.</p>
+      <label class="haken"><input type="checkbox" name="halteuebung" ${uebung.zaehlart === 'sekunden' ? 'checked' : ''}> Halteübung</label>
+      <p class="leise">Du trägst dann Sekunden ein statt Wiederholungen. Sie zählen nicht bei den Wiederholungen mit.</p>
       ${uebung.id ? '<p class="leise">Änderungen gelten auch für alte Trainings. Nach dem Löschen bleiben sie im Verlauf stehen.</p>' : ''}
       ${knoepfe(uebung.id)}
     </form>`, (dialog, beende) =>
-    pruefeBeimSpeichern(dialog, beende, ({ name, bereich, einseitig }) =>
-      ({ name: name.value, bereich: bereich.value, einseitig: einseitig.checked }), pruefe)) || undefined;
+    pruefeBeimSpeichern(dialog, beende, ({ name, bereich, einseitig, halteuebung }) =>
+      ({ name: name.value, bereich: bereich.value, einseitig: einseitig.checked, halteuebung: halteuebung.checked }), pruefe)) || undefined;
 }

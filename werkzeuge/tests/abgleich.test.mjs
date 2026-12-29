@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  baueDatei, berechneImport, berechneRueckgaengig, beschreibeImport, istExportFaellig, liesDatei, naechsteZeit,
+  baueDatei, BEREICHE, berechneImport, berechneRueckgaengig, beschreibeImport, FORMAT, fehlendeBereiche, istExportFaellig, liesDatei, naechsteZeit,
 } from '../../app/abgleich.js';
 
 const T1 = '2026-12-01T10:00:00.000Z';
@@ -22,7 +22,8 @@ test('eine gebaute Datei lässt sich unverändert wieder lesen', () => {
 });
 
 test('jede Export-Datei trägt eine Versionsnummer', () => {
-  assert.equal(baueDatei({}, T3).format, 1);
+  assert.equal(FORMAT, 2);
+  assert.equal(baueDatei({}, T3).format, FORMAT);
 });
 
 test('eine fremde Datei wird abgelehnt', () => {
@@ -34,7 +35,37 @@ test('eine kaputte Datei wird abgelehnt', () => {
 });
 
 test('eine Datei aus einer neueren App wird abgelehnt', () => {
-  assert.throws(() => liesDatei(datei({}, { format: 2 })), /neueren Version/);
+  assert.throws(() => liesDatei(datei({}, { format: FORMAT + 1 })), /neueren Version/);
+});
+
+test('ein alter Export und die Plan-Datei im Format 1 bleiben lesbar', () => {
+  const bereiche = { trainings: [eintrag('a')], saetze: [eintrag('s', T1, { wiederholungen: 8 })] };
+  assert.deepEqual(liesDatei(datei(bereiche)).bereiche, bereiche);
+  assert.deepEqual(liesDatei(datei({ uebungen: [eintrag('u')] }, { art: 'plan' })).bereiche, { uebungen: [eintrag('u')] });
+});
+
+test('eine Datei ohne brauchbare Versionsnummer wird abgelehnt', () => {
+  for (const format of [undefined, 0, 1.5, '1', null]) assert.throws(() => liesDatei(datei({}, { format })), /beschädigt/);
+});
+
+test('ein Import im alten Format lässt die neuen Bereiche in Ruhe', () => {
+  const vorhanden = { trainings: [], ruhepuls: [eintrag('p')] };
+  const { bereiche } = liesDatei(datei({ trainings: [eintrag('a')] }));
+  assert.deepEqual(berechneImport(vorhanden, bereiche).map(({ bereich }) => bereich), ['trainings']);
+});
+
+// Datenbank
+
+const SEIT_2 = [
+  'stammdaten', 'hubmessungen', 'tageswerte', 'ruhepuls', 'koerpermasse', 'wetter',
+  'testaufbau', 'testtermine', 'testversuche', 'vorhersagen', 'funde',
+];
+
+test('eine neue Datenbank bekommt alle Bereiche, eine alte nur die neuen', () => {
+  assert.deepEqual(fehlendeBereiche(0), BEREICHE);
+  assert.deepEqual(fehlendeBereiche(1), SEIT_2);
+  assert.deepEqual(fehlendeBereiche(FORMAT), []);
+  assert.equal(BEREICHE.length, 25);
 });
 
 test('ein unbekannter Bereich wird abgelehnt', () => {
@@ -160,6 +191,20 @@ test('Level-ups werden genannt, zählen beim Ändern und Löschen aber zu ihrem 
   const vorhanden = { trainings: [eintrag('a')], levelups: [eintrag('l')] };
   const geloescht = { trainings: [eintrag('a', T2, { geloescht: true })], levelups: [eintrag('l', T2, { geloescht: true })] };
   assert.equal(importiere(vorhanden, geloescht), '1 gelöschter Eintrag übernommen.');
+});
+
+test('neue Messwerte haben freundliche Namen', () => {
+  assert.equal(importiere({}, { stammdaten: [eintrag('ich')] }), 'Stammdaten übernommen.');
+  assert.equal(importiere({}, { ruhepuls: [eintrag('a')], koerpermasse: [eintrag('b'), eintrag('c')] }), '1 Ruhepuls-Eintrag, 2 Körpermaße übernommen.');
+  assert.equal(importiere({}, { tageswerte: [eintrag('a'), eintrag('b')], hubmessungen: [eintrag('c')] }), '2 Tageswerte, 1 Hub-Messung übernommen.');
+});
+
+test('Testversuche gehören zu ihrem Testtermin und zählen nicht einzeln', () => {
+  const versuche = ['v1', 'v2', 'v3'].map((id) => eintrag(id));
+  assert.equal(importiere({}, { testtermine: [eintrag('a'), eintrag('b')], testversuche: versuche }), '2 Testtermine übernommen.');
+  const vorhanden = { testtermine: [eintrag('a')], testversuche: versuche };
+  const geaendert = { testtermine: [eintrag('a', T2)], testversuche: versuche.map(({ id }) => eintrag(id, T2)) };
+  assert.equal(importiere(vorhanden, geaendert), '1 geänderter Eintrag übernommen.');
 });
 
 test('meldet, wenn nichts Neues dabei war', () => {

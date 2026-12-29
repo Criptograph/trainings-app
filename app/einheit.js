@@ -90,10 +90,12 @@ export function aendereDauer(gruppen, gruppe, methode, richtung) {
   return neu;
 }
 
-export function aendereWiederholungen(gruppen, gruppe, stelle, richtung) {
+// Im Zirkel steht die Menge je Runde immer in wiederholungen, bei Halteübungen sind es Sekunden.
+// schritt: um so viel ändert ein Tipp die Zahl
+export function aendereWiederholungen(gruppen, gruppe, stelle, richtung, schritt = 1) {
   const neu = kopie(gruppen);
   const uebung = neu[gruppe].uebungen[stelle];
-  uebung.wiederholungen = Math.max(1, uebung.wiederholungen + richtung);
+  uebung.wiederholungen = Math.max(schritt, uebung.wiederholungen + richtung * schritt);
   return neu;
 }
 
@@ -115,7 +117,8 @@ export function weichtAb(plan, gruppen) {
 }
 
 // Was ist anders als im Plan? Eine Zeile je Unterschied, für die Frage „Nur heute oder ab jetzt immer?“
-export function beschreibeAbweichung(plan, gruppen, nameVon) {
+// nenneMenge: siehe katalog.js
+export function beschreibeAbweichung(plan, gruppen, nameVon, nenneMenge = (_, zahl) => `${zahl} ×`) {
   if (!weichtAb(plan, gruppen)) return [];
   const flach = (alle) => alle.flatMap(({ uebungen }) => uebungen);
   const [alt, neu] = [flach(plan), flach(gruppen)];
@@ -144,7 +147,7 @@ export function beschreibeAbweichung(plan, gruppen, nameVon) {
   for (const { varianteId, wiederholungen } of neu) {
     const vorher = alt.find((uebung) => uebung.varianteId === varianteId);
     if (vorher && vorher.wiederholungen !== wiederholungen) {
-      zeilen.push(`${nameVon(varianteId)}: ${wiederholungen} × statt ${vorher.wiederholungen} ×`);
+      zeilen.push(`${nameVon(varianteId)}: ${nenneMenge(varianteId, wiederholungen)} statt ${nenneMenge(varianteId, vorher.wiederholungen)}`);
     }
   }
 

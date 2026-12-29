@@ -7,12 +7,14 @@
 // notiz, nachgetragen
 //
 // Alle Funktionen geben ein neues Training zurück. Geschrieben wird erst, was unterschiede() nennt.
+import { angabenAus, FREIWILLIGE, zeitzoneVon } from './angaben.js';
 import { trainierteSekunden } from './auswertung.js';
 import {
   aendereVariante, aendereWiederholungen, entferneUebung, ergaenzeUebung, fuegeGruppeHinzu, tauscheUebung, verschiebeEintrag,
   verschiebeGruppe,
 } from './einheit.js';
 import { alsEintraege } from './training.js';
+import { passeSatzAn } from './zahlen.js';
 
 const alsMs = (zeit) => (zeit === undefined ? undefined : Date.parse(zeit));
 
@@ -27,8 +29,15 @@ export function oeffne({ eintrag, saetze }) {
     gruppen: tatsaechlich.map(({ trainiertSekunden, ausgelassen, ...gruppe }) => gruppe),
     dauern: tatsaechlich.map(({ trainiertSekunden = 0, ausgelassen }) => (ausgelassen ? null : trainiertSekunden)),
     enden: [],
-    saetze: saetze.map(({ gruppe, stelle, nummer, wiederholungen, zeit }) => ({ gruppe, stelle, nummer, wiederholungen, zeit: alsMs(zeit) })),
+    saetze: saetze.map(({ gruppe, stelle, nummer, wiederholungen, sekunden, seiten, reserve, zeit }) => ({
+      gruppe, stelle, nummer,
+      ...(sekunden === undefined ? { wiederholungen } : { sekunden }),
+      ...(seiten && { seiten }),
+      ...(reserve !== undefined && { reserve }),
+      zeit: alsMs(zeit),
+    })),
     schritte: [],
+    angaben: angabenAus(eintrag),
   };
 }
 
@@ -39,6 +48,7 @@ export const beginneNachtrag = ({ art, einheitId, runde, zyklus, methode, gruppe
   gruppen: structuredClone(gruppen),
   dauern: gruppen.map(({ dauerSekunden }) => dauerSekunden),
   enden: [], saetze: [], schritte: [],
+  angaben: { zeitzone: zeitzoneVon(beginn) },
 });
 
 // Antwort: { eintrag, saetze }, wie sie gespeichert werden
@@ -69,7 +79,7 @@ const inhalt = (eintrag) => JSON.stringify(Object.entries(ohne(eintrag, VERWALTE
 export function unterschiede(training, bisher) {
   const { eintrag, saetze } = baueEintraege(training);
   // Was die App nicht kennt, bleibt erhalten. Was wegfallen darf, kommt nur aus dem neuen Stand.
-  const neuer = bisher ? { ...ohne(bisher.eintrag, ['einheitId', 'runde', 'zyklus', 'notiz', 'nachgetragen']), ...eintrag } : eintrag;
+  const neuer = bisher ? { ...ohne(bisher.eintrag, ['einheitId', 'runde', 'zyklus', 'notiz', 'nachgetragen', ...FREIWILLIGE]), ...eintrag } : eintrag;
 
   const alte = new Map((bisher?.saetze ?? []).map((satz) => [satz.id, satz]));
   const neueIds = new Set(saetze.map(({ id }) => id));
@@ -94,6 +104,8 @@ export function setzeBeginn(training, beginn) {
     ...training,
     beginn,
     datum: undefined,
+    // Alte Trainings ohne Zeitzone bekommen keine dazu.
+    ...(training.angaben?.zeitzone && { angaben: { ...training.angaben, zeitzone: zeitzoneVon(beginn) } }),
     saetze: training.saetze.map((satz) => (satz.zeit === undefined ? satz : { ...satz, zeit: satz.zeit + versatz })),
   };
 }
@@ -117,8 +129,11 @@ const mitSaetzen = (training, neu, platzVon) => ({
 
 const ohneSchritte = (training, gruppen) => ({ ...training, gruppen, schritte: [] });
 
-export const tausche = (training, gruppe, stelle, varianteId) =>
-  ohneSchritte(training, tauscheUebung(training.gruppen, gruppe, stelle, varianteId));
+// arten: { einseitig, halteuebung, reserve } der neuen Übung, siehe artenVon() in katalog.js
+export const tausche = (training, gruppe, stelle, varianteId, arten = {}) => ({
+  ...ohneSchritte(training, tauscheUebung(training.gruppen, gruppe, stelle, varianteId)),
+  saetze: training.saetze.map((satz) => (satz.gruppe === gruppe && satz.stelle === stelle ? passeSatzAn(satz, arten) : satz)),
+});
 
 // Dieselbe Übung mit anderen Bausteinen
 export const setzeVariante = (training, gruppe, stelle, varianteId) =>
@@ -141,7 +156,8 @@ export function entferneAus(training, gruppe, stelle) {
   });
 }
 
-export function fuegeEin(training, varianteId) {
+// arten: wie bei tausche()
+export function fuegeEin(training, varianteId, arten = {}) {
   const { methode, dauern, saetze } = training;
   const gruppen = fuegeGruppeHinzu(training.gruppen, methode, varianteId, training.art === 'kurz');
   if (gruppen.length > training.gruppen.length) {
@@ -150,16 +166,17 @@ export function fuegeEin(training, varianteId) {
   // Im Zirkel gehört die neue Übung zu jeder Runde, die schon eingetragen ist.
   const stelle = gruppen[0].uebungen.length - 1;
   const { wiederholungen } = gruppen[0].uebungen[stelle];
-  const runden = saetze.filter((satz) => satz.stelle === 0).map((satz) => ({ ...satz, stelle, wiederholungen }));
+  const runden = saetze.filter((satz) => satz.stelle === 0).map(({ gruppe, nummer, zeit }) =>
+    ({ gruppe, stelle, nummer, ...(arten.halteuebung ? { sekunden: wiederholungen } : { wiederholungen }), zeit }));
   return { ...ohneSchritte(training, gruppen), saetze: [...saetze, ...runden] };
 }
 
-// Nur im Zirkel: Die Zahl gilt für alle Runden.
-export function stelleWiederholungen(training, gruppe, stelle, richtung) {
-  const gruppen = aendereWiederholungen(training.gruppen, gruppe, stelle, richtung);
+// Nur im Zirkel: Die Zahl gilt für alle Runden. schritt: siehe schrittVon() in katalog.js
+export function stelleWiederholungen(training, gruppe, stelle, richtung, schritt) {
+  const gruppen = aendereWiederholungen(training.gruppen, gruppe, stelle, richtung, schritt);
   const { wiederholungen } = gruppen[gruppe].uebungen[stelle];
   return mitSaetzen(training, { gruppen }, (satz) =>
-    (satz.gruppe === gruppe && satz.stelle === stelle ? { wiederholungen } : {}));
+    (satz.gruppe !== gruppe || satz.stelle !== stelle ? {} : satz.sekunden === undefined ? { wiederholungen } : { sekunden: wiederholungen }));
 }
 
 export function verschiebe(training, von, nach) {

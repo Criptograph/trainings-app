@@ -1,6 +1,6 @@
 // Alle Kalenderwochen mit Trainings, Bonus, Krankheit und Urlaub (Konzept, Kapitel 9.1 und 9.6). Antippen öffnet zum Ändern.
 import { ladeLevelups } from '../archiv.js';
-import { summeVon, trainierteSekunden } from '../auswertung.js';
+import { trainierteSekunden } from '../auswertung.js';
 import { nenneTraining } from '../bezeichnung.js';
 import { schliesseDialog } from '../dialoge.js';
 import { aendereBonus, bearbeiteZeitraum, schliesseEintragMeldung } from '../eintraege.js';
@@ -19,6 +19,7 @@ import { ladeWochen } from '../wochen.js';
 import { SUPERWOCHE } from '../wochenanzeige.js';
 import { beschreibeErgebnis } from '../wochentext.js';
 import { zeitraumArten } from '../zeitraum.js';
+import { beschreibeMenge } from '../zusammenfassung.js';
 
 export function zeige(ort) {
   ort.innerHTML = '<header class="kopf"><h1>Verlauf</h1></header><div id="verlauf"></div>';
@@ -84,12 +85,11 @@ function zeichne(stand, historie, { lage, plan, wiederholungen }, katalog, offen
 
   const training = (eines, wertung) => {
     const { id, datum, methode, saetze, tatsaechlich, notiz } = eines;
-    const summe = summeVon(methode, saetze, katalog.istEinseitig);
     const aufstiege = levelups.filter(({ trainingId }) => trainingId === id).length;
     return trainingszeile(id, nenneTraining(eines, plan), [
       alsDatum(datum),
       `${methoden[methode].name}, ${alsUhr(trainierteSekunden(tatsaechlich))}`,
-      saetze.length > 0 ? `${summe.toLocaleString('de-DE')} ${summe === 1 ? 'Wiederholung' : 'Wiederholungen'}` : 'keine Zahlen',
+      saetze.length > 0 ? beschreibeMenge(methode, saetze, katalog.istEinseitig) : 'keine Zahlen',
       aufstiege > 0 && `<strong>${aufstiege} ${aufstiege === 1 ? 'Level-up' : 'Level-ups'}</strong>`,
       beschreibeKurztraining(eines, wertung, zeitraeume),
       wiederholungen.has(id) && 'War schon erledigt, zählt im Programm nicht noch einmal',

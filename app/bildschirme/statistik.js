@@ -38,6 +38,7 @@ export function zeige(ort) {
       zeichneUebungen(historie, katalog),
       zeichneLevelups(levelups, katalog),
       zeichneGewicht(gewichte),
+      zeichneMesswerte(),
       zeichneBonus(wochen),
     ].join('');
     if (warOffen && gewichte.length > 0) bereich.querySelector('#gewichte').open = true;
@@ -118,6 +119,10 @@ function zeichneLevelups(levelups, katalog) {
     ${sortiert.length === 0 ? '<p class="leer">Noch keines. Trainierst du eine schwerere Variante, steht sie hier.</p>' : liste(sortiert.slice(0, NEUESTE))}
     ${aeltere.length === 0 ? '' : `<details class="woche"><summary>${zahl(aeltere.length)} ältere</summary>${liste(aeltere)}</details>`}`;
 }
+
+const zeichneMesswerte = () => `
+  <h2 class="abschnitt">Körper und Messwerte</h2>
+  <ul class="ergebnisse">${zeile('#/koerper', 'Alle Messwerte', 'Schlaf, Ruhepuls, Körpermaße, Größe und Höhen deiner Hilfsmittel', 'Öffnen')}</ul>`;
 
 // gewichte: das älteste zuerst
 const zeichneGewicht = (gewichte) => `

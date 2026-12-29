@@ -1,4 +1,5 @@
 // Gespeicherte Trainings laden, ändern, löschen und zurückholen. Die Regeln stehen in korrektur.js.
+import { ergaenzeBegleitdaten } from './begleitdaten.js';
 import { bearbeitungen } from './entwurf.js';
 import { baueEintraege, markiereGeloescht, unterschiede } from './korrektur.js';
 import { gleicheLevelupsAb } from './levelup.js';
@@ -21,8 +22,9 @@ export async function ladeLevelups() {
 
 // Schreibt nur, was sich geändert hat. Im selben Vorgang endet die Bearbeitung.
 // neueLevelups: was der Nutzer eben als schwerer bestätigt hat
-export async function speichereBearbeitung(training, neueLevelups = []) {
-  const bisher = await ladeTraining(training.id);
+export async function speichereBearbeitung(bearbeitetes, neueLevelups = []) {
+  const bisher = await ladeTraining(bearbeitetes.id);
+  const training = bisher ? bearbeitetes : await ergaenzeBegleitdaten(bearbeitetes);
   const aenderungen = [
     ...unterschiede(training, bisher),
     ...gleicheLevelupsAb(baueEintraege(training).eintrag, bisher?.levelups ?? []),

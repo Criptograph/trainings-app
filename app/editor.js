@@ -18,7 +18,7 @@ import { beschreibeReihe } from './zahlen.js';
 // kurz: true im Kurztraining, dort sind neue Übungen kürzer
 // zeichneKopf, zeichneFuss: Funktionen, die zu den Gruppen das HTML darüber und darunter liefern
 // beiAenderung(gruppen): nach jeder Änderung
-// aktionen: weitere Knöpfe aus Kopf und Fuß, jede Funktion bekommt die Gruppen
+// aktionen: weitere Knöpfe aus Kopf und Fuß, jede Funktion bekommt die Gruppen und den Knopf
 // levelups: nur in der Vorschau. Steht im Plan noch die leichtere Variante, bietet die Karte die erreichte an.
 // Antwort: { uebernimm }, damit der Bildschirm die Gruppen auch von außen setzen kann
 export function baueEditor(ort, {
@@ -61,7 +61,7 @@ export function baueEditor(ort, {
   const uebungAendern = (uebung, stelle, einzige) => `
     <div class="aendern-uebung">
       ${einzige ? '' : `<p>${katalog.alsHtml(uebung)}</p>`}
-      ${methode === 'zirkel' ? regler('wiederholungen', stelle, `${sicher(uebung.wiederholungen)} ×`, 'Wiederholungen', ['Eine Wiederholung weniger', 'Eine Wiederholung mehr']) : ''}
+      ${methode === 'zirkel' ? regler('wiederholungen', stelle, sicher(katalog.nenneMenge(uebung.varianteId, uebung.wiederholungen)), katalog.istHalteuebung(uebung.varianteId) ? 'halten' : 'Wiederholungen', ['Weniger', 'Mehr']) : ''}
       ${bausteinKnopf(katalog, uebung.varianteId, stelle)}
       <div class="knopf-paar">
         <button class="knopf knopf-ruhig" type="button" data-aktion="tauschen" data-stelle="${stelle}">Tauschen</button>
@@ -123,7 +123,8 @@ export function baueEditor(ort, {
 
   const aktionen = {
     dauer: (gruppe, stelle, richtung, knopf) => uebernimm(aendereDauer(gruppen, gruppe, methode, richtung), knopf),
-    wiederholungen: (gruppe, stelle, richtung, knopf) => uebernimm(aendereWiederholungen(gruppen, gruppe, stelle, richtung), knopf),
+    wiederholungen: (gruppe, stelle, richtung, knopf) => uebernimm(
+      aendereWiederholungen(gruppen, gruppe, stelle, richtung, katalog.schrittVon(gruppen[gruppe].uebungen[stelle].varianteId)), knopf),
     entfernen: (gruppe, stelle) => {
       const neu = istNachbrenner(methode, gruppen[gruppe])
         ? entferneNachbrenner(gruppen, gruppe, stelle, kurz)
@@ -163,7 +164,7 @@ export function baueEditor(ort, {
     if (!knopf) return;
     const { aktion, stelle, richtung } = knopf.dataset;
     if (weitere[aktion]) {
-      weitere[aktion](gruppen);
+      weitere[aktion](gruppen, knopf);
       return;
     }
     const gruppe = knopf.closest('[data-gruppe]')?.dataset.gruppe;
@@ -190,10 +191,11 @@ export function baueEditor(ort, {
 
   // Es ist immer höchstens eine Karte offen.
   ort.addEventListener('toggle', ({ target }) => {
+    if (!target.matches('.karte')) return;
     const gruppe = Number(target.closest('[data-gruppe]').dataset.gruppe);
     if (target.open) {
       offeneGruppe = gruppe;
-      ort.querySelectorAll('details[open]').forEach((andere) => { if (andere !== target) andere.open = false; });
+      ort.querySelectorAll('.karte[open]').forEach((andere) => { if (andere !== target) andere.open = false; });
     } else if (offeneGruppe === gruppe) {
       offeneGruppe = undefined;
     }

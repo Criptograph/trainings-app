@@ -49,7 +49,7 @@ export function verlaufVon(historie, uebungId, { varianteVon, istEinseitig }) {
   }));
 }
 
-const NAMEN = { stufe: 'Höchste Stufe', proMinute: 'Wiederholungen pro Minute', summe: 'Wiederholungen', runden: 'Runden' };
+const NAMEN = { stufe: 'Höchste Stufe', proMinute: 'Wiederholungen pro Minute', summe: 'Wiederholungen', runden: 'Runden', sekunden: 'Längste Haltezeit in Sekunden' };
 const SUMMEN = { intervallsatz: 'Wiederholungen in drei Sätzen', hochintensitaet: 'Wiederholungen in acht Runden' };
 
 // Jede Größe bekommt eine eigene Kurve, weil sich Stufe und Tempo keine Skala teilen: [{ groesse, name, werte: [{ zeit, datum, wert }] }]

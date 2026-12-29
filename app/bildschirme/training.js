@@ -1,6 +1,9 @@
 // Timer, Zahlen und Zusammenfassung (Konzept, Kapitel 4, 9.4 und 9.5).
+import { setzeAngabe } from '../angaben.js';
+import { frageSchmerz } from '../angabenfragen.js';
 import { letzteNachbrennerDauer } from '../auswertung.js';
 import { schliesseAuswahl } from '../auswahl.js';
+import { liesAntwort, schmerzKnopf, zeichneFrage } from '../befinden.js';
 import { bild } from '../design.js';
 import { frageDesign } from '../designauswahl.js';
 import {
@@ -138,10 +141,24 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
     const vollstaendig = training.gruppen.every((_, gruppe) => !istAusgelassen(training, gruppe));
     ort.innerHTML = `
       ${kopf(vollstaendig ? 'Geschafft!' : 'Zusammenfassung', '', 'verwerfen', 'Training verwerfen')}
-      ${zeichneZusammenfassung(training, katalog, historie, (eintrag) => zeichneNachTraining(wochen, eintrag))}
+      ${zeichneZusammenfassung(training, katalog, historie, (eintrag) => zeichneNachTraining(wochen, eintrag),
+    teiler ? '' : zeichneFrage('anstrengung', training.angaben))}
+      ${lohntSich && !teiler ? '<button class="knopf knopf-ruhig" type="button" data-aktion="schmerz"></button>' : ''}
       <div class="los-leiste">
         <button class="knopf" type="button" data-aktion="${lohntSich ? 'fertig' : 'verwerfen'}">${lohntSich ? 'Fertig' : 'Schließen'}</button>
       </div>`;
+    beschrifteSchmerz();
+  }
+
+  function beschrifteSchmerz() {
+    const knopf = finde('[data-aktion="schmerz"]');
+    if (knopf) knopf.textContent = schmerzKnopf(training.angaben);
+  }
+
+  // Eine Angabe ändert nichts an der Zusammenfassung. Sie bleibt stehen, damit die Seite nicht springt.
+  function merkeAngabe(name, wert) {
+    training = setzeAngabe(training, name, wert);
+    merkeTraining(training);
   }
 
   function zeichne() {
@@ -327,7 +344,7 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
   // Antwort: 'heute', 'immer' oder undefined, wenn der Nutzer die Frage schließt
   async function fragePlan(einheiten) {
     const { art, plan, gruppen, einheitId } = training;
-    const aenderungen = art === 'programm' ? beschreibeAbweichung(plan, gruppen, katalog.nameVon) : [];
+    const aenderungen = art === 'programm' ? beschreibeAbweichung(plan, gruppen, katalog.nameVon, katalog.nenneMenge) : [];
     if (aenderungen.length === 0) return 'heute';
     const nummer = einheiten.find(({ id }) => id === einheitId)?.nummer;
     return await frageNurHeute({ einheit: nummer ? `Einheit ${nummer}` : 'diese Einheit', aenderungen });
@@ -401,6 +418,14 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
     korrigieren: () => korrigiere(bearbeitete),
     weiter: () => bearbeite(undefined),
 
+    skala: (_, knopf) => merkeAngabe(...liesAntwort(knopf)),
+    schmerz: async () => {
+      const antwort = await frageSchmerz(training.angaben.schmerz);
+      if (!antwort) return;
+      merkeAngabe('schmerz', antwort === 'loeschen' ? undefined : antwort);
+      beschrifteSchmerz();
+    },
+
     fertig: () => (teiler ? verlasse('#/schnelltest') : schliesseAb()),
     verwerfen: async () => {
       if (teiler || !hatTrainiert(training) || await frageVerwerfen()) verwirf();
@@ -429,7 +454,7 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
       });
     }
     const knopf = target.closest('[data-aktion]');
-    if (knopf && !schliesstAb && performance.now() >= gesperrtBis) aktionen[knopf.dataset.aktion](knopf.dataset);
+    if (knopf && !schliesstAb && performance.now() >= gesperrtBis) aktionen[knopf.dataset.aktion](knopf.dataset, knopf);
   }
 
   function beiRueckkehr() {

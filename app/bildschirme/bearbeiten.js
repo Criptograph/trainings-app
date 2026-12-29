@@ -2,9 +2,12 @@
 //
 // Bis zum Speichern liegt alles als Entwurf auf dem Gerät. Schließt sich die App, geht nichts verloren,
 // und das gespeicherte Training bleibt so lange, wie es war.
+import { beschreibeAngaben, setzeAngabe, SKALEN } from '../angaben.js';
+import { frageSchmerz } from '../angabenfragen.js';
 import { ladeTraining, loescheTraining, speichereBearbeitung } from '../archiv.js';
 import { schliesseAuswahl } from '../auswahl.js';
 import { trainierteVarianten } from '../auswertung.js';
+import { liesAntwort, schmerzKnopf, zeichneFrage, zeichneOrt } from '../befinden.js';
 import { nenneTraining } from '../bezeichnung.js';
 import { bild } from '../design.js';
 import { frageDauer, frageLoeschen, frageSpeichern, schliesseDialog } from '../dialoge.js';
@@ -22,6 +25,8 @@ import { ladeHistorie } from '../laufend.js';
 import { buchVariantenVon } from '../levelup.js';
 import { feiere, frageLevelups } from '../levelupfragen.js';
 import { schliesseMeldung, zeigeMeldung } from '../meldung.js';
+import { beschreibeTageswert } from '../messwerte.js';
+import { bearbeiteTageswert } from '../messwerteintraege.js';
 import { methoden } from '../methoden.js';
 import { ladeProgramm } from '../programm.js';
 import { regler } from '../regler.js';
@@ -39,10 +44,10 @@ export function zeige(ort, id) {
   let verlassen = false;
   let raeumeAuf;
 
-  Promise.all([ladeTraining(id), bearbeitungen.lies(id), ladeProgramm(), ladeKatalog(), ladeHistorie(), alle('koerpergewicht')])
-    .then(([gespeichert, entwurf, programm, katalog, historie, gewichte]) => {
+  Promise.all([ladeTraining(id), bearbeitungen.lies(id), ladeProgramm(), ladeKatalog(), ladeHistorie(), alle('koerpergewicht'), alle('tageswerte')])
+    .then(([gespeichert, entwurf, programm, katalog, historie, gewichte, tageswerte]) => {
       if (verlassen) return;
-      if (gespeichert || entwurf) raeumeAuf = baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewichte });
+      if (gespeichert || entwurf) raeumeAuf = baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewichte, tageswerte });
       else location.replace('#/verlauf');
     })
     .catch((fehler) => {
@@ -59,10 +64,11 @@ export function zeige(ort, id) {
   };
 }
 
-function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewichte }) {
+function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewichte, tageswerte: geladene }) {
   let training = entwurf ?? oeffne(gespeichert);
   let offene; // Gruppe, deren Zahlen und Übungen gerade zu sehen sind
   let beschaeftigt = false;
+  let tageswerte = geladene;
   const { id, methode } = training;
   // Verglichen wird mit dem, was davor war, nicht mit der alten Fassung.
   const andere = historie.filter((anderes) => anderes.id !== id);
@@ -112,12 +118,28 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
       : '';
     finde('#levelups').textContent = gespeicherteLevelups();
     finde('#gewicht').textContent = gewicht ? `Körpergewicht an dem Tag: ${beschreibeGewicht(gewicht.kg)}` : '';
+    finde('#angaben-kurz').textContent = beschreibeAngaben(training.angaben) || 'nichts erfasst';
+    finde('[data-aktion="schmerz"]').textContent = schmerzKnopf(training.angaben);
+    finde('[data-aktion="schlaf"]').textContent = `Tageswert: ${beschreibeTageswert(tageswertDesTages()) || 'Schlaf und Stress eintragen'}`;
     finde('#zuordnung-hinweis').textContent = erledigtVon
       ? `Diese Einheit ist schon durch dein Training vom ${alsDatum(erledigtVon.datum)} erledigt. Wähle eine andere, wenn dieses Training im Programm zählen soll.`
       : '';
     finde('#hindernis').textContent = hindernis;
     finde('#speichern').disabled = Boolean(hindernis) || !hatAenderungen();
   }
+
+  const tagDesTrainings = () => training.datum ?? alsTag(training.beginn);
+  const tageswertDesTages = () => tageswerte.find(({ datum }) => datum === tagDesTrainings());
+
+  // Der Knopf „Schlaf“ speichert sofort, denn der Tageswert gehört nicht zum Training. Alles andere wartet auf „Speichern“.
+  const zeichneAngaben = () => `
+    <details class="woche abschnitt">
+      <summary>Angaben <small class="leise" id="angaben-kurz"></small></summary>
+      ${Object.keys(SKALEN).map((name) => zeichneFrage(name, training.angaben)).join('')}
+      ${zeichneOrt(training.angaben)}
+      <button class="knopf knopf-ruhig" type="button" data-aktion="schmerz"></button>
+      <button class="knopf knopf-ruhig" type="button" data-aktion="schlaf"></button>
+    </details>`;
 
   // „Level-up: Liegestütz, 5 kg“. Eine Variante, die nicht mehr dabei ist, verliert es beim Speichern.
   function gespeicherteLevelups() {
@@ -140,6 +162,7 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
         : '<p>Hier ist noch keine Übung. Füge mindestens eine hinzu.</p>'}
       ${training.gruppen.length > 1 ? `<p class="leise">Zum Verschieben ${methode === 'supersatz' ? 'ein Übungspaar' : 'eine Übung'} gedrückt halten und ziehen.</p>` : ''}
       <button class="knopf knopf-ruhig" type="button" data-aktion="hinzufuegen">${methode === 'supersatz' ? 'Übungspaar hinzufügen' : 'Übung hinzufügen'}</button>
+      ${zeichneAngaben()}
       <div class="felder abschnitt">
         ${zeichneZeitfelder(training.beginn)}
         <label class="feld feld-breit">Zählt als ${zeichneZuordnung(programm, { methode, gewaehlt: schluesselVon(training), ausser: id })}</label>
@@ -170,7 +193,7 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
       ${uebungen.map((uebung, stelle) => `
         <div class="aendern-uebung">
           ${uebungen.length > 1 ? `<p>${katalog.alsHtml(uebung)}</p>` : ''}
-          ${methode === 'zirkel' ? regler('wiederholungen', stelle, `${sicher(uebung.wiederholungen)} ×`, 'in jeder Runde', ['Eine Wiederholung weniger', 'Eine Wiederholung mehr']) : ''}
+          ${methode === 'zirkel' ? regler('wiederholungen', stelle, sicher(katalog.nenneMenge(uebung.varianteId, uebung.wiederholungen)), 'in jeder Runde', ['Weniger', 'Mehr']) : ''}
           ${bausteinKnopf(katalog, uebung.varianteId, stelle)}
           <div class="knopf-paar">
             <button class="knopf knopf-ruhig" type="button" data-aktion="tauschen" data-stelle="${stelle}">Tauschen</button>
@@ -285,7 +308,8 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
       offene = undefined;
       uebernimm(neu);
     },
-    wiederholungen: ({ stelle, richtung }) => uebernimm(stelleWiederholungen(training, offene, Number(stelle), Number(richtung))),
+    wiederholungen: ({ stelle, richtung }) => uebernimm(stelleWiederholungen(
+      training, offene, Number(stelle), Number(richtung), katalog.schrittVon(training.gruppen[offene].uebungen[stelle].varianteId))),
     bausteine: async ({ stelle }) => {
       const { varianteId } = training.gruppen[offene].uebungen[stelle];
       const neue = await frageBausteine({ katalog, historie, gruppen: training.gruppen, varianteId });
@@ -294,7 +318,7 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
     tauschen: async ({ stelle }) => {
       const { varianteId: aktuell } = training.gruppen[offene].uebungen[stelle];
       const neue = await waehle('Übung tauschen', [katalog.bereichVon(aktuell)], aktuell);
-      if (neue && neue !== aktuell) uebernimm(tausche(training, offene, Number(stelle), neue));
+      if (neue && neue !== aktuell) uebernimm(tausche(training, offene, Number(stelle), neue, katalog.artenVon(neue)));
     },
     entfernen: ({ stelle }) => {
       const neu = entferneAus(training, offene, Number(stelle));
@@ -308,10 +332,25 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
     hinzufuegen: async () => {
       const neue = await waehle(methode === 'supersatz' ? 'Erste Übung wählen' : 'Übung hinzufügen', []);
       if (!neue) return;
-      const neu = fuegeEin(training, neue);
+      const neu = fuegeEin(training, neue, katalog.artenVon(neue));
       const zweite = methode === 'supersatz' ? await waehle('Zweite Übung wählen', []) : undefined;
       uebernimm(zweite ? ergaenzeIn(neu, neu.gruppen.length - 1, zweite) : neu);
     },
+
+    skala: (_, knopf) => {
+      merke(setzeAngabe(training, ...liesAntwort(knopf)));
+      aktualisiere();
+    },
+    schmerz: async () => {
+      const antwort = await frageSchmerz(training.angaben?.schmerz);
+      if (!antwort) return;
+      merke(setzeAngabe(training, 'schmerz', antwort === 'loeschen' ? undefined : antwort));
+      aktualisiere();
+    },
+    schlaf: () => bearbeiteTageswert({ datum: tagDesTrainings() }, tageswerte, alsTag(Date.now()), async () => {
+      tageswerte = await alle('tageswerte');
+      if (bereich.isConnected && offene === undefined) aktualisiere();
+    }),
 
     speichern: speichere,
     verwerfen: async () => {
@@ -334,7 +373,7 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
 
   bereich.addEventListener('click', ({ target }) => {
     const knopf = target.closest('[data-aktion]');
-    if (knopf && !beschaeftigt) aktionen[knopf.dataset.aktion](knopf.dataset);
+    if (knopf && !beschaeftigt) aktionen[knopf.dataset.aktion](knopf.dataset, knopf);
   });
 
   bereich.addEventListener('change', ({ target }) => {

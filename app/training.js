@@ -11,10 +11,12 @@
 // timer: nur vorhanden, solange eine Übung läuft oder angehalten ist
 // teiler: nur im Schnelltest, verkürzt alle Zeiten. Er wird nie gespeichert.
 // saetze und schritte: siehe zahlen.js
+// angaben: was der Nutzer freiwillig erfasst, siehe angaben.js
+import { angabenAus, zeitzoneVon } from './angaben.js';
 import { alsTag } from './format.js';
 import { halteAn, neuerTimer, setzeFort, vergangen, zeitplan } from './timer.js';
 
-export function neuesTraining({ id, art = 'programm', runde, zyklus, methode, gruppen: plan }, gruppen, { jetzt, teiler }) {
+export function neuesTraining({ id, art = 'programm', runde, zyklus, methode, gruppen: plan }, gruppen, { jetzt, teiler, angaben }) {
   return {
     id: crypto.randomUUID(),
     art,
@@ -32,12 +34,13 @@ export function neuesTraining({ id, art = 'programm', runde, zyklus, methode, gr
     timer: undefined,
     saetze: [],
     schritte: [],
+    angaben: { ...angaben, zeitzone: zeitzoneVon(jetzt) },
   };
 }
 
 // Trainings aus der App-Version ohne Zahlen kennen die neuen Angaben noch nicht.
 export const ergaenzeAltes = (training) =>
-  ({ id: crypto.randomUUID(), art: 'programm', plan: training.gruppen, enden: [], saetze: [], schritte: [], ...training });
+  ({ id: crypto.randomUUID(), art: 'programm', plan: training.gruppen, enden: [], saetze: [], schritte: [], angaben: {}, ...training });
 
 const setze = (liste, stelle, wert) => {
   const neu = [...liste];
@@ -97,7 +100,7 @@ export const korrigiereDauer = (training, gruppe, sekunden) => ({
 
 // Das Training in der Form, in der es gespeichert wird (Konzept, Kapitel 10.1 und 10.2).
 // Summen und Vergleiche stehen nicht darin, sie werden immer neu berechnet.
-export function alsEintraege({ id, art, einheitId, runde = 1, zyklus = 1, methode, beginn, plan, gruppen, dauern, enden, saetze }) {
+export function alsEintraege({ id, art, einheitId, runde = 1, zyklus = 1, methode, beginn, plan, gruppen, dauern, enden, saetze, angaben }) {
   const alsZeit = (ms) => new Date(ms).toISOString();
   return {
     eintrag: {
@@ -114,15 +117,18 @@ export function alsEintraege({ id, art, einheitId, runde = 1, zyklus = 1, method
       tatsaechlich: gruppen.map((gruppe, nummer) => (dauern[nummer] === null
         ? { ...gruppe, ausgelassen: true }
         : { ...gruppe, trainiertSekunden: dauern[nummer] })),
+      ...angabenAus(angaben),
     },
-    saetze: saetze.filter(({ gruppe }) => dauern[gruppe] !== null).map(({ gruppe, stelle, nummer, wiederholungen, zeit }) => ({
+    saetze: saetze.filter(({ gruppe }) => dauern[gruppe] !== null).map(({ gruppe, stelle, nummer, wiederholungen, sekunden, seiten, reserve, zeit }) => ({
       id: `${id}-${gruppe}-${stelle}-${nummer}`,
       trainingId: id,
       varianteId: gruppen[gruppe].uebungen[stelle].varianteId,
       gruppe,
       stelle,
       nummer,
-      wiederholungen,
+      ...(sekunden === undefined ? { wiederholungen } : { sekunden }),
+      ...(seiten && { seiten }),
+      ...(reserve !== undefined && { reserve }),
       ...(zeit !== undefined && { zeit: alsZeit(zeit) }), // Nachgetragene Zahlen haben keine Uhrzeit.
     })),
   };
