@@ -90,7 +90,8 @@ export function speichereZusammen(eintraege, einstellungen = {}) {
     }
     for (const [name, wert] of Object.entries(einstellungen)) lager(EINSTELLUNGEN).put(wert, name);
 
-    // Für die Erinnerung an den Export
+    // Für die Erinnerung an den Export. Wetter holt die App jederzeit neu, daran muss sie niemanden erinnern.
+    if (eintraege.length > 0 && eintraege.every(([bereich]) => bereich === 'wetter')) return neue;
     const zeit = neue.map(({ geaendert }) => geaendert).sort().at(-1);
     if (!await warteAuf(lager(EINSTELLUNGEN).get('ersteAenderung'))) lager(EINSTELLUNGEN).put(zeit, 'ersteAenderung');
     lager(EINSTELLUNGEN).put(zeit, 'letzteAenderung');

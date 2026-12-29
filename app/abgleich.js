@@ -106,7 +106,7 @@ const NAMEN = {
 };
 
 // Sie gehören zu einem Training oder Testtermin. Sonst wäre ein geändertes Training „12 geänderte Einträge“.
-const UNSELBSTSTAENDIGE = ['saetze', 'levelups', 'testversuche'];
+const UNSELBSTSTAENDIGE = ['saetze', 'levelups', 'testversuche', 'wetter'];
 
 // Im Bereich „tests“ liegen auch die Aufgaben und die Fernziele (siehe testregeln.js). Sie haben eigene Namen.
 const namensgruppe = ({ bereich, nachher }) => (bereich === 'tests' && Object.hasOwn(NAMEN, nachher.art) ? nachher.art : bereich);

@@ -122,7 +122,8 @@ function zeichneLevelups(levelups, katalog) {
 
 const zeichneMesswerte = () => `
   <h2 class="abschnitt">Körper und Messwerte</h2>
-  <ul class="ergebnisse">${zeile('#/koerper', 'Alle Messwerte', 'Schlaf, Ruhepuls, Körpermaße, Größe und Höhen deiner Hilfsmittel', 'Öffnen')}</ul>`;
+  <ul class="ergebnisse">${zeile('#/koerper', 'Alle Messwerte', 'Schlaf, Ruhepuls, Körpermaße, Größe und Höhen deiner Hilfsmittel', 'Öffnen')}
+    ${zeile('#/wetter', 'Wetter', 'Zu jedem Training, dazu dein Ort', 'Öffnen')}</ul>`;
 
 // gewichte: das älteste zuerst
 const zeichneGewicht = (gewichte) => `

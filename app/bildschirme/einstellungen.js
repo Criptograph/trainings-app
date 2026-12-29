@@ -6,6 +6,7 @@ import { alsZeitpunkt, sicher } from '../format.js';
 import { ladeKatalog } from '../katalog.js';
 import { offlineStand } from '../offline.js';
 import { letzterImport, liesEinstellung, setzeEinstellung } from '../speicher.js';
+import { QUELLENANGABE } from '../wetter.js';
 import { nimmImportZurueck, sendeExport, sendenName, waehleImportDatei } from '../uebertragung.js';
 import { ladeWochen } from '../wochen.js';
 
@@ -41,6 +42,11 @@ export function zeige(ort) {
     <p>Sie stehen in der Übungsauswahl neben denen aus deinem Plan. Tippe auf eine, um sie zu ändern oder zu löschen.</p>
     <div id="uebungen"></div>
     <button class="knopf knopf-ruhig" type="button" id="neue-uebung">Eigene Übung anlegen</button>
+
+    <h2 class="abschnitt">Wetter</h2>
+    <p>Zu jedem Training merkt sich die App das Wetter an deinem Ort.</p>
+    <a class="knopf knopf-ruhig" href="#/wetter">Wetter und Ort öffnen</a>
+    <p class="leise">${QUELLENANGABE}</p>
 
     <h2 class="abschnitt">Gerät</h2>
     <a class="knopf knopf-ruhig" href="#/geraetetest">Gerätetest öffnen</a>

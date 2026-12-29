@@ -1024,6 +1024,11 @@ input[type='range'] {
   cursor: default;
 }
 
+/* Quellenangabe mit Link */
+.leise a {
+  color: inherit;
+}
+
 /* Diese Listen lassen sich durch langes Drücken umordnen. */
 [data-bildschirm='bearbeiten'] .ergebnisse button {
   -webkit-touch-callout: none;

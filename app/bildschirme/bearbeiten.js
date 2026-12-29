@@ -35,6 +35,8 @@ import { hatTrainiert, korrigiereDauer } from '../training.js';
 import { bausteinKnopf, frageBausteine, frageUebung } from '../uebungswahl.js';
 import { macheVerschiebbar } from '../verschieben.js';
 import { vergissSchritte } from '../zahlen.js';
+import { beschreibeSonne, beschreibeWetter, beschreibeWetterGenau, passtZu, QUELLENANGABE } from '../wetter.js';
+import { WETTER_GEAENDERT } from '../wetterabruf.js';
 import { baueZahlenfeld } from '../zahlenfeld.js';
 import { liesZeitfelder, zeichneZeitfelder } from '../zeitfelder.js';
 import { findePlatz, liesZuordnung, zeichneZuordnung } from '../zuordnung.js';
@@ -44,10 +46,10 @@ export function zeige(ort, id) {
   let verlassen = false;
   let raeumeAuf;
 
-  Promise.all([ladeTraining(id), bearbeitungen.lies(id), ladeProgramm(), ladeKatalog(), ladeHistorie(), alle('koerpergewicht'), alle('tageswerte')])
-    .then(([gespeichert, entwurf, programm, katalog, historie, gewichte, tageswerte]) => {
+  Promise.all([ladeTraining(id), bearbeitungen.lies(id), ladeProgramm(), ladeKatalog(), ladeHistorie(), alle('koerpergewicht'), alle('tageswerte'), alle('wetter')])
+    .then(([gespeichert, entwurf, programm, katalog, historie, gewichte, tageswerte, wetter]) => {
       if (verlassen) return;
-      if (gespeichert || entwurf) raeumeAuf = baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewichte, tageswerte });
+      if (gespeichert || entwurf) raeumeAuf = baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewichte, tageswerte, wetter });
       else location.replace('#/verlauf');
     })
     .catch((fehler) => {
@@ -64,11 +66,12 @@ export function zeige(ort, id) {
   };
 }
 
-function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewichte, tageswerte: geladene }) {
+function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewichte, tageswerte: geladene, wetter: geladenesWetter }) {
   let training = entwurf ?? oeffne(gespeichert);
   let offene; // Gruppe, deren Zahlen und Übungen gerade zu sehen sind
   let beschaeftigt = false;
   let tageswerte = geladene;
+  let wetter = geladenesWetter;
   const { id, methode } = training;
   // Verglichen wird mit dem, was davor war, nicht mit der alten Fassung.
   const andere = historie.filter((anderes) => anderes.id !== id);
@@ -118,6 +121,7 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
       : '';
     finde('#levelups').textContent = gespeicherteLevelups();
     finde('#gewicht').textContent = gewicht ? `Körpergewicht an dem Tag: ${beschreibeGewicht(gewicht.kg)}` : '';
+    zeichneWetter();
     finde('#angaben-kurz').textContent = beschreibeAngaben(training.angaben) || 'nichts erfasst';
     finde('[data-aktion="schmerz"]').textContent = schmerzKnopf(training.angaben);
     finde('[data-aktion="schlaf"]').textContent = `Tageswert: ${beschreibeTageswert(tageswertDesTages()) || 'Schlaf und Stress eintragen'}`;
@@ -130,6 +134,19 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
 
   const tagDesTrainings = () => training.datum ?? alsTag(training.beginn);
   const tageswertDesTages = () => tageswerte.find(({ datum }) => datum === tagDesTrainings());
+
+  // Das Wetter gehört zur gespeicherten Zeit. Zu einer eben geänderten passt es nicht und bleibt weg.
+  function zeichneWetter() {
+    const eintrag = wetter.find(({ trainingId }) => trainingId === id);
+    const passt = eintrag && passtZu(eintrag, { beginn: training.beginn, datum: tagDesTrainings() });
+    const feldWetter = finde('#wetter');
+    if (!feldWetter) return; // Gerade ist eine einzelne Übung offen.
+    feldWetter.hidden = !passt;
+    if (!passt) return;
+    finde('#wetter-kurz').textContent = beschreibeWetter(eintrag);
+    finde('#wetter-genau').textContent = beschreibeWetterGenau(eintrag);
+    finde('#wetter-sonne').textContent = beschreibeSonne(eintrag);
+  }
 
   // Der Knopf „Schlaf“ speichert sofort, denn der Tageswert gehört nicht zum Training. Alles andere wartet auf „Speichern“.
   const zeichneAngaben = () => `
@@ -163,6 +180,12 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
       ${training.gruppen.length > 1 ? `<p class="leise">Zum Verschieben ${methode === 'supersatz' ? 'ein Übungspaar' : 'eine Übung'} gedrückt halten und ziehen.</p>` : ''}
       <button class="knopf knopf-ruhig" type="button" data-aktion="hinzufuegen">${methode === 'supersatz' ? 'Übungspaar hinzufügen' : 'Übung hinzufügen'}</button>
       ${zeichneAngaben()}
+      <details class="woche" id="wetter" hidden>
+        <summary>Wetter <small class="leise" id="wetter-kurz"></small></summary>
+        <p id="wetter-genau"></p>
+        <p id="wetter-sonne"></p>
+        <p class="leise">${QUELLENANGABE}</p>
+      </details>
       <div class="felder abschnitt">
         ${zeichneZeitfelder(training.beginn)}
         <label class="feld feld-breit">Zählt als ${zeichneZuordnung(programm, { methode, gewaehlt: schluesselVon(training), ausser: id })}</label>
@@ -403,4 +426,12 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
   });
 
   zeichne();
+
+  // Kommt das Wetter erst an, während das Training offen ist, erscheint es ohne Neuzeichnen. Eingaben bleiben stehen.
+  const ladeWetter = () => alle('wetter').then((neues) => {
+    wetter = neues;
+    if (bereich.isConnected) zeichneWetter();
+  }).catch(() => {});
+  window.addEventListener(WETTER_GEAENDERT, ladeWetter);
+  return () => window.removeEventListener(WETTER_GEAENDERT, ladeWetter);
 }

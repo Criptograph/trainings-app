@@ -4,6 +4,7 @@ import { bearbeitungen } from './entwurf.js';
 import { baueEintraege, markiereGeloescht, unterschiede } from './korrektur.js';
 import { gleicheLevelupsAb } from './levelup.js';
 import { alle, speichereZusammen } from './speicher.js';
+import { holeWetter } from './wetterabruf.js';
 
 // Antwort: { eintrag, saetze, levelups } oder undefined
 export async function ladeTraining(id) {
@@ -32,6 +33,7 @@ export async function speichereBearbeitung(bearbeitetes, neueLevelups = []) {
   ];
   if (aenderungen.length === 0) await bearbeitungen.merke(training.id, undefined);
   else await speichereZusammen(aenderungen, { [bearbeitungen.name]: await bearbeitungen.ohne(training.id) });
+  holeWetter(); // Das Training kann neu sein oder zu einer anderen Zeit begonnen haben.
 }
 
 // Antwort: Funktion, die das Löschen rückgängig macht

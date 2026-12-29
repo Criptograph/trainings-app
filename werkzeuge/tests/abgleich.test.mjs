@@ -261,3 +261,8 @@ test('zählt ab der ersten eigenen Eingabe, wenn noch nie exportiert wurde', () 
   assert.equal(faellig({ ersteAenderung: vor(8), letzteAenderung: vor(1) }), true);
   assert.equal(faellig({ ersteAenderung: vor(3), letzteAenderung: vor(1) }), false);
 });
+
+test('Nachgeholtes Wetter zählt beim Ändern zu seinem Training', () => {
+  const vorhanden = { trainings: [eintrag('a')], wetter: [eintrag('wetter-a')] };
+  assert.equal(importiere(vorhanden, { trainings: [eintrag('a', T2)], wetter: [eintrag('wetter-a', T2)] }), '1 geänderter Eintrag übernommen.');
+});

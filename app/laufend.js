@@ -9,6 +9,7 @@ import { alle, liesEinstellung, setzeEinstellung, speichereZusammen } from './sp
 import { schalteTonFrei } from './ton.js';
 import { alsEintraege, ergaenzeAltes } from './training.js';
 import { bildschirmAn } from './wach.js';
+import { holeWetter } from './wetterabruf.js';
 
 let geladen;
 // Änderungen werden der Reihe nach gespeichert, auch bei schnellem Tippen.
@@ -53,6 +54,7 @@ export async function schliesseTrainingAb(training, weitere = []) {
   );
   geladen = Promise.resolve();
   merkeAnzeige();
+  holeWetter(); // Läuft nebenher und stört nie, auch ohne Internet.
 }
 
 // Alle gespeicherten Trainings mit ihren Sätzen, das neueste zuerst

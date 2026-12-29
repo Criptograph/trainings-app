@@ -6,11 +6,13 @@ import { starteNavigation } from './navigation.js';
 import { starteOffline } from './offline.js';
 import { laufenderTermin } from './testlaufend.js';
 import { starteUebertragung } from './uebertragung.js';
+import { starteWetter } from './wetterabruf.js';
 
 waehleDesign(gemerktesDesign());
 starteNavigation();
 starteOffline();
 starteUebertragung();
+starteWetter();
 
 // Hat sich die App mitten im Training oder Test geschlossen, geht es dort weiter.
 // Einen Test, den der Nutzer unterbrochen hat oder der von gestern ist, findet er unter „Studie“.
