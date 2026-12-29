@@ -15,9 +15,11 @@
   <link rel="stylesheet" href="designs/standard/farben.css">
   <link rel="stylesheet" href="designs/standard/animationen.css">
   <link rel="stylesheet" href="app/layout.css">
+  <script src="app/designstart.js"></script>
   <script type="module" src="app/app.js"></script>
 </head>
 <body>
+  <div id="kulisse" class="kulisse" aria-hidden="true"></div>
   <div id="meldungen" class="meldungen" role="status"></div>
   <input id="import-auswahl" type="file" accept=".json,.txt,application/json,text/plain" hidden>
   <main id="inhalt" class="inhalt" tabindex="-1"></main>

@@ -1,11 +1,11 @@
 // Startpunkt der App.
-import { waehleDesign } from './design.js';
+import { gemerktesDesign, waehleDesign } from './design.js';
 import { laufendesTraining } from './laufend.js';
 import { starteNavigation } from './navigation.js';
 import { starteOffline } from './offline.js';
 import { starteUebertragung } from './uebertragung.js';
 
-waehleDesign('standard');
+waehleDesign(gemerktesDesign());
 starteNavigation();
 starteOffline();
 starteUebertragung();

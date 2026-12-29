@@ -2,6 +2,7 @@
 import { letzteNachbrennerDauer } from '../auswertung.js';
 import { schliesseAuswahl, waehleUebung } from '../auswahl.js';
 import { bild } from '../design.js';
+import { frageDesign } from '../designauswahl.js';
 import {
   frageAbbruch, frageDauer, frageNachbrennerDauer, frageNurHeute, frageVerwerfen, schliesseDialog,
 } from '../dialoge.js';
@@ -80,6 +81,11 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
     return anzahl > 1 ? `<p class="stelle" aria-label="Übung ${nummer} von ${anzahl}">${nummer} / ${anzahl}</p>` : '';
   };
 
+  const designKnopf = () =>
+    `<button class="kopf-knopf" type="button" data-aktion="design" aria-label="Design wechseln">${bild('symbolEinstellungen')}</button>`;
+
+  const uebungsKopf = () => kopf(teiler ? 'Schnelltest' : methoden[methode].name, zaehler() + designKnopf());
+
   // Beim Übungspaar stehen die Namen über den Zahlen, solange die zu sehen sind.
   const istPaar = ({ uebungen }) => methode !== 'zirkel' && uebungen.length > 1;
   const namen = ({ uebungen }) => uebungen.map((uebung) => `<span>${katalog.alsHtml(uebung)}</span>`).join('');
@@ -94,7 +100,7 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
     const { zuletzt } = training;
     const mitPaar = training.timer && istPaar(aktuelleGruppe(training));
     ort.innerHTML = `
-      ${kopf(teiler ? 'Schnelltest' : methoden[methode].name, zaehler())}
+      ${uebungsKopf()}
       <section class="anzeige ${mitPaar ? 'anzeige-paar' : ''}" data-zustand="bereit">
         ${mitPaar ? '' : `<h2 class="anzeige-uebung">${namen(aktuelleGruppe(training))}</h2>`}
         <p class="anzeige-uhr" role="timer"></p>
@@ -362,6 +368,13 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
         vorschlag: Math.max(letzteNachbrennerDauer(historie), mindestens()), mindestens: mindestens(),
       });
       if (dauer) uebernimm(baueNachbrennerEin(training, gruppe, varianteId, Math.max(dauer, mindestens())));
+    },
+
+    // Farben und Töne wechseln von selbst, neu zu zeichnen sind nur die Symbole im Kopf. Alles andere bleibt unberührt.
+    design: async () => {
+      if (!await frageDesign()) return;
+      const bisheriger = finde('[data-aktion="design"]')?.closest('.kopf');
+      if (bisheriger) bisheriger.outerHTML = uebungsKopf();
     },
 
     bearbeiten: ({ gruppe }) => bearbeite(Number(gruppe)),

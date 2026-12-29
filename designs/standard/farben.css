@@ -9,6 +9,8 @@
   --linie: #BCC8D0;
   --akzent: #1D5470;
   --text-auf-akzent: #FFFFFF;
+  --abdunklung: #17252E; /* hinter Rückfragen */
+  --schatten: #BCC8D0;
 
   /* Feste Bedeutungen: nur für „Zeit um“ und nur für „Superwoche“ verwenden. */
   --zeit-um: #C62828;

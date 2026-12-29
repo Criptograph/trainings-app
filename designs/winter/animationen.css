@@ -1,0 +1,115 @@
+/* Bewegungen des Winter-Designs. Was hier fehlt, kommt aus dem Standard-Design. */
+
+/* Schneefall: Eine Fläche aus gleichen Kacheln rutscht um genau eine Kachel weiter, deshalb ist kein Sprung zu sehen.
+   Bewegt wird nur die fertige Fläche, das schont den Akku. */
+.schnee {
+  position: absolute;
+  inset: calc(-1 * var(--h)) calc(-1 * var(--b)) 0 0;
+  background-size: var(--b) var(--h);
+  pointer-events: none;
+  will-change: transform;
+  animation: schneien linear infinite;
+}
+
+.schnee-fern {
+  --b: calc(150px * var(--groesse, 1));
+  --h: calc(260px * var(--groesse, 1));
+  background-image: url('bilder/schnee-fern.svg');
+  opacity: 0.7;
+  animation-duration: 26s;
+}
+
+.schnee-mittel {
+  --b: calc(190px * var(--groesse, 1));
+  --h: calc(300px * var(--groesse, 1));
+  background-image: url('bilder/schnee-mittel.svg');
+  opacity: 0.8;
+  animation-duration: 17s;
+}
+
+.schnee-nah {
+  --b: calc(260px * var(--groesse, 1));
+  --h: calc(340px * var(--groesse, 1));
+  background-image: url('bilder/schnee-nah.svg');
+  opacity: 0.65;
+  animation-duration: 11s;
+}
+
+@keyframes schneien {
+  to {
+    transform: translate3d(calc(-1 * var(--b)), var(--h), 0);
+  }
+}
+
+/* In der ganzen App schneit es hinter der Schrift, aber vor dem Hauptbild. Die Flocken sind dort größer als im Bild. */
+.kulisse {
+  --groesse: 1.45;
+}
+
+.hauptbild {
+  position: relative;
+  z-index: -2;
+}
+
+/* Eigene Ebene, sonst zeichnet der fallende Schnee einen feinen Rahmen um die Leiste. */
+.los-leiste {
+  will-change: transform;
+}
+
+/* Durch die Flächen ist der Schnee schwach zu sehen. Navigation und feste Leisten bleiben dicht, unter ihnen läuft Text durch. */
+.karte:not(.angehoben),
+.ergebnisse,
+.auswahl ul,
+.gesamt,
+.einheit,
+.test,
+.anzeige:not([data-zustand='training'], [data-zustand='um']) {
+  background: color-mix(in srgb, var(--flaeche) 80%, transparent);
+}
+
+/* Figur an der Stange: 28 Einzelbilder */
+.winter-klimmzug img {
+  animation: klimmzug 5.6s steps(28) infinite;
+}
+
+@keyframes klimmzug {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* Zeit um: Rot auf der dunklen Fläche wäre nicht lesbar. Deshalb wechselt die Anzeige zu Weiß. */
+@keyframes zeit-um {
+  50% {
+    background: var(--text-auf-zeit-um);
+    color: var(--zeit-um);
+  }
+}
+
+/* Takt: Die Anzeige wird einmal kurz weiß. Ohne Übergang, damit die Schrift in jedem Moment lesbar ist. */
+.blinkt-takt {
+  animation: takt 350ms steps(1);
+}
+
+@keyframes takt {
+  from {
+    background: var(--text);
+    color: var(--hintergrund);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schnee {
+    animation: none;
+  }
+
+  /* Stehende Punkte hinter der Schrift sähen aus wie Schmutz. Im Bild bleiben sie. */
+  .kulisse .schnee {
+    display: none;
+  }
+
+  .winter-klimmzug img {
+    animation: none;
+    transform: translateX(-42.86%);
+  }
+}

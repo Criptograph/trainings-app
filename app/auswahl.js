@@ -13,6 +13,7 @@ export function waehleUebung({ titel, bereiche, aktuell }) {
   dialog.className = 'auswahl';
   dialog.setAttribute('aria-labelledby', 'auswahl-titel');
   dialog.innerHTML = `
+    <div class="kulisse" aria-hidden="true">${bild('kulisse')}</div>
     <header class="kopf">
       <h2 id="auswahl-titel">${sicher(titel)}</h2>
       <button class="kopf-knopf" type="button" aria-label="Abbrechen">${bild('symbolSchliessen')}</button>

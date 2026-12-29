@@ -1,11 +1,13 @@
 // Startbildschirm: Streak, Woche, nächstes Training und der Plus-Knopf für Bonus, Krankheit und Urlaub (Konzept, Kapitel 9.2).
 import { gehWeiter, verlaengere } from '../blockfragen.js';
+import { berechneBildstand } from '../bildstand.js';
 import { bild } from '../design.js';
 import { schliesseDialog } from '../dialoge.js';
 import { gesamtDauer } from '../einheit.js';
 import { meldeGesund, schliesseEintragMeldung } from '../eintraege.js';
 import { entwuerfe } from '../entwurf.js';
 import { alsMinuten, sicher } from '../format.js';
+import { zeigeHauptbild } from '../hauptbild.js';
 import { laufendesTraining } from '../laufend.js';
 import { schliesseMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
@@ -23,14 +25,15 @@ export function zeige(ort) {
       <h1>Training</h1>
       <a class="kopf-knopf" href="#/einstellungen" aria-label="Einstellungen">${bild('symbolEinstellungen')}</a>
     </header>
-    <div class="hauptbild">${bild('hauptbild')}</div>
+    <div class="hauptbild" role="img"></div>
     <section id="stand"></section>
     <section id="naechstes"></section>`;
+  const hauptbild = ort.querySelector('.hauptbild');
   const stand = ort.querySelector('#stand');
   const bereich = ort.querySelector('#naechstes');
 
   const zeichne = () => {
-    zeigeStand(stand, zeichne).catch((fehler) => {
+    zeigeStand(hauptbild, stand, zeichne).catch((fehler) => {
       stand.textContent = `Dein Streak lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
     });
     zeigeNaechstes(bereich, zeichne).catch((fehler) => {
@@ -56,9 +59,10 @@ const ANDERES = () => `
     ${PLUS()}
   </div>`;
 
-async function zeigeStand(bereich, zeichneNeu) {
-  const [{ lage }, wochen] = await Promise.all([ladeProgramm(), ladeWochen()]);
-  bereich.hidden = lage === 'ohne-plan';
+async function zeigeStand(hauptbild, bereich, zeichneNeu) {
+  const [programm, wochen] = await Promise.all([ladeProgramm(), ladeWochen()]);
+  zeigeHauptbild(hauptbild, berechneBildstand(programm, wochen));
+  bereich.hidden = programm.lage === 'ohne-plan';
   bereich.innerHTML = zeichneStand(wochen);
   bereich.querySelector('[data-aktion="gesund"]')?.addEventListener('click', () =>
     meldeGesund(offeneKrankheit(wochen.zeitraeume), wochen, zeichneNeu));

@@ -1,0 +1,19 @@
+/* Farben des Winter-Designs. Schrift und Formen kommen aus dem Standard-Design. */
+:root {
+  color-scheme: dark;
+
+  --hintergrund: #10243A;
+  --flaeche: #1A3450;
+  --text: #EEF5FB;
+  --text-leise: #B3C8DA;
+  --linie: #35536F;
+  --akzent: #8FD0F5;
+  --text-auf-akzent: #10243A;
+  --abdunklung: #050C14;
+  --schatten: #0A1726;
+
+  /* Feste Bedeutungen: nur für „Zeit um“ und nur für „Superwoche“ verwenden. */
+  --zeit-um: #C62828;
+  --text-auf-zeit-um: #FFFFFF;
+  --superwoche: #F5C542;
+}

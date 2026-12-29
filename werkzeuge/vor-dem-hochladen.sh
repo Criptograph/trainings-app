@@ -9,8 +9,13 @@ cd "${0:A:h}/.."
 export LC_ALL=C
 
 # 1. Offline-Dateien. Nur diese Dateitypen, denn eine Datei, die online fehlt, legt die Offline-Funktion lahm.
-dateien=(${(f)"$(find index.html manifest.webmanifest app designs symbole -type f \
-  \( -name '*.html' -o -name '*.webmanifest' -o -name '*.js' -o -name '*.css' -o -name '*.png' \) | sort)"})
+typen=(-name '*.html' -o -name '*.webmanifest' -o -name '*.js' -o -name '*.css' -o -name '*.png' -o -name '*.svg' -o -name '*.avif')
+dateien=(${(f)"$(find index.html manifest.webmanifest app designs symbole -type f \( $typen \) | sort)"})
+fremde=$(find app designs symbole -type f ! \( $typen -o -name '.DS_Store' \))
+if [[ -n $fremde ]]; then
+  print "$fremde\nFEHLER: Dieser Dateityp fehlt in der Offline-Liste. Er wäre ohne Internet nicht da."
+  exit 1
+fi
 version=$(cat $dateien | shasum | cut -c1-7)
 liste=$(mktemp)
 {

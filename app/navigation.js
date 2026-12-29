@@ -14,12 +14,13 @@ import * as planeinheit from './bildschirme/planeinheit.js';
 import * as nachtragen from './bildschirme/nachtragen.js';
 import * as bearbeiten from './bildschirme/bearbeiten.js';
 import * as eintragen from './bildschirme/eintragen.js';
+import * as bildvorschau from './bildschirme/bildvorschau.js';
 
 // Jeder Bildschirm hat eine Funktion zeige(ort, angabe). angabe ist der Teil der Adresse hinter dem Namen, sonst leer.
 // Sie darf eine Funktion zurückgeben, die beim Verlassen aufräumt.
 const bildschirme = {
   start, plan, verlauf, statistik, einstellungen, geraetetest, vorschau, training, schnelltest,
-  anderes, planeinheit, nachtragen, bearbeiten, eintragen,
+  anderes, planeinheit, nachtragen, bearbeiten, eintragen, bildvorschau,
 };
 
 const reiter = [
@@ -36,6 +37,20 @@ function liesAdresse() {
   return Object.hasOwn(bildschirme, id ?? '') ? { id, angabe: decodeURIComponent(angabe) } : { id: 'start', angabe: '' };
 }
 
+function markiereReiter(id) {
+  document.querySelectorAll('#navigation a').forEach((link) => {
+    if (link.dataset.id === id) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+}
+
+function zeichneReiter() {
+  document.getElementById('navigation').innerHTML = reiter
+    .map(({ id, name, symbol }) => `<a href="#/${id}" data-id="${id}">${bild(symbol)}<span>${name}</span></a>`)
+    .join('');
+  markiereReiter(liesAdresse().id);
+}
+
 function zeigeBildschirm() {
   const { id, angabe } = liesAdresse();
   const inhalt = document.getElementById('inhalt');
@@ -44,17 +59,12 @@ function zeigeBildschirm() {
   inhalt.replaceChildren();
   document.body.dataset.bildschirm = id; // Während des Trainings ist die Navigation ausgeblendet.
   aufraeumen = bildschirme[id].zeige(inhalt, angabe);
-
-  document.querySelectorAll('#navigation a').forEach((link) => {
-    if (link.dataset.id === id) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  });
+  markiereReiter(id);
 }
 
 export function starteNavigation() {
-  document.getElementById('navigation').innerHTML = reiter
-    .map(({ id, name, symbol }) => `<a href="#/${id}" data-id="${id}">${bild(symbol)}<span>${name}</span></a>`)
-    .join('');
+  zeichneReiter();
+  window.addEventListener('design-gewechselt', zeichneReiter);
   window.addEventListener('hashchange', () => {
     zeigeBildschirm();
     window.scrollTo(0, 0);

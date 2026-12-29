@@ -5,19 +5,26 @@ function symbol(formen) {
     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${formen}</svg>`;
 }
 
-// Treppe aus 44 Feldern, eines für jede Einheit des Programms.
-function hauptbild() {
-  const spalten = [1, 2, 3, 4, 5, 6, 7, 8, 8];
-  const schritt = 20;
-  const felder = spalten.flatMap((anzahl, spalte) =>
-    Array.from({ length: anzahl }, (_, reihe) =>
-      `<rect x="${spalte * schritt + 2}" y="${(7 - reihe) * schritt + 2}" width="16" height="16" rx="3"/>`));
-  return `<svg viewBox="0 0 180 160" fill="var(--flaeche)" stroke="var(--linie)" stroke-width="1.5"
-    aria-hidden="true">${felder.join('')}</svg>`;
+// Treppe aus 44 Feldern, eines für jede Einheit des Programms. Darunter ein Punkt je Woche im Streak, Superwochen golden.
+// Zusatz-Einheiten stehen als kleine Punkte oben links, wo die Treppe Platz lässt.
+const SPALTEN = [1, 2, 3, 4, 5, 6, 7, 8, 8];
+const WOCHEN_JE_REIHE = 30;
+
+function hauptbild({ stufe = 0, zusatz = 0, streak = 0, superwochen = 0 } = {}) {
+  const felder = SPALTEN.flatMap((anzahl, spalte) => Array.from({ length: anzahl }, (_, reihe) => [spalte * 20 + 2, (7 - reihe) * 20 + 2]))
+    .map(([x, y], nummer) => `<rect x="${x}" y="${y}" width="16" height="16" rx="3" fill="var(--${nummer < stufe ? 'akzent' : 'flaeche'})"/>`);
+  const wochen = Array.from({ length: Math.min(streak, 2 * WOCHEN_JE_REIHE) }, (_, nummer) =>
+    `<circle cx="${(nummer % WOCHEN_JE_REIHE) * 6 + 3}" cy="${168 + Math.floor(nummer / WOCHEN_JE_REIHE) * 6}" r="2.2" fill="var(--${nummer < superwochen ? 'superwoche' : 'text-leise'})"/>`);
+  const details = Array.from({ length: Math.min(zusatz, 20) }, (_, nummer) =>
+    `<circle cx="${(nummer % 10) * 8 + 4}" cy="${6 + Math.floor(nummer / 10) * 8}" r="2.5" fill="var(--akzent)"/>`);
+  return `<svg viewBox="0 0 180 178" aria-hidden="true"><g stroke="var(--linie)" stroke-width="1.5">${felder.join('')}</g>${wochen.join('')}${details.join('')}</svg>`;
 }
 
 export const bilder = {
+  // Angaben: siehe berechneBildstand() in app/bildstand.js
   hauptbild,
+  // Liegt hinter allen Bildschirmen, zum Beispiel Schneefall.
+  kulisse: () => '',
   symbolStart: () => symbol('<path d="M4 11l8-7 8 7v9H4z"/>'),
   symbolPlan: () => symbol('<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>'),
   symbolVerlauf: () => symbol('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),

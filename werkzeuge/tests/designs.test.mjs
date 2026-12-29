@@ -1,0 +1,142 @@
+// Prüft, was für jedes Design gilt (Konzept, Kapitel 8). Neue Designs aus designs/index.js sind automatisch dabei.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { designs, standard } from '../../designs/index.js';
+
+const ORDNER = new URL('../../', import.meta.url);
+const lies = (pfad) => readFileSync(new URL(pfad, ORDNER), 'utf8');
+const stileVon = (design) => (design.stile ?? []).map((pfad) => lies(`designs/${pfad}`)).join('\n');
+
+const farbenAus = (css) => Object.fromEntries([...css.matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map(([, rolle, wert]) => [rolle, wert.toUpperCase()]));
+const farbenVon = (design) => ({ ...farbenAus(stileVon(standard)), ...farbenAus(stileVon(design)) });
+
+const helligkeit = (farbe) => {
+  const [r, g, b] = [1, 3, 5].map((stelle) => parseInt(farbe.slice(stelle, stelle + 2), 16) / 255)
+    .map((wert) => (wert <= 0.04045 ? wert / 12.92 : ((wert + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const kontrast = (a, b) => {
+  const [hell, dunkel] = [helligkeit(a), helligkeit(b)].sort((x, y) => y - x);
+  return (hell + 0.05) / (dunkel + 0.05);
+};
+
+const LEER = { stufe: 0, gesamt: 44, zusatz: 0, streak: 0, superwochen: 0 };
+const bildVon = (design, angaben) => (design.bilder?.hauptbild ?? standard.bilder.hauptbild)({ ...LEER, ...angaben });
+const reihe = (bis) => Array.from({ length: bis + 1 }, (_, zahl) => zahl);
+const alleVerschieden = (bilder) => assert.equal(new Set(bilder).size, bilder.length);
+
+test('das Standard-Design hat jede Rolle, nach der die App fragt', () => {
+  const quellen = readdirSync(new URL('app/', ORDNER), { recursive: true }).filter((name) => name.endsWith('.js')).map((name) => lies(`app/${name}`)).join('\n');
+  const gefragt = (art) => [...quellen.matchAll(new RegExp(`\\b${art}\\('(\\w+)'`, 'g'))].map(([, rolle]) => rolle);
+  for (const rolle of gefragt('bild')) assert.equal(typeof standard.bilder[rolle], 'function', `Bild „${rolle}“ fehlt`);
+  for (const rolle of [...gefragt('ton'), 'takt', 'ende']) assert.ok(Array.isArray(standard.toene[rolle]), `Ton „${rolle}“ fehlt`);
+  for (const rolle of gefragt('text')) assert.equal(typeof standard.texte[rolle], 'string', `Text „${rolle}“ fehlt`);
+});
+
+test('jedes Design hat eine eigene Kennung und einen eigenen Namen', () => {
+  alleVerschieden(designs.map(({ id }) => id));
+  alleVerschieden(designs.map(({ name }) => name));
+});
+
+test('Winter hat die Farben aus dem Konzept', () => {
+  const farben = farbenVon(designs.find(({ id }) => id === 'winter') ?? {});
+  const erwartet = {
+    hintergrund: '#10243A', flaeche: '#1A3450', text: '#EEF5FB', akzent: '#8FD0F5', 'text-auf-akzent': '#10243A',
+    'zeit-um': '#C62828', 'text-auf-zeit-um': '#FFFFFF', superwoche: '#F5C542',
+  };
+  assert.deepEqual(Object.fromEntries(Object.keys(erwartet).map((rolle) => [rolle, farben[rolle]])), erwartet);
+});
+
+for (const design of designs) {
+  test(`${design.name}: alle Rollen kennt auch das Standard-Design`, () => {
+    for (const art of ['bilder', 'toene', 'texte']) {
+      for (const rolle of Object.keys(design[art] ?? {})) assert.ok(rolle in standard[art], `${art}: ${rolle}`);
+    }
+  });
+
+  test(`${design.name}: Text ist überall gut lesbar, mindestens 4,5 : 1`, () => {
+    const farben = farbenVon(design);
+    const paare = [
+      ...['text', 'text-leise', 'akzent', 'superwoche'].flatMap((rolle) => [[rolle, 'hintergrund'], [rolle, 'flaeche']]),
+      ['text-auf-akzent', 'akzent'], ['text-auf-zeit-um', 'zeit-um'],
+    ];
+    for (const [vorne, hinten] of paare) {
+      const wert = kontrast(farben[vorne], farben[hinten]);
+      assert.ok(wert >= 4.5, `${vorne} auf ${hinten}: ${wert.toFixed(2)}`);
+    }
+  });
+
+  test(`${design.name}: Rot und Gold stehen nur in ihren eigenen Rollen`, () => {
+    const farben = Object.entries(farbenVon(design));
+    for (const rolle of ['zeit-um', 'superwoche']) {
+      const wert = farbenVon(design)[rolle];
+      assert.deepEqual(farben.filter(([, anderer]) => anderer === wert).map(([name]) => name), [rolle]);
+      const ordner = new URL(`designs/${design.id}/`, ORDNER);
+      const treffer = readdirSync(ordner).filter((name) => /\.(js|css)$/.test(name))
+        .flatMap((name) => readFileSync(new URL(name, ordner), 'utf8').toUpperCase().split(wert).slice(1));
+      assert.ok(treffer.length <= 1, `${wert} steht mehrfach im Design, statt über die Rolle zu kommen`);
+    }
+  });
+
+  test(`${design.name}: das Bild sieht in jeder Stufe von 0 bis 44 anders aus`, () => {
+    alleVerschieden(reihe(44).map((stufe) => bildVon(design, { stufe })));
+  });
+
+  test(`${design.name}: Streak, Superwochen und Zusatz-Einheiten sind im Bild zu sehen`, () => {
+    alleVerschieden(reihe(26).map((streak) => bildVon(design, { stufe: 8, streak })));
+    alleVerschieden(reihe(26).map((superwochen) => bildVon(design, { stufe: 8, streak: 26, superwochen })));
+    alleVerschieden(reihe(12).map((zusatz) => bildVon(design, { stufe: 8, zusatz })));
+  });
+
+  test(`${design.name}: Gold erscheint im Bild nur mit einer Superwoche`, () => {
+    assert.doesNotMatch(bildVon(design, { stufe: 44, streak: 20, zusatz: 12 }), /superwoche/);
+    assert.match(bildVon(design, { stufe: 0, streak: 1, superwochen: 1 }), /superwoche/);
+  });
+
+  test(`${design.name}: auch ungewöhnlich große Zahlen ergeben ein gültiges Bild`, () => {
+    const bild = bildVon(design, { stufe: 60, gesamt: 60, zusatz: 99, streak: 300, superwochen: 200 });
+    assert.doesNotMatch(bild, /NaN|undefined|Infinity/);
+    assert.ok(bild.includes('<'));
+  });
+
+  test(`${design.name}: jede Datei, die das Design braucht, ist da`, () => {
+    for (const pfad of design.stile) {
+      assert.ok(existsSync(new URL(`designs/${pfad}`, ORDNER)), pfad);
+      for (const [, datei] of lies(`designs/${pfad}`).matchAll(/url\(["']?([^"')]+)/g)) {
+        assert.ok(existsSync(new URL(datei, new URL(`designs/${pfad}`, ORDNER))), `${pfad}: ${datei}`);
+      }
+    }
+    for (const stufe of reihe(44)) {
+      for (const [, adresse] of bildVon(design, { stufe, streak: 5 }).matchAll(/src="([^"]+)"/g)) {
+        assert.ok(adresse.startsWith('file:') && existsSync(new URL(adresse)), adresse);
+      }
+    }
+  });
+
+  test(`${design.name}: nichts kommt von fremden Servern`, () => {
+    const ordner = new URL(`designs/${design.id}/`, ORDNER);
+    for (const name of readdirSync(ordner, { recursive: true }).filter((datei) => /\.(js|css|svg)$/.test(datei))) {
+      const adressen = readFileSync(new URL(name, ordner), 'utf8').match(/(https?:)?\/\/[a-z0-9.-]+\.[a-z]{2,}[^\s"')]*/gi) ?? [];
+      assert.deepEqual(adressen.filter((adresse) => adresse !== 'http://www.w3.org/2000/svg'), [], name);
+    }
+  });
+
+  test(`${design.name}: kein Ton übersteuert`, () => {
+    for (const [rolle, noten] of Object.entries({ ...standard.toene, ...design.toene })) {
+      for (const { beginn } of noten) {
+        const zugleich = noten.filter((note) => note.beginn <= beginn && beginn < note.beginn + note.dauer);
+        const summe = zugleich.reduce((bisher, { lautstaerke }) => bisher + lautstaerke, 0);
+        assert.ok(summe <= 1, `${rolle}: ${summe}`);
+      }
+    }
+  });
+
+  test(`${design.name}: Takt und Ende klingen deutlich verschieden`, () => {
+    const { takt, ende } = { ...standard.toene, ...design.toene };
+    const laenge = (noten) => Math.max(...noten.map(({ beginn, dauer }) => beginn + dauer));
+    const tiefster = (noten) => Math.min(...noten.map(({ hoehe }) => hoehe));
+    assert.ok(laenge(ende) >= 2 * laenge(takt), 'das Ende dauert mindestens doppelt so lang');
+    assert.ok(tiefster(ende) <= tiefster(takt) / 2, 'das Ende liegt mindestens eine Oktave tiefer');
+  });
+}

@@ -1,0 +1,106 @@
+/* Anordnung des Winterbildes. --u ist die Länge einer Bildeinheit, das Bild ist 390 breit und 240 hoch.
+   Auf kleinen iPhones bleiben nur 130 Pixel Höhe. Dann sind mindestens 178 Einheiten zu sehen, die Ränder laufen aus. */
+.winterbild {
+  container-type: size;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+.winter-rahmen {
+  --u: max(min(100cqw / 390, 100cqh / 178), min(100cqh / 240, 100cqw / 355));
+  --rest: calc(100cqh - 240 * var(--u)); /* Unter 0 fehlt Höhe, über 0 ist oben Platz übrig. */
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc((100cqw - 390 * var(--u)) / 2);
+  width: calc(390 * var(--u));
+}
+
+@container (min-aspect-ratio: 390 / 178) {
+  .winter-rahmen {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  }
+}
+
+/* Auf breiten Bildschirmen endet das Bild nicht am Rand des Geräts. */
+@media (min-width: 561px) {
+  .winterbild {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  }
+}
+
+/* Oben und unten geht das Bild in den Hintergrund über. */
+.winter-rahmen::before,
+.winter-rahmen::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  left: 0;
+}
+
+.winter-rahmen::before {
+  top: max(0px, var(--rest));
+  height: calc(22 * var(--u));
+  background: linear-gradient(var(--hintergrund), transparent);
+}
+
+.winter-rahmen::after {
+  bottom: 0;
+  height: calc(25 * var(--u));
+  background: linear-gradient(transparent, color-mix(in srgb, var(--hintergrund) 55%, transparent) 55%, var(--hintergrund) 90%);
+}
+
+/* Tal und Schneewehe enden eine Einheit über dem unteren Rand. Sonst bleibt dort durch Rundung eine helle Linie stehen. */
+.winter-szene {
+  --oben: max(var(--rest), 0.32 * var(--rest));
+  position: absolute;
+  top: var(--oben);
+  left: 0;
+  width: 100%;
+  height: calc(100cqh - var(--oben) - 1 * var(--u));
+  overflow: hidden;
+}
+
+.winter-teil {
+  position: absolute;
+  top: calc(var(--y) * var(--u));
+  left: calc(var(--x) * var(--u));
+  width: calc(var(--b) * var(--u));
+  height: calc(var(--h) * var(--u));
+}
+
+.winter-klimmzug {
+  overflow: hidden;
+}
+
+.winter-klimmzug img {
+  display: block;
+  height: 100%;
+}
+
+.winter-stern {
+  --breite: calc(22 * var(--g) * var(--u));
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--y) * var(--u) + max(var(--rest), var(--zug) * var(--rest)) - var(--breite) / 2);
+  left: calc(var(--x) * var(--u) - var(--breite) / 2);
+  width: var(--breite);
+  height: var(--breite);
+  fill: var(--superwoche);
+}
+
+/* Streak-Bonus: Die Schneewehe steigt. Ist das Bild niedrig, steigt sie weniger, damit das Dorf frei bleibt. */
+.winter-wehe {
+  --hoehe: calc((6 + 15 * var(--schnee)) * var(--u) + (6 + 16 * var(--schnee)) * min(var(--u), (100cqh - 178 * var(--u)) / 62));
+  position: absolute;
+  top: calc(100cqh - var(--hoehe) - 21 * var(--u));
+  left: 0;
+  width: 100%;
+  height: calc(var(--hoehe) + 20 * var(--u));
+  object-fit: cover;
+  object-position: top;
+}
