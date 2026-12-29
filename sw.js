@@ -2,7 +2,7 @@
 
 // Der folgende Abschnitt wird von werkzeuge/vor-dem-hochladen.sh geschrieben. Nicht von Hand ändern.
 // ANFANG DATEILISTE
-const VERSION = 'f1ed253';
+const VERSION = 'e0afd76';
 const DATEIEN = [
   'app/abgleich.js',
   'app/app.js',
@@ -24,7 +24,10 @@ const DATEIEN = [
   'app/bildschirme/schnelltest.js',
   'app/bildschirme/start.js',
   'app/bildschirme/statistik.js',
+  'app/bildschirme/test.js',
+  'app/bildschirme/testeintrag.js',
   'app/bildschirme/training.js',
+  'app/bildschirme/uebung.js',
   'app/bildschirme/verlauf.js',
   'app/bildschirme/vorschau.js',
   'app/bildstand.js',
@@ -45,7 +48,10 @@ const DATEIEN = [
   'app/hauptbild.js',
   'app/kalender.js',
   'app/katalog.js',
+  'app/koerpergewicht.js',
   'app/korrektur.js',
+  'app/kurve.js',
+  'app/kurvenbild.js',
   'app/laufend.js',
   'app/layout.css',
   'app/levelup.js',
@@ -59,8 +65,10 @@ const DATEIEN = [
   'app/regler.js',
   'app/rueckblick.js',
   'app/speicher.js',
+  'app/statistik.js',
   'app/streak.js',
   'app/teilen.js',
+  'app/testregeln.js',
   'app/testspeicher.js',
   'app/timer.js',
   'app/ton.js',
@@ -79,6 +87,8 @@ const DATEIEN = [
   'app/zeitraum.js',
   'app/zuordnung.js',
   'app/zusammenfassung.js',
+  'app/zyklus.js',
+  'app/zyklusfragen.js',
   'designs/index.js',
   'designs/standard/animationen.css',
   'designs/standard/bilder.js',

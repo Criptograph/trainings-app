@@ -9,7 +9,13 @@ const lies = (pfad) => readFileSync(new URL(pfad, ORDNER), 'utf8');
 const stileVon = (design) => (design.stile ?? []).map((pfad) => lies(`designs/${pfad}`)).join('\n');
 
 const farbenAus = (css) => Object.fromEntries([...css.matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map(([, rolle, wert]) => [rolle, wert.toUpperCase()]));
+// Rollen, die auf eine andere Rolle zeigen: --kurve: var(--akzent)
+const verweiseAus = (css) => [...css.matchAll(/--([\w-]+):\s*var\(--([\w-]+)\)/g)].map(([, rolle, ziel]) => [rolle, ziel]);
 const farbenVon = (design) => ({ ...farbenAus(stileVon(standard)), ...farbenAus(stileVon(design)) });
+const farbeFuer = (design, rolle) => {
+  const ziel = Object.fromEntries([...verweiseAus(stileVon(standard)), ...verweiseAus(stileVon(design))])[rolle];
+  return farbenVon(design)[rolle] ?? farbenVon(design)[ziel];
+};
 
 const helligkeit = (farbe) => {
   const [r, g, b] = [1, 3, 5].map((stelle) => parseInt(farbe.slice(stelle, stelle + 2), 16) / 255)
@@ -65,6 +71,12 @@ for (const design of designs) {
       const wert = kontrast(farben[vorne], farben[hinten]);
       assert.ok(wert >= 4.5, `${vorne} auf ${hinten}: ${wert.toFixed(2)}`);
     }
+  });
+
+  test(`${design.name}: Kurven heben sich deutlich ab und sind weder rot noch golden`, () => {
+    const kurve = farbeFuer(design, 'kurve');
+    for (const grund of ['hintergrund', 'flaeche']) assert.ok(kontrast(kurve, farbenVon(design)[grund]) >= 4.5, `Kurve auf ${grund}`);
+    for (const rolle of ['zeit-um', 'superwoche']) assert.notEqual(kurve, farbenVon(design)[rolle]);
   });
 
   test(`${design.name}: Rot und Gold stehen nur in ihren eigenen Rollen`, () => {

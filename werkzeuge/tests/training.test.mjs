@@ -176,6 +176,12 @@ test('eine Zusatz-Einheit merkt sich ihre Runde, eine normale Einheit nicht', ()
   assert.equal(Object.hasOwn(alsEintraege(neuesTraining({ ...einheit, runde: 1 }, gruppen(), { jetzt: UM_ACHT })).eintrag, 'runde'), false);
 });
 
+test('ein Training merkt sich seinen Zyklus, im ersten steht wie bisher nichts', () => {
+  const eintragIn = (zyklus) => alsEintraege(neuesTraining({ ...einheit, zyklus }, gruppen(), { jetzt: UM_ACHT })).eintrag;
+  assert.equal(eintragIn(2).zyklus, 2);
+  assert.equal(Object.hasOwn(eintragIn(1), 'zyklus'), false);
+});
+
 test('freie Einheiten und Kurztrainings speichern ihre Art und gehören zu keiner Programmeinheit', () => {
   for (const art of ['frei', 'kurz']) {
     const training = neuesTraining({ art, methode: 'stufenintervall', gruppen: gruppen() }, gruppen(), { jetzt: UM_ACHT });

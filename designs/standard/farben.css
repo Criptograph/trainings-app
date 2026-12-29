@@ -9,6 +9,7 @@
   --linie: #BCC8D0;
   --akzent: #1D5470;
   --text-auf-akzent: #FFFFFF;
+  --kurve: var(--akzent); /* Linien in der Statistik. Ohne eigenen Wert gilt der Akzent des gewählten Designs. */
   --abdunklung: #17252E; /* hinter Rückfragen */
   --schatten: #BCC8D0;
 

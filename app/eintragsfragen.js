@@ -1,4 +1,5 @@
-// Fenster zum Eintragen und Ändern von Bonus, Krankheit, Urlaub, Bonusarten und eigenen Übungen. Gespeichert wird in eintraege.js.
+// Fenster zum Eintragen und Ändern von Bonus, Krankheit, Urlaub, Körpergewicht, Bonusarten und eigenen Übungen. Gespeichert wird in eintraege.js.
+import { liesGewicht } from './bausteine.js';
 import { frage } from './dialoge.js';
 import { sicher } from './format.js';
 import { regler } from './regler.js';
@@ -10,9 +11,9 @@ const HOECHSTES_TAGESLIMIT = 10;
 // Der Titel bekommt den Fokus. Sonst ginge auf dem iPhone sofort die Datumsauswahl auf.
 const titel = (text) => `<h2 id="frage-titel" tabindex="-1" autofocus>${text}</h2>`;
 
-const knoepfe = (loeschbar) => `
+const knoepfe = (loeschbar, name = 'Speichern') => `
   <p class="hindernis" role="alert"></p>
-  <button class="knopf" type="submit">Speichern</button>
+  <button class="knopf" type="submit">${name}</button>
   ${loeschbar ? '<button class="knopf knopf-ruhig" type="button" data-antwort="loeschen">Löschen</button>' : ''}
   <button class="knopf knopf-ruhig" type="button" data-antwort="">Abbrechen</button>`;
 
@@ -68,6 +69,30 @@ export async function frageBonus({ eintrag, arten, heute, pruefe }) {
       ${knoepfe(true)}
     </form>`, (dialog, beende) =>
     pruefeBeimSpeichern(dialog, beende, ({ art, datum }) => ({ artId: art.value, datum: datum.value }), pruefe)) || undefined;
+}
+
+// eintrag: { id, datum, kg }, ohne id ist er neu. Antwort: { datum, kg }, 'loeschen' oder undefined
+export async function frageGewicht({ eintrag, heute, pruefe }) {
+  return await frage(`
+    ${titel(`Körpergewicht ${eintrag.id ? 'ändern' : 'eintragen'}`)}
+    <form novalidate>
+      <label class="feld">Gewicht in kg <input type="text" inputmode="decimal" name="kg" value="${eintrag.kg?.toLocaleString('de-DE') ?? ''}" maxlength="6" autocomplete="off" enterkeyhint="done"></label>
+      <label class="feld">Datum <input type="date" name="datum" value="${sicher(eintrag.datum)}" max="${heute}"></label>
+      ${knoepfe(eintrag.id)}
+    </form>`, (dialog, beende) =>
+    pruefeBeimSpeichern(dialog, beende, ({ datum, kg }) => ({ datum: datum.value, kg: liesGewicht(kg.value) }), pruefe)) || undefined;
+}
+
+// nummer: Zyklus, der zu Ende ist. datum: Vorschlag. Antwort: { datum } oder undefined
+export async function frageZyklusAbschluss({ nummer, datum, heute, pruefe }) {
+  return await frage(`
+    ${titel(`Zyklus ${nummer} abschließen?`)}
+    <p>Ab diesem Tag ist dein Streak bis zu 14 Tage geschützt. Mit deiner nächsten Programmeinheit beginnt Zyklus ${nummer + 1} wieder bei Einheit 1.</p>
+    <form novalidate>
+      <label class="feld">Abgeschlossen am <input type="date" name="datum" value="${sicher(datum)}" max="${heute}"></label>
+      ${knoepfe(false, 'Abschließen')}
+    </form>`, (dialog, beende) =>
+    pruefeBeimSpeichern(dialog, beende, ({ datum: feld }) => ({ datum: feld.value }), pruefe)) || undefined;
 }
 
 // art: { id, name, tageslimit }, ohne id ist sie neu. Antwort: { name, tageslimit }, 'loeschen' oder undefined

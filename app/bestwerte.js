@@ -28,7 +28,7 @@ function leistungAus(methode, saetze, sekunden, doppelt) {
 }
 
 // Jede Übung an ihrem Platz im Training: [{ gruppe, stelle, varianteId, leistung }]
-const leistungenIn = ({ methode, tatsaechlich, saetze }, istEinseitig) =>
+export const leistungenIn = ({ methode, tatsaechlich, saetze }, istEinseitig) =>
   [...Map.groupBy(saetze, ({ gruppe, stelle }) => `${gruppe}/${stelle}`).values()].map((reihe) => {
     const [{ gruppe, stelle, varianteId }] = reihe;
     const doppelt = zaehltDoppelt(methode, istEinseitig(varianteId));
@@ -36,7 +36,7 @@ const leistungenIn = ({ methode, tatsaechlich, saetze }, istEinseitig) =>
   }).filter(({ leistung }) => leistung);
 
 // Höchste Stufe und Wiederholungen pro Minute dürfen aus verschiedenen Trainings stammen.
-const besteAus = (leistungen) => leistungen.reduce((beste, leistung) => {
+export const besteAus = (leistungen) => leistungen.reduce((beste, leistung) => {
   const neu = { ...beste };
   for (const [art, wert] of Object.entries(leistung)) neu[art] = Math.max(neu[art] ?? 0, wert);
   return neu;

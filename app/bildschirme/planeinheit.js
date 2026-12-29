@@ -45,7 +45,7 @@ export function zeige(ort, einheitId) {
 
 // Antwort: Funktion für den Zurück-Knopf
 function baueAuf(bereich, einheit, { katalog, historie, verlasse }) {
-  const { methode, planwoche, tag, buchGruppen } = einheit;
+  const { methode, planwoche, tag, buchGruppen, ausgangsGruppen } = einheit;
   let gruppen = einheit.gruppen;
 
   async function speichere() {
@@ -69,7 +69,7 @@ function baueAuf(bereich, einheit, { katalog, historie, verlasse }) {
       </p>`,
     zeichneFuss: (neue) => `
       ${weichtAb(buchGruppen, neue) ? `
-        <p>Diese Einheit ist anders als im Buch.</p>
+        <p>${weichtAb(ausgangsGruppen, neue) ? 'Diese Einheit ist anders als im Buch.' : 'Hier stehen deine zuletzt erreichten Varianten statt der aus dem Buch.'}</p>
         <button class="knopf knopf-ruhig" type="button" data-aktion="buchplan">Buchplan wiederherstellen</button>` : ''}
       <div class="los-leiste"><button class="knopf" type="button" data-aktion="speichern"
         ${neue.length === 0 || !weichtAb(einheit.gruppen, neue) ? 'disabled' : ''}>Im Plan speichern</button></div>`,

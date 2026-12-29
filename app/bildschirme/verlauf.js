@@ -71,9 +71,6 @@ function beschreibeKurztraining(training, wertung, zeitraeume) {
   return wertung?.rueckkehr ? 'Zählt in der Rückkehrwoche für den Streak' : 'Zählt als Bonus, höchstens einmal am Tag';
 }
 
-const zusammen = ({ streak, rekord, superwochen }) =>
-  `Streak ${streak} · Rekord ${rekord} · ${superwochen} ${superwochen === 1 ? 'Superwoche' : 'Superwochen'}`;
-
 function zeichne(stand, historie, { lage, plan, wiederholungen }, katalog, offene, levelups) {
   const { bonus: alleBonus, zeitraeume, arten, heute } = stand;
   if (lage === 'ohne-plan' && historie.length + alleBonus.length + zeitraeume.length === 0) {
@@ -109,7 +106,6 @@ function zeichne(stand, historie, { lage, plan, wiederholungen }, katalog, offen
   const liste = (zeilen) => (zeilen.length > 0 ? `<ul class="ergebnisse">${zeilen.join('')}</ul>` : '');
 
   return `
-    <p>${zusammen(stand)}</p>
     ${lage === 'ohne-plan' ? '' : '<a class="knopf knopf-ruhig" href="#/nachtragen">Training nachtragen</a>'}
     ${nachtraege.length > 0 ? `
       <h2 class="block">Noch nicht gespeichert</h2>

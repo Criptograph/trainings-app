@@ -1,4 +1,4 @@
-// Streak, Woche und Superwoche als HTML, für Startbildschirm, Verlauf und Zusammenfassung.
+// Streak, Woche und Superwoche als HTML, für Startbildschirm, Verlauf, Statistik und Zusammenfassung.
 import { bild } from './design.js';
 import { alsDatum, sicher } from './format.js';
 import { offeneKrankheit } from './zeitraum.js';
@@ -7,7 +7,8 @@ import { wocheMit } from './wochen.js';
 import { beschreibeNachTraining, beschreibeStand } from './wochentext.js';
 
 // Gold heißt „Superwoche“ und kommt sonst nirgends vor. Stern und Wort sagen es auch ohne Farbe.
-export const SUPERWOCHE = () => `<span class="superwoche">${bild('symbolSuperwoche')} Superwoche</span>`;
+export const SUPERWOCHE = (zahl = 1) =>
+  `<span class="superwoche">${bild('symbolSuperwoche')} ${zahl === 1 ? 'Superwoche' : 'Superwochen'}</span>`;
 
 // Für den Startbildschirm. stand: Ergebnis von ladeWochen()
 export function zeichneStand({ wochen, streak, zeitraeume, heute }) {

@@ -204,6 +204,31 @@ test('wird aus einem Programmtraining eine freie Einheit, verliert es seine Zuor
   assert.deepEqual(eintrag.plan, PLAN);
 });
 
+// Zyklus
+
+const ausZyklus2 = () => {
+  const bisher = gespeichert();
+  bisher.eintrag.zyklus = 2;
+  return bisher;
+};
+
+test('ein Training aus dem zweiten Zyklus bleibt beim Ändern dort', () => {
+  assert.deepEqual(unterschiede(oeffne(ausZyklus2()), ausZyklus2()), []);
+  assert.equal(eintragAus(unterschiede(korrigiereDauer(oeffne(ausZyklus2()), 0, 500), ausZyklus2())).zyklus, 2);
+});
+
+test('ein Training lässt sich einem anderen Zyklus zuordnen, eine freie Einheit gehört zu keinem', () => {
+  const zurueck = eintragAus(unterschiede(ordneZu(oeffne(ausZyklus2()), { art: 'programm', einheitId: 'e1', zyklus: 1, gruppen: PLAN }), ausZyklus2()));
+  assert.equal(Object.hasOwn(zurueck, 'zyklus'), false);
+  assert.equal(eintragAus(schreibt(ordneZu(offen(), { art: 'programm', einheitId: 'e1', zyklus: 2, gruppen: PLAN }))).zyklus, 2);
+  assert.equal(Object.hasOwn(eintragAus(unterschiede(ordneZu(oeffne(ausZyklus2()), { art: 'frei' }), ausZyklus2())), 'zyklus'), false);
+});
+
+test('auch ein Nachtrag merkt sich seinen Zyklus', () => {
+  assert.equal(eintragAus(unterschiede(nachtrag({ zyklus: 2 }), undefined)).zyklus, 2);
+  assert.equal(Object.hasOwn(eintragAus(unterschiede(nachtrag({ zyklus: 1 }), undefined)), 'zyklus'), false);
+});
+
 // Nachtragen
 
 const nachtrag = (mehr) => beginneNachtrag({

@@ -1,4 +1,5 @@
 // Startbildschirm: Streak, Woche, nächstes Training und der Plus-Knopf für Bonus, Krankheit und Urlaub (Konzept, Kapitel 9.2).
+import { mitZyklus } from '../bezeichnung.js';
 import { gehWeiter, verlaengere } from '../blockfragen.js';
 import { berechneBildstand } from '../bildstand.js';
 import { bild } from '../design.js';
@@ -6,18 +7,22 @@ import { schliesseDialog } from '../dialoge.js';
 import { gesamtDauer } from '../einheit.js';
 import { meldeGesund, schliesseEintragMeldung } from '../eintraege.js';
 import { entwuerfe } from '../entwurf.js';
-import { alsMinuten, sicher } from '../format.js';
+import { alsDatum, alsMinuten, alsTag, sicher } from '../format.js';
 import { zeigeHauptbild } from '../hauptbild.js';
 import { laufendesTraining } from '../laufend.js';
 import { schliesseMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
 import { beiNeuemTag } from '../neuertag.js';
 import { ladeProgramm } from '../programm.js';
+import { alle } from '../speicher.js';
+import { letzterPausentag } from '../streak.js';
+import { ordneTests } from '../testregeln.js';
 import { aktuelleNummer, istFertig } from '../training.js';
 import { waehleImportDatei } from '../uebertragung.js';
 import { ladeWochen } from '../wochen.js';
 import { zeichneStand } from '../wochenanzeige.js';
 import { offeneKrankheit } from '../zeitraum.js';
+import { schliesseZyklusAb } from '../zyklusfragen.js';
 
 export function zeige(ort) {
   ort.innerHTML = `
@@ -47,6 +52,7 @@ export function zeige(ort) {
     raeumeTagAuf();
     schliesseDialog();
     schliesseEintragMeldung();
+    schliesseMeldung('block');
     schliesseMeldung('training-ende'); // Sie würde in der Vorschau den Knopf „Los“ verdecken.
   };
 }
@@ -68,8 +74,22 @@ async function zeigeStand(hauptbild, bereich, zeichneNeu) {
     meldeGesund(offeneKrankheit(wochen.zeitraeume), wochen, zeichneNeu));
 }
 
-const beschreibeBlock = ({ nummer, plaetze, offen }) =>
-  `Block ${sicher(nummer)}: ${plaetze.length - offen.length} von ${plaetze.length} Einheiten geschafft`;
+const beschreibeBlock = ({ zyklus, nummer, plaetze, offen }) =>
+  mitZyklus(`Block ${sicher(nummer)}: ${plaetze.length - offen.length} von ${plaetze.length} Einheiten geschafft`, zyklus);
+
+// Zwischen zwei Zyklen: Was ist geschafft, und wie lange schützt die Zykluspause den Streak (Kapitel 3.4)?
+function beschreibePause({ zyklen, zyklus }) {
+  const bis = letzterPausentag(zyklen.at(-2).abschluss.ende);
+  const geschuetzt = bis >= alsTag(Date.now()) ? ` Dein Streak ist bis ${alsDatum(bis)} geschützt.` : '';
+  return `<p class="start-angaben">Zyklus ${zyklus - 1} ist geschafft.${geschuetzt}</p>`;
+}
+
+// Vor der ersten Einheit eines Zyklus erinnert der Startbildschirm an den Test, danach steht er nur noch in der Statistik.
+function zeichneTestHinweis({ zyklus, zyklen }, { aufgaben, tests }) {
+  const angefangen = zyklen.at(-1).bloecke.some(({ plaetze }) => plaetze.some(({ training }) => training));
+  if (angefangen || aufgaben.length === 0 || tests.some(({ vorZyklus }) => vorZyklus === zyklus)) return '';
+  return `<a class="knopf knopf-ruhig" href="#/testeintrag/${zyklus}">${zyklus === 1 ? 'Starttest' : 'Abschlusstest'} eintragen</a>`;
+}
 
 async function zeigeNaechstes(bereich, zeichneNeu) {
   const laufendes = await laufendesTraining();
@@ -86,7 +106,9 @@ async function zeigeNaechstes(bereich, zeichneNeu) {
     return;
   }
 
-  const { lage, aktuell, folgender, naechster } = await ladeProgramm();
+  const [programm, eintraege] = await Promise.all([ladeProgramm(), alle('tests')]);
+  const { lage, aktuell, folgender, naechster, begonnen, zyklus } = programm;
+  const geordnet = ordneTests(eintraege);
   if (lage === 'ohne-plan') {
     bereich.innerHTML = `
       <p>Auf diesem Gerät ist noch kein Plan. Importiere die Plan-Datei oder einen Export von deinem anderen Gerät.</p>
@@ -100,26 +122,32 @@ async function zeigeNaechstes(bereich, zeichneNeu) {
     const entwurf = await entwuerfe.lies(schluessel);
     const dauer = alsMinuten(gesamtDauer(entwurf?.gruppen ?? einheit.gruppen));
     bereich.innerHTML = `
-      <p class="leise start-titel">Nächstes Training${runde > 1 ? ', Zusatz-Einheit' : ''}</p>
+      ${begonnen ? '' : beschreibePause(programm)}
+      <p class="leise start-titel">${begonnen ? `Nächstes Training${runde > 1 ? ', Zusatz-Einheit' : ''}` : `Damit beginnt Zyklus ${zyklus}`}</p>
       <h2>Block ${sicher(einheit.block)} · ${sicher(einheit.bereich)}</h2>
       <p class="start-angaben">
         ${methoden[einheit.methode].name}, ${dauer}${entwurf ? ', von dir angepasst' : ''}<br>
         <span class="leise">${beschreibeBlock(aktuell)}</span>
       </p>
       <a class="knopf" href="#/vorschau/${sicher(schluessel)}">Training starten</a>
+      ${zeichneTestHinweis(programm, geordnet)}
       ${ANDERES()}`;
     return;
   }
 
   // Blockende (Kapitel 9.5). Die Frage steht hier, bis sie beantwortet ist, auch nach einem Neustart.
+  // Nach dem letzten Block schließt der Abschlusstest den Zyklus ab, oder der Nutzer tut es ohne Test.
   const mitFrage = lage === 'blockende';
+  const abschlusstest = geordnet.tests.find(({ vorZyklus }) => vorZyklus === zyklus + 1);
   bereich.innerHTML = `
-    <p class="leise start-titel">${mitFrage ? `Block ${sicher(aktuell.nummer)} geschafft` : 'Programm geschafft'}</p>
+    <p class="leise start-titel">${mitZyklus(mitFrage ? `Block ${sicher(aktuell.nummer)} geschafft` : 'Programm geschafft', zyklus)}</p>
     <h2>${mitFrage ? 'Weiter oder verlängern?' : 'Du hast alle vier Blöcke hinter dir!'}</h2>
     <p class="start-angaben">${mitFrage
       ? `Alle ${aktuell.plaetze.length} Einheiten von „${sicher(aktuell.name)}“ sind erledigt.`
-      : 'Der Abschlusstest und ein neuer Durchlauf kommen in einer späteren Version. Bis dahin kannst du frei trainieren.'}</p>
+      : `${abschlusstest ? 'Dein Abschlusstest ist eingetragen.' : 'Jetzt fehlt nur noch der Abschlusstest.'} Nach dem Abschluss ist dein Streak bis zu 14 Tage geschützt.`}</p>
     ${mitFrage ? `<button class="knopf" type="button" data-aktion="weiter">Weiter mit Block ${sicher(folgender.nummer)}: ${sicher(folgender.name)}</button>` : ''}
+    ${mitFrage || abschlusstest ? '' : `<a class="knopf" href="#/testeintrag/${zyklus + 1}">Abschlusstest eintragen</a>`}
+    ${mitFrage ? '' : `<button class="knopf ${abschlusstest ? '' : 'knopf-ruhig'}" type="button" data-aktion="abschliessen">${abschlusstest ? 'Zyklus abschließen' : 'Ohne Test abschließen'}</button>`}
     ${aktuell ? `<button class="knopf knopf-ruhig" type="button" data-aktion="verlaengern">Block ${sicher(aktuell.nummer)} verlängern</button>` : ''}
     ${ANDERES()}`;
   const beiTipp = (aktion, tue) => bereich.querySelector(`[data-aktion="${aktion}"]`)?.addEventListener('click', async () => {
@@ -128,4 +156,5 @@ async function zeigeNaechstes(bereich, zeichneNeu) {
   });
   beiTipp('weiter', () => gehWeiter(aktuell));
   beiTipp('verlaengern', () => verlaengere(aktuell));
+  beiTipp('abschliessen', () => schliesseZyklusAb(programm.zyklen.at(-1), abschlusstest));
 }

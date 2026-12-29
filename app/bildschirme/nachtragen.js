@@ -7,7 +7,7 @@ import { schliesseMeldung, zeigeMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
 import { ladeProgramm } from '../programm.js';
 import { liesZeitfelder, zeichneZeitfelder } from '../zeitfelder.js';
-import { liesZuordnung, zeichneZuordnung } from '../zuordnung.js';
+import { findePlatz, liesZuordnung, zeichneZuordnung } from '../zuordnung.js';
 
 export function zeige(ort) {
   ort.innerHTML = `
@@ -45,7 +45,12 @@ function baueAuf(bereich, programm) {
 
   function aktualisiere() {
     bereich.querySelector('#methode').hidden = !(zuordnung.value in ARTEN);
-    hinweis.textContent = (liesZeitfelder(formular) ?? 0) > Date.now() ? 'Dieser Zeitpunkt liegt in der Zukunft.' : '';
+    const inZukunft = (liesZeitfelder(formular) ?? 0) > Date.now();
+    const beginntZyklus = !programm.begonnen && findePlatz(programm, zuordnung.value)?.einheit.zyklus === programm.zyklus;
+    hinweis.textContent = [
+      inZukunft && 'Dieser Zeitpunkt liegt in der Zukunft.',
+      beginntZyklus && `Damit beginnt Zyklus ${programm.zyklus}.`,
+    ].filter(Boolean).join(' ');
   }
   formular.addEventListener('change', aktualisiere);
   aktualisiere();

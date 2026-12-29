@@ -126,6 +126,16 @@ test('meldet ein einzelnes Training in der Einzahl', () => {
   assert.equal(importiere({}, { trainings: [eintrag('a')] }), '1 neues Training übernommen.');
 });
 
+// Der Bereich „tests“ enthält drei Arten, siehe testregeln.js.
+test('unterscheidet Testaufgaben, Tests und Fernziele', () => {
+  const aufgaben = ['a', 'b', 'c', 'd'].map((id) => eintrag(id, T1, { art: 'aufgabe' }));
+  const starttest = eintrag('test-1', T1, { art: 'test' });
+  const fernziel = eintrag('fernziel-a', T1, { art: 'fernziel' });
+  assert.equal(importiere({}, { tests: aufgaben }), '4 Testaufgaben übernommen.');
+  assert.equal(importiere({ tests: aufgaben }, { tests: [...aufgaben, starttest, fernziel] }), '1 neuer Test, 1 Fernziel übernommen.');
+  assert.equal(importiere({}, { tests: [...aufgaben, starttest] }), '1 neuer Test, 4 Testaufgaben übernommen.');
+});
+
 test('meldet den Buchplan mit der Zahl der Einheiten', () => {
   assert.equal(importiere({}, { uebungen: [eintrag('u')], buchplan: [eintrag('a'), eintrag('b')] }),
     'Buchplan mit 2 Einheiten übernommen.');

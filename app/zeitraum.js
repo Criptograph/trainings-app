@@ -2,7 +2,7 @@
 // Ein Zeitraum hat art, beginn und ende als Kalendertage. Nur bei Krankheit darf das Ende fehlen.
 import { verschiebeTag } from './kalender.js';
 
-// Die Zykluspause legt die App ab Schritt 10 selbst an. Sie hat hier nur einen Namen für den Verlauf.
+// Die Zykluspause legt die App beim Abschluss eines Zyklus selbst an. Sie hat hier nur einen Namen für den Verlauf.
 export const zeitraumArten = {
   krankheit: {
     name: 'Krankheit', tag: 'Krankheitstag',
@@ -17,6 +17,12 @@ export const zeitraumArten = {
 
 const TAG = /^20\d\d-\d\d-\d\d$/; // Ein vertipptes Jahr wie 0026 würde Tausende Wochen ergeben.
 export const istTag = (wert) => TAG.test(wert);
+
+// Für alles, was schon passiert ist: Bonus, Test, Körpergewicht. Antwort: was am Datum nicht stimmt, sonst leer
+export function pruefeTag(tag, heute) {
+  if (!istTag(tag)) return tag ? 'Prüfe das Jahr.' : 'Trage ein Datum ein.';
+  return tag > heute ? 'Dieser Tag liegt in der Zukunft.' : '';
+}
 
 const beruehrenSich = (a, b) => a.beginn <= (b.ende ?? '9') && b.beginn <= (a.ende ?? '9');
 

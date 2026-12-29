@@ -13,13 +13,24 @@ const SUPERWOCHE = 4; // Trainings
 const BONUS_ALS_ERSATZ = 2; // So viele Bonusaktivitäten ersetzen ein Training, aber höchstens eines.
 const ZYKLUSPAUSE_TAGE = 14;
 
+export const letzterPausentag = (beginn) => verschiebeTag(beginn, ZYKLUSPAUSE_TAGE - 1);
+
+// Zeiträume, wie sie wirklich gelten. Eine Zykluspause dauert höchstens 14 Tage und endet am Tag vor der ersten
+// Programmeinheit eines späteren Zyklus. Das wird nie gespeichert, deshalb stimmt es auch, wenn sich diese Einheit ändert.
+export function wirksameZeitraeume(zeitraeume, trainings) {
+  return zeitraeume.flatMap((zeitraum) => {
+    if (zeitraum.art !== 'zykluspause') return [zeitraum];
+    const { beginn, ende, zyklus = 1 } = zeitraum;
+    const spaetere = trainings.filter((training) => training.art === 'programm' && (training.zyklus ?? 1) > zyklus)
+      .map(({ datum }) => verschiebeTag(datum, -1));
+    const [letzter] = [letzterPausentag(beginn), ...(ende ? [ende] : []), ...spaetere].sort();
+    return letzter < beginn ? [] : [{ ...zeitraum, ende: letzter }];
+  });
+}
+
 // Antwort: Funktion, die sagt, ob ein Tag in einem Zeitraum dieser Art liegt
 function tageMit(art, zeitraeume) {
-  const passende = zeitraeume.filter((zeitraum) => zeitraum.art === art).map(({ beginn, ende }) => {
-    if (art !== 'zykluspause') return { beginn, ende };
-    const letzter = verschiebeTag(beginn, ZYKLUSPAUSE_TAGE - 1);
-    return { beginn, ende: ende < letzter ? ende : letzter };
-  });
+  const passende = zeitraeume.filter((zeitraum) => zeitraum.art === art);
   return (tag) => passende.some(({ beginn, ende }) => beginn <= tag && (!ende || tag <= ende));
 }
 
@@ -62,7 +73,7 @@ function istRueckkehrwoche(montag, istKrank) {
 //   fuerStreak und ziel: zum Beispiel 1 von 2. In der Rückkehrwoche zählen dafür auch Kurztrainings, und das Ziel ist 1.
 //   krank, pause, rueckkehr, superwoche: ja oder nein. vorher und streak: Streak vor und nach dieser Woche
 export function bewerteWochen({ trainings, bonus, zeitraeume }, heute) {
-  const { istKrank, istUrlaub, istPause } = leseZeitraeume(zeitraeume);
+  const { istKrank, istUrlaub, istPause } = leseZeitraeume(wirksameZeitraeume(zeitraeume, trainings));
   const zuViel = ueberTageslimit(bonus);
   const trainingsDerWoche = nachWochen(trainings);
   const bonusDerWoche = nachWochen(bonus.filter(({ id }) => !zuViel.has(id)));

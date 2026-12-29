@@ -1,17 +1,19 @@
-// Bonus, Krankheit, Urlaub und eigene Übungen eintragen, ändern und löschen, auf allen Bildschirmen gleich (Konzept, Kapitel 6.4 bis 6.6).
+// Bonus, Krankheit, Urlaub, Körpergewicht und eigene Übungen eintragen, ändern und löschen, auf allen Bildschirmen gleich
+// (Konzept, Kapitel 6.4 bis 6.6 und 7.3).
 //
 // stand: Ergebnis von ladeWochen(). danach(): zeichnet den Bildschirm neu, auch nach „Rückgängig“.
 // Der Bildschirm schließt die Meldung beim Verlassen mit schliesseEintragMeldung().
 import { aendereArt, entferneArt, neuerBonus, pruefeName } from './bonus.js';
-import { frageBonus, frageBonusart, frageEigeneUebung, frageZeitraum } from './eintragsfragen.js';
+import { frageBonus, frageBonusart, frageEigeneUebung, frageGewicht, frageZeitraum } from './eintragsfragen.js';
 import { alsDatum } from './format.js';
 import { beschreibeZeitraum } from './kalender.js';
+import { beschreibeGewicht, gewichtsAenderung, pruefeGewicht } from './koerpergewicht.js';
 import { schliesseMeldung, zeigeMeldung } from './meldung.js';
 import { loesche, speichere, speichereZusammen } from './speicher.js';
 import { ueberTageslimit } from './streak.js';
 import { aendereUebung, entferneUebungsart, pruefeUebungsname } from './uebungen.js';
 import { wocheMit } from './wochen.js';
-import { istTag, pruefeZeitraum, vorschlagFuerEnde, zeitraumArten } from './zeitraum.js';
+import { pruefeTag, pruefeZeitraum, vorschlagFuerEnde, zeitraumArten } from './zeitraum.js';
 
 const MELDUNG = 'eintrag';
 export const schliesseEintragMeldung = () => schliesseMeldung(MELDUNG);
@@ -61,17 +63,11 @@ export async function trageBonusEin(art, datum, stand, danach) {
   );
 }
 
-// Antwort: was am Datum nicht stimmt, sonst leer
-export function pruefeBonusDatum(datum, heute) {
-  if (!istTag(datum)) return datum ? 'Prüfe das Jahr.' : 'Trage ein Datum ein.';
-  return datum > heute ? 'Dieser Tag liegt in der Zukunft.' : '';
-}
-
 export async function aendereBonus(eintrag, { arten, heute }, danach) {
   const name = arten.nameVon(eintrag.artId);
   const { aktive } = arten;
   const auswahl = aktive.some(({ id }) => id === eintrag.artId) ? aktive : [{ id: eintrag.artId, name }, ...aktive];
-  const antwort = await frageBonus({ eintrag, arten: auswahl, heute, pruefe: ({ datum }) => pruefeBonusDatum(datum, heute) });
+  const antwort = await frageBonus({ eintrag, arten: auswahl, heute, pruefe: ({ datum }) => pruefeTag(datum, heute) });
   if (antwort === 'loeschen') {
     await entferne('bonusaktivitaeten', eintrag, `${name} gelöscht.`, danach);
   } else if (antwort) {
@@ -142,3 +138,24 @@ export async function bearbeiteZeitraum(zeitraum, { zeitraeume, heute }, danach,
 
 export const meldeGesund = (krankheit, stand, danach) =>
   bearbeiteZeitraum(krankheit, stand, danach, { ende: vorschlagFuerEnde(krankheit, stand.heute) });
+
+// Körpergewicht
+
+// eintrag: ein gespeicherter oder undefined für einen neuen. eintraege: alle gespeicherten
+export async function bearbeiteGewicht(eintrag, eintraege, heute, danach) {
+  const antwort = await frageGewicht({
+    eintrag: eintrag ?? { datum: heute }, heute, pruefe: (angaben) => pruefeGewicht(angaben, heute),
+  });
+  if (antwort === 'loeschen') {
+    await entferne('koerpergewicht', eintrag, `Gewicht vom ${alsDatum(eintrag.datum)} gelöscht.`, danach);
+  } else if (antwort) {
+    if (!await versuche(() => speichereZusammen(gewichtsAenderung(eintrag, antwort)))) return;
+    danach();
+    // Für jeden Tag gilt nur ein Gewicht. Stand dort schon eines, lässt es sich zurückholen.
+    const ersetztes = eintraege.find(({ id, datum }) => datum === antwort.datum && id !== eintrag?.id);
+    if (!ersetztes || ersetztes.kg === antwort.kg) return;
+    const bisherige = [ersetztes, eintrag].filter(Boolean).map((einer) => ['koerpergewicht', einer]);
+    mitRueckgaengig(`Für diesen Tag standen schon ${beschreibeGewicht(ersetztes.kg)} da. Jetzt sind es ${beschreibeGewicht(antwort.kg)}.`,
+      () => speichereZusammen(bisherige), danach);
+  }
+}

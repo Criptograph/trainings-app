@@ -2,12 +2,12 @@
 // Ein Tipp auf eine Bonusaktivität speichert sie sofort für das gewählte Datum.
 import { bild } from '../design.js';
 import { schliesseDialog } from '../dialoge.js';
-import { bearbeiteZeitraum, legeArtAn, pruefeBonusDatum, schliesseEintragMeldung, trageBonusEin } from '../eintraege.js';
+import { bearbeiteZeitraum, legeArtAn, schliesseEintragMeldung, trageBonusEin } from '../eintraege.js';
 import { alsDatum, alsTag, sicher } from '../format.js';
 import { beschreibeZeitraum } from '../kalender.js';
 import { beiNeuemTag } from '../neuertag.js';
 import { ladeWochen } from '../wochen.js';
-import { zeitraumArten } from '../zeitraum.js';
+import { pruefeTag, zeitraumArten } from '../zeitraum.js';
 
 export function zeige(ort) {
   let datum = alsTag(Date.now());
@@ -49,7 +49,7 @@ export function zeige(ort) {
   let beschaeftigt = false;
   const aktionen = {
     bonus: ({ id }) => {
-      if (!pruefeBonusDatum(datum, stand.heute)) return trageBonusEin(stand.arten.aktive.find((art) => art.id === id), datum, stand, lade);
+      if (!pruefeTag(datum, stand.heute)) return trageBonusEin(stand.arten.aktive.find((art) => art.id === id), datum, stand, lade);
       return feld.focus();
     },
     neu: () => legeArtAn(stand, lade),
@@ -90,7 +90,7 @@ const zeile = (angaben, name, zusatz, rechts) => `
   </button></li>`;
 
 function zeichne(orte, { arten, bonus, zeitraeume, heute }, datum) {
-  const hindernis = pruefeBonusDatum(datum, heute);
+  const hindernis = pruefeTag(datum, heute);
   orte.tag.textContent = hindernis || (datum === heute ? '' : `Du trägst für ${alsDatum(datum)} ein.`);
 
   const jeArt = Map.groupBy(bonus, ({ artId }) => artId);

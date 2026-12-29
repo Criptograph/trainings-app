@@ -9,6 +9,7 @@ import { schliesseMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
 import { ladeProgramm } from '../programm.js';
 import { waehleImportDatei } from '../uebertragung.js';
+import { oeffneZyklusWieder } from '../zyklusfragen.js';
 
 export function zeige(ort) {
   ort.innerHTML = '<header class="kopf"><h1>Plan</h1></header><div id="plan"></div>';
@@ -31,6 +32,7 @@ export function zeige(ort) {
     abschliessen: (block) => schliesseFrueherAb(block, programm.folgender),
     kuerzen: (block) => nimmVerlaengerungZurueck(block),
     oeffnen: (block) => oeffneWieder(block),
+    'zyklus-oeffnen': () => oeffneZyklusWieder(programm.zyklus - 1),
   };
   bereich.addEventListener('click', async ({ target }) => {
     const knopf = target.closest('[data-aktion]');
@@ -90,7 +92,7 @@ function beschreibeBlock({ abgeschlossen, plaetze, offen }, laeuft) {
 }
 
 function zeichne(bereich, programm, katalog) {
-  const { lage, bloecke, aktuell, naechster, erledigt, gesamt } = programm;
+  const { lage, bloecke, aktuell, naechster, erledigt, gesamt, zyklus, zyklen, begonnen } = programm;
   if (lage === 'ohne-plan') {
     bereich.innerHTML = `
       <p>Auf diesem Gerät ist noch kein Plan. Importiere die Plan-Datei oder einen Export von deinem anderen Gerät.</p>
@@ -112,8 +114,13 @@ function zeichne(bereich, programm, katalog) {
       </details>`;
   };
 
+  // Erst wenn im neuen Zyklus trainiert wurde, steht der alte endgültig fest.
+  const pause = begonnen ? '' : `
+    <p>Zyklus ${zyklus - 1} ist seit ${alsDatum(zyklen.at(-2).abschluss.ende)} abgeschlossen. Mit deiner nächsten Programmeinheit beginnt Zyklus ${zyklus}.</p>
+    <button class="knopf knopf-ruhig" type="button" data-aktion="zyklus-oeffnen">Zyklus ${zyklus - 1} wieder öffnen</button>`;
   bereich.innerHTML = `
-    <p><strong>${erledigt} von ${gesamt} Einheiten geschafft.</strong><br>Tippe auf eine Planwoche, um sie zu öffnen.</p>
+    ${pause}
+    <p><strong>${zyklus > 1 ? `Zyklus ${zyklus}: ` : ''}${erledigt} von ${gesamt} Einheiten geschafft.</strong><br>Tippe auf eine Planwoche, um sie zu öffnen.</p>
     ${bloecke.map((block) => {
       const wochen = Map.groupBy(block.plaetze.filter(({ runde }) => runde === 1), ({ einheit }) => einheit.planwoche);
       const zusatz = block.plaetze.filter(({ runde }) => runde > 1);

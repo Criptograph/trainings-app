@@ -1,20 +1,25 @@
-// Lädt Plan und Fortschritt und speichert Entscheidungen zu den Blöcken. Gerechnet wird in fortschritt.js.
-import { berechneFortschritt, persoenlicherPlan } from './fortschritt.js';
-import { alle, speichere } from './speicher.js';
-
-const ZYKLUS = 1; // Der Wechsel zum nächsten Zyklus kommt in Schritt 10.
+// Lädt Plan und Fortschritt und speichert Entscheidungen zu Blöcken und Zyklen.
+// Gerechnet wird in fortschritt.js und zyklus.js.
+import { alle, speichere, speichereZusammen } from './speicher.js';
+import { berechneProgramm, oeffneZyklus, schliesseZyklus } from './zyklus.js';
 
 export async function ladeProgramm() {
-  const [buchplan, abweichungen, entscheidungen, trainings] = await Promise.all(
-    ['buchplan', 'planabweichungen', 'blockentscheidungen', 'trainings'].map(alle));
-  const plan = persoenlicherPlan(buchplan, abweichungen);
-  return { plan, ...berechneFortschritt(plan, entscheidungen, trainings) };
+  const [buchplan, abweichungen, entscheidungen, trainings, zyklen, levelups, varianten] = await Promise.all(
+    ['buchplan', 'planabweichungen', 'blockentscheidungen', 'trainings', 'zyklen', 'levelups', 'varianten'].map(alle));
+  return berechneProgramm({ buchplan, abweichungen, entscheidungen, trainings, zyklen, levelups, varianten });
 }
 
-// Jeder Block hat höchstens einen Eintrag. Die feste Kennung verhindert doppelte auf zwei Geräten.
+// Jeder Block hat in jedem Zyklus höchstens einen Eintrag. Die feste Kennung verhindert doppelte auf zwei Geräten.
 // aenderung: { zusatz } für die Zahl der Zusatz-Einheiten, { abgeschlossen } für „weiter zum nächsten Block“
-export async function aendereBlock(nummer, aenderung) {
-  const id = `zyklus-${ZYKLUS}-block-${nummer}`;
+export async function aendereBlock({ zyklus, nummer }, aenderung) {
+  const id = `zyklus-${zyklus}-block-${nummer}`;
   const bisher = (await alle('blockentscheidungen')).find((eintrag) => eintrag.id === id);
-  await speichere('blockentscheidungen', { id, zyklus: ZYKLUS, block: nummer, zusatz: 0, abgeschlossen: false, ...bisher, ...aenderung });
+  await speichere('blockentscheidungen', { id, zyklus, block: nummer, zusatz: 0, abgeschlossen: false, ...bisher, ...aenderung });
+}
+
+export const speichereAbschluss = (nummer, tag) => speichereZusammen(schliesseZyklus(nummer, tag));
+
+export async function nimmAbschlussZurueck(nummer) {
+  const [zyklen, zeitraeume] = await Promise.all(['zyklen', 'zeitraeume'].map(alle));
+  await speichereZusammen(oeffneZyklus(nummer, { zyklen, zeitraeume }));
 }

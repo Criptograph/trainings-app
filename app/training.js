@@ -2,7 +2,7 @@
 //
 // Alle Funktionen geben ein neues Training zurück. Gespeichert wird es in laufend.js.
 // id: Kennung, unter der das Training später gespeichert wird. Sie steht von Anfang an fest, damit es nie doppelt entsteht.
-// art: 'programm', 'frei' oder 'kurz'. einheitId und runde (ab 2 für Zusatz-Einheiten) gibt es nur im Programm.
+// art: 'programm', 'frei' oder 'kurz'. einheitId, runde (ab 2 für Zusatz-Einheiten) und zyklus gibt es nur im Programm.
 // plan: die Gruppen, wie sie im Plan stehen. Bei freien Einheiten und Kurztrainings: wie der Nutzer sie zusammengestellt hat.
 // gruppen: was der Nutzer daraus gemacht hat.
 // dauern: tatsächliche Sekunden je Gruppe, null für ausgelassen, undefined für „kommt noch“
@@ -14,12 +14,13 @@
 import { alsTag } from './format.js';
 import { halteAn, neuerTimer, setzeFort, vergangen, zeitplan } from './timer.js';
 
-export function neuesTraining({ id, art = 'programm', runde, methode, gruppen: plan }, gruppen, { jetzt, teiler }) {
+export function neuesTraining({ id, art = 'programm', runde, zyklus, methode, gruppen: plan }, gruppen, { jetzt, teiler }) {
   return {
     id: crypto.randomUUID(),
     art,
     einheitId: id,
     runde,
+    zyklus,
     methode,
     plan: structuredClone(plan),
     gruppen: structuredClone(gruppen),
@@ -96,7 +97,7 @@ export const korrigiereDauer = (training, gruppe, sekunden) => ({
 
 // Das Training in der Form, in der es gespeichert wird (Konzept, Kapitel 10.1 und 10.2).
 // Summen und Vergleiche stehen nicht darin, sie werden immer neu berechnet.
-export function alsEintraege({ id, art, einheitId, runde = 1, methode, beginn, plan, gruppen, dauern, enden, saetze }) {
+export function alsEintraege({ id, art, einheitId, runde = 1, zyklus = 1, methode, beginn, plan, gruppen, dauern, enden, saetze }) {
   const alsZeit = (ms) => new Date(ms).toISOString();
   return {
     eintrag: {
@@ -104,6 +105,7 @@ export function alsEintraege({ id, art, einheitId, runde = 1, methode, beginn, p
       art,
       ...(einheitId !== undefined && { einheitId }),
       ...(runde > 1 && { runde }),
+      ...(zyklus > 1 && { zyklus }), // Trainings ohne Angabe gehören zum ersten Zyklus.
       methode,
       datum: alsTag(beginn),
       beginn: alsZeit(beginn),

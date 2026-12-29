@@ -43,3 +43,6 @@ export const entwuerfe = entwurfsliste('entwurf', (inhalt) =>
 
 // Gespeicherte Trainings, die gerade geändert werden, und Nachträge: siehe korrektur.js. Kennung: id des Trainings
 export const bearbeitungen = entwurfsliste('bearbeitungen');
+
+// Tests, die gerade eingetragen werden: { datum, felder }, siehe bildschirme/testeintrag.js. Kennung: id des Tests
+export const testentwuerfe = entwurfsliste('testentwuerfe');

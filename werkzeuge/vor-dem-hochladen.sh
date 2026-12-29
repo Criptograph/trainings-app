@@ -50,12 +50,21 @@ if ! node --test werkzeuge/tests/ > $protokoll 2>&1; then
 fi
 print "$(grep -E '^ℹ pass' $protokoll | tr -dc 0-9) Tests bestanden."
 
-# 4. Private Dateien
+# 4. Private Dateien. Ohne Antwort von Git ist nichts geprüft, dann darf hier nie „alles gut“ stehen.
+nicht_geprueft() {
+  print "FEHLER: Private Dateien nicht geprüft. $1\nBitte noch nicht hochladen."
+  exit 1
+}
 if ! xcode-select -p >/dev/null 2>&1 || [[ ! -d .git ]]; then
-  print "HINWEIS: Private Dateien nicht geprüft. Git fehlt, oder das Projekt ist noch nicht angelegt."
-  exit 0
+  nicht_geprueft "Git fehlt, oder das Projekt ist noch nicht angelegt."
 fi
-if { git ls-files; git ls-files --others --exclude-standard } | grep -iE 'konzept|plan\.json|export|stand\.md|claude|\.(json|csv|pdf|zip|md)$'; then
+if ! hochzuladen=$(git ls-files && git ls-files --others --exclude-standard); then
+  nicht_geprueft "Git läuft nicht, die Meldung steht darüber."
+fi
+if [[ $hochzuladen != *index.html* ]]; then
+  nicht_geprueft "Git kennt die Dateien der App nicht."
+fi
+if print -r -- $hochzuladen | grep -iE 'konzept|plan\.json|export|stand\.md|claude|\.(json|csv|pdf|zip|md)$'; then
   print "FEHLER: Diese Dateien dürfen nicht hochgeladen werden."
   exit 1
 fi

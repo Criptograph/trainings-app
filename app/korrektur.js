@@ -19,10 +19,10 @@ const alsMs = (zeit) => (zeit === undefined ? undefined : Date.parse(zeit));
 // Öffnen und Speichern
 
 export function oeffne({ eintrag, saetze }) {
-  const { id, art, einheitId, runde, methode, plan, datum, notiz = '', nachgetragen, tatsaechlich } = eintrag;
+  const { id, art, einheitId, runde, zyklus, methode, plan, datum, notiz = '', nachgetragen, tatsaechlich } = eintrag;
   const beginn = alsMs(eintrag.beginn);
   return {
-    id, art, einheitId, runde, methode, plan, beginn, datum, notiz, nachgetragen,
+    id, art, einheitId, runde, zyklus, methode, plan, beginn, datum, notiz, nachgetragen,
     pausen: alsMs(eintrag.ende) - beginn - trainierteSekunden(tatsaechlich) * 1000,
     gruppen: tatsaechlich.map(({ trainiertSekunden, ausgelassen, ...gruppe }) => gruppe),
     dauern: tatsaechlich.map(({ trainiertSekunden = 0, ausgelassen }) => (ausgelassen ? null : trainiertSekunden)),
@@ -32,9 +32,9 @@ export function oeffne({ eintrag, saetze }) {
   };
 }
 
-export const beginneNachtrag = ({ art, einheitId, runde, methode, gruppen, beginn }) => ({
+export const beginneNachtrag = ({ art, einheitId, runde, zyklus, methode, gruppen, beginn }) => ({
   id: crypto.randomUUID(),
-  art, einheitId, runde, methode, plan: gruppen, beginn,
+  art, einheitId, runde, zyklus, methode, plan: gruppen, beginn,
   datum: undefined, notiz: '', nachgetragen: true, pausen: 0,
   gruppen: structuredClone(gruppen),
   dauern: gruppen.map(({ dauerSekunden }) => dauerSekunden),
@@ -69,7 +69,7 @@ const inhalt = (eintrag) => JSON.stringify(Object.entries(ohne(eintrag, VERWALTE
 export function unterschiede(training, bisher) {
   const { eintrag, saetze } = baueEintraege(training);
   // Was die App nicht kennt, bleibt erhalten. Was wegfallen darf, kommt nur aus dem neuen Stand.
-  const neuer = bisher ? { ...ohne(bisher.eintrag, ['einheitId', 'runde', 'notiz', 'nachgetragen']), ...eintrag } : eintrag;
+  const neuer = bisher ? { ...ohne(bisher.eintrag, ['einheitId', 'runde', 'zyklus', 'notiz', 'nachgetragen']), ...eintrag } : eintrag;
 
   const alte = new Map((bisher?.saetze ?? []).map((satz) => [satz.id, satz]));
   const neueIds = new Set(saetze.map(({ id }) => id));
@@ -99,8 +99,8 @@ export function setzeBeginn(training, beginn) {
 }
 
 // gruppen: die Einheit, wie sie im Plan steht. Freie Einheiten behalten den Plan, nach dem trainiert wurde.
-export const ordneZu = (training, { art, einheitId, runde, gruppen }) =>
-  ({ ...training, art, einheitId, runde, plan: gruppen ?? training.plan });
+export const ordneZu = (training, { art, einheitId, runde, zyklus, gruppen }) =>
+  ({ ...training, art, einheitId, runde, zyklus, plan: gruppen ?? training.plan });
 
 // Übungen
 

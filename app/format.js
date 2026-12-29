@@ -14,6 +14,13 @@ export function alsDatum(tag) {
   return datum.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', ...jahr });
 }
 
+// „28. Dez.“, in anderen Jahren „28. Dez. 2025“. monat: 'long' schreibt ihn aus
+export function alsKurzdatum(tag, monat = 'short') {
+  const datum = new Date(`${tag}T12:00:00`);
+  const jahr = datum.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' };
+  return datum.toLocaleDateString('de-DE', { day: 'numeric', month: monat, ...jahr });
+}
+
 // 450 wird zu „7:30“
 export const alsUhr = (sekunden) =>
   `${Math.floor(sekunden / 60)}:${String(sekunden % 60).padStart(2, '0')}`;

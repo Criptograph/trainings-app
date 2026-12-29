@@ -930,7 +930,7 @@ input[type='range'] {
   border-top: 1px solid var(--linie);
 }
 
-.ergebnisse :is(button, a) {
+.ergebnisse :is(button, a, .zeile) {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -950,7 +950,7 @@ input[type='range'] {
   text-decoration: none;
 }
 
-.ergebnisse button:disabled {
+.ergebnisse :is(button:disabled, .zeile) {
   cursor: default;
 }
 
@@ -1314,6 +1314,179 @@ h2.abschnitt {
   margin: 4px 0;
 }
 
+/* Statistik */
+.kacheln {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 16px 12px;
+  margin: 0;
+}
+
+.kacheln div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.kacheln dt {
+  color: var(--text-leise);
+}
+
+.kacheln dd {
+  margin: 0;
+  font: 700 32px/1.1 var(--schrift-titel);
+}
+
+.unterteilung {
+  margin: 16px 0 8px;
+  font: 700 17px/1.3 var(--schrift-titel);
+}
+
+.unterteilung:first-of-type {
+  margin-top: 0;
+}
+
+/* Kurven. Text trägt Textfarben, nur Linie und Punkte haben eine eigene Rolle. */
+.kurve {
+  margin: 0 0 16px;
+  padding: 14px 14px 0;
+  background: var(--flaeche);
+  border-radius: var(--rundung-flaeche);
+}
+
+.kurve figcaption {
+  font: 700 17px/1.3 var(--schrift-titel);
+}
+
+.kurve-wert {
+  margin: 2px 0 6px;
+}
+
+.kurve-bild {
+  min-height: 160px;
+  touch-action: pan-y; /* Waagerecht ziehen liest Werte ab, senkrecht scrollt die Seite. */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.kurve svg {
+  display: block;
+}
+
+.kurve text {
+  fill: var(--text-leise);
+  font: 13px/1 var(--schrift);
+  font-variant-numeric: tabular-nums;
+}
+
+.kurve-strich {
+  stroke: var(--linie);
+  stroke-width: 1;
+}
+
+.kurve-linie {
+  fill: none;
+  stroke: var(--kurve);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kurve-ablesen {
+  stroke: var(--text-leise);
+  stroke-width: 1;
+}
+
+.kurve-punkt {
+  fill: var(--kurve);
+  stroke: var(--flaeche);
+  stroke-width: 2;
+}
+
+.tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabelle :is(th, td) {
+  padding: 8px 0;
+  border-top: 1px solid var(--linie);
+  text-align: right;
+}
+
+.tabelle :is(th, td):first-child {
+  padding-right: 12px;
+  text-align: left;
+}
+
+.tabelle th {
+  border-top: 0;
+  color: var(--text-leise);
+  font-weight: 400;
+}
+
+/* Test */
+.testwerte {
+  margin: 0;
+}
+
+.testwerte div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--linie);
+}
+
+.testwerte dt {
+  color: var(--text-leise);
+}
+
+.testwerte dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.testwerte small {
+  margin-left: 8px;
+  font-size: 15px;
+}
+
+.testwerte .geschafft {
+  color: var(--akzent);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.geschafft svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}
+
+.testaufgabe {
+  min-width: 0;
+  margin: 0 0 12px;
+  border: 0;
+}
+
+.testaufgabe legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font: 700 18px/1.3 var(--schrift-titel);
+}
+
+.testaufgabe legend + p {
+  clear: both;
+}
+
+#gewicht:empty {
+  display: none;
+}
+
 /* Gerätetest */
 .lage {
   margin: 0;
@@ -1367,10 +1540,12 @@ h2.abschnitt {
   align-items: center;
   gap: 12px;
   min-height: 48px;
+  padding: 6px 0;
   cursor: pointer;
 }
 
 .haken input {
+  flex: none; /* sonst drücken lange Texte das Kästchen zusammen */
   width: 26px;
   height: 26px;
   margin: 0;

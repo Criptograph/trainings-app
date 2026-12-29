@@ -13,6 +13,7 @@ import { bearbeitungen } from '../entwurf.js';
 import { alsDatum, alsTag, alsUhr, sicher } from '../format.js';
 import { schluesselVon } from '../fortschritt.js';
 import { ladeKatalog } from '../katalog.js';
+import { beschreibeGewicht, gewichtAm } from '../koerpergewicht.js';
 import {
   baueEintraege, entferneAus, ergaenzeIn, fuegeEin, holeZurueck, lassAus, oeffne, ordneZu, setzeBeginn, setzeVariante,
   stelleWiederholungen, tausche, unterschiede, verschiebe,
@@ -24,23 +25,24 @@ import { schliesseMeldung, zeigeMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
 import { ladeProgramm } from '../programm.js';
 import { regler } from '../regler.js';
+import { alle } from '../speicher.js';
 import { hatTrainiert, korrigiereDauer } from '../training.js';
 import { bausteinKnopf, frageBausteine, frageUebung } from '../uebungswahl.js';
 import { macheVerschiebbar } from '../verschieben.js';
 import { vergissSchritte } from '../zahlen.js';
 import { baueZahlenfeld } from '../zahlenfeld.js';
 import { liesZeitfelder, zeichneZeitfelder } from '../zeitfelder.js';
-import { liesZuordnung, zeichneZuordnung } from '../zuordnung.js';
+import { findePlatz, liesZuordnung, zeichneZuordnung } from '../zuordnung.js';
 import { zeichneErgebnisse, zeichneGesamt } from '../zusammenfassung.js';
 
 export function zeige(ort, id) {
   let verlassen = false;
   let raeumeAuf;
 
-  Promise.all([ladeTraining(id), bearbeitungen.lies(id), ladeProgramm(), ladeKatalog(), ladeHistorie()])
-    .then(([gespeichert, entwurf, programm, katalog, historie]) => {
+  Promise.all([ladeTraining(id), bearbeitungen.lies(id), ladeProgramm(), ladeKatalog(), ladeHistorie(), alle('koerpergewicht')])
+    .then(([gespeichert, entwurf, programm, katalog, historie, gewichte]) => {
       if (verlassen) return;
-      if (gespeichert || entwurf) raeumeAuf = baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie });
+      if (gespeichert || entwurf) raeumeAuf = baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewichte });
       else location.replace('#/verlauf');
     })
     .catch((fehler) => {
@@ -57,7 +59,7 @@ export function zeige(ort, id) {
   };
 }
 
-function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie }) {
+function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewichte }) {
   let training = entwurf ?? oeffne(gespeichert);
   let offene; // Gruppe, deren Zahlen und Übungen gerade zu sehen sind
   let beschaeftigt = false;
@@ -99,8 +101,8 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie }) {
 
   // Alles, was von Datum und Zuordnung abhängt. Die Felder selbst bleiben stehen, sonst schließt sich auf dem iPhone die Auswahl.
   function aktualisiere() {
-    const zuordnung = schluesselVon(training);
-    const platz = programm.bloecke.flatMap(({ plaetze }) => plaetze).find(({ schluessel }) => schluessel === zuordnung);
+    const platz = findePlatz(programm, schluesselVon(training));
+    const gewicht = gewichtAm(gewichte, alsTag(training.beginn));
     const erledigtVon = platz?.training && platz.training.id !== id ? platz.training : undefined;
     const hindernis = findeHindernis();
     finde('#name').textContent = nenneTraining(training, programm.plan);
@@ -109,6 +111,7 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie }) {
       ? zeichneGesamt(training, katalog, andere, 'Davor gibt es kein gleiches Training zum Vergleichen.')
       : '';
     finde('#levelups').textContent = gespeicherteLevelups();
+    finde('#gewicht').textContent = gewicht ? `Körpergewicht an dem Tag: ${beschreibeGewicht(gewicht.kg)}` : '';
     finde('#zuordnung-hinweis').textContent = erledigtVon
       ? `Diese Einheit ist schon durch dein Training vom ${alsDatum(erledigtVon.datum)} erledigt. Wähle eine andere, wenn dieses Training im Programm zählen soll.`
       : '';
@@ -131,6 +134,7 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie }) {
       <p class="vorschau-angaben leise" id="angaben"></p>
       <div id="gesamt"></div>
       <p id="levelups"></p>
+      <p class="leise" id="gewicht"></p>
       ${training.gruppen.length > 0
         ? zeichneErgebnisse(training, [...training.gruppen.keys()], katalog, { historie: andere, zurueckholen: 'Doch gemacht' })
         : '<p>Hier ist noch keine Übung. Füge mindestens eine hinzu.</p>'}

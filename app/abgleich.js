@@ -77,8 +77,13 @@ const NAMEN = {
   zeitraeume: ['1 neuer Zeitraum', (zahl) => `${zahl} neue Zeiträume`],
   koerpergewicht: ['1 neuer Gewichtseintrag', (zahl) => `${zahl} neue Gewichtseinträge`],
   tests: ['1 neuer Test', (zahl) => `${zahl} neue Tests`],
+  aufgabe: ['1 Testaufgabe', (zahl) => `${zahl} Testaufgaben`],
+  fernziel: ['1 Fernziel', (zahl) => `${zahl} Fernziele`],
   levelups: ['1 Level-up', (zahl) => `${zahl} Level-ups`],
 };
+
+// Im Bereich „tests“ liegen auch die Aufgaben und die Fernziele (siehe testregeln.js). Sie haben eigene Namen.
+const namensgruppe = ({ bereich, nachher }) => (bereich === 'tests' && Object.hasOwn(NAMEN, nachher.art) ? nachher.art : bereich);
 
 export function beschreibeImport(aenderungen) {
   const neue = aenderungen.filter(({ vorher, nachher }) => !vorher && !nachher.geloescht);
@@ -90,8 +95,8 @@ export function beschreibeImport(aenderungen) {
     nachher.geloescht && (vorher ? !vorher.geloescht : bereich === 'bonusarten'));
   const geaenderte = zaehlbare.filter(({ vorher, nachher }) => vorher && !nachher.geloescht);
 
-  const teile = Object.entries(NAMEN).flatMap(([bereich, [einzahl, mehrzahl]]) => {
-    const zahl = neue.filter((aenderung) => aenderung.bereich === bereich).length;
+  const teile = Object.entries(NAMEN).flatMap(([gruppe, [einzahl, mehrzahl]]) => {
+    const zahl = neue.filter((aenderung) => namensgruppe(aenderung) === gruppe).length;
     if (zahl === 0) return [];
     return [zahl === 1 ? einzahl : mehrzahl(zahl)];
   });

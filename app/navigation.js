@@ -15,12 +15,15 @@ import * as nachtragen from './bildschirme/nachtragen.js';
 import * as bearbeiten from './bildschirme/bearbeiten.js';
 import * as eintragen from './bildschirme/eintragen.js';
 import * as bildvorschau from './bildschirme/bildvorschau.js';
+import * as uebung from './bildschirme/uebung.js';
+import * as test from './bildschirme/test.js';
+import * as testeintrag from './bildschirme/testeintrag.js';
 
 // Jeder Bildschirm hat eine Funktion zeige(ort, angabe). angabe ist der Teil der Adresse hinter dem Namen, sonst leer.
 // Sie darf eine Funktion zurückgeben, die beim Verlassen aufräumt.
 const bildschirme = {
   start, plan, verlauf, statistik, einstellungen, geraetetest, vorschau, training, schnelltest,
-  anderes, planeinheit, nachtragen, bearbeiten, eintragen, bildvorschau,
+  anderes, planeinheit, nachtragen, bearbeiten, eintragen, bildvorschau, uebung, test, testeintrag,
 };
 
 const reiter = [
