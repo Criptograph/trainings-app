@@ -1,26 +1,30 @@
 // Timer, Zahlen und Zusammenfassung (Konzept, Kapitel 4, 9.4 und 9.5).
 import { letzteNachbrennerDauer } from '../auswertung.js';
-import { schliesseAuswahl, waehleUebung } from '../auswahl.js';
+import { schliesseAuswahl } from '../auswahl.js';
 import { bild } from '../design.js';
 import { frageDesign } from '../designauswahl.js';
 import {
   frageAbbruch, frageDauer, frageNachbrennerDauer, frageNurHeute, frageVerwerfen, schliesseDialog,
 } from '../dialoge.js';
-import { beschreibeAbweichung, beschreibeUmfang, naechsteNachbrennerDauer, ordneAuswahl } from '../einheit.js';
+import { beschreibeAbweichung, beschreibeUmfang, naechsteNachbrennerDauer } from '../einheit.js';
+import { schliesseEintragMeldung } from '../eintraege.js';
 import { alsUhr } from '../format.js';
 import { planAenderung, schluesselVon } from '../fortschritt.js';
 import { ladeKatalog } from '../katalog.js';
 import { ladeHistorie, laufendesTraining, machBereit, merkeTraining, schliesseTrainingAb } from '../laufend.js';
+import { buchVariantenVon } from '../levelup.js';
+import { feiere, frageLevelups } from '../levelupfragen.js';
 import { schliesseMeldung, zeigeMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
 import { ladeProgramm } from '../programm.js';
 import { istVergessen, signal, standVon, vergangen } from '../timer.js';
 import { spieleTon, weckeTon } from '../ton.js';
 import {
-  aktuelleGruppe, aktuelleNummer, beendeUebung, beendeVorzeitig, brichVorlaufAb, halteUebungAn, hatTrainiert,
+  aktuelleGruppe, aktuelleNummer, alsEintraege, beendeUebung, beendeVorzeitig, brichVorlaufAb, halteUebungAn, hatTrainiert,
   holeUebungZurueck, istAusgelassen, istFertig, korrigiereDauer, lassUebungAus, setzeUebungFort,
   starteUebung, zeitplanVon,
 } from '../training.js';
+import { frageUebung } from '../uebungswahl.js';
 import { bildschirmFrei } from '../wach.js';
 import { ladeWochen } from '../wochen.js';
 import { zeichneNachTraining } from '../wochenanzeige.js';
@@ -55,7 +59,7 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
   let training = geladenes;
   let bearbeitete; // Gruppe, deren Zahlen und Dauer der Nutzer nach dem Beenden ändert
   let gesperrtBis = 0;
-  let speichert = false;
+  let schliesstAb = false;
   const jetzigerStand = () => training.timer && vergangen(training.timer, Date.now());
   let bisher = jetzigerStand(); // Stand der letzten Prüfung in Millisekunden, damit jeder Ton nur einmal kommt
 
@@ -302,35 +306,52 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
     });
   }
 
-  // Weicht das Training vom Plan ab, entscheidet der Nutzer einmal am Ende (Konzept, Kapitel 3.3).
-  // Ausgelassene Übungen zählen nicht als Abweichung. Sie bleiben im Plan.
+  // Alle Fragen kommen vor dem Speichern, in der Reihenfolge aus dem Konzept (Kapitel 9.5).
+  // Schließt der Nutzer eine davon, bleibt die Zusammenfassung stehen, und es ist noch nichts gespeichert.
   async function schliesseAb() {
-    const { art, plan, gruppen, einheitId } = training;
-    const aenderungen = art === 'programm' ? beschreibeAbweichung(plan, gruppen, katalog.nameVon) : [];
-    if (aenderungen.length === 0) {
-      speichere(false);
-      return;
+    schliesstAb = true;
+    try {
+      const einheiten = (await ladeProgramm().catch(() => undefined))?.plan ?? [];
+      const levelups = await frageLevelups({
+        training: alsEintraege(training).eintrag, andere: historie, katalog, buchVarianten: buchVariantenVon(einheiten, training),
+      });
+      const antwort = levelups && await fragePlan(einheiten);
+      if (antwort) await speichere(levelups, antwort === 'immer');
+    } finally {
+      schliesstAb = false;
     }
-    const nummer = (await ladeProgramm().catch(() => undefined))?.plan.find(({ id }) => id === einheitId)?.nummer;
-    const antwort = await frageNurHeute({ einheit: nummer ? `Einheit ${nummer}` : 'diese Einheit', aenderungen });
-    if (antwort) speichere(antwort === 'immer');
   }
 
-  async function speichere(abJetztImmer) {
-    speichert = true;
+  // Weicht das Training vom Plan ab, entscheidet der Nutzer einmal am Ende (Konzept, Kapitel 3.3).
+  // Ausgelassene Übungen zählen nicht als Abweichung. Sie bleiben im Plan.
+  // Antwort: 'heute', 'immer' oder undefined, wenn der Nutzer die Frage schließt
+  async function fragePlan(einheiten) {
+    const { art, plan, gruppen, einheitId } = training;
+    const aenderungen = art === 'programm' ? beschreibeAbweichung(plan, gruppen, katalog.nameVon) : [];
+    if (aenderungen.length === 0) return 'heute';
+    const nummer = einheiten.find(({ id }) => id === einheitId)?.nummer;
+    return await frageNurHeute({ einheit: nummer ? `Einheit ${nummer}` : 'diese Einheit', aenderungen });
+  }
+
+  async function speichere(levelups, abJetztImmer) {
+    schliesstAb = true;
     try {
       const einheit = abJetztImmer && (await ladeProgramm()).plan.find(({ id }) => id === training.einheitId);
-      await schliesseTrainingAb(training, einheit ? planAenderung(einheit, training.gruppen) : []);
+      await schliesseTrainingAb(training, [
+        ...levelups.map((levelup) => ['levelups', levelup]),
+        ...(einheit ? planAenderung(einheit, training.gruppen) : []),
+      ]);
     } catch (fehler) {
-      speichert = false;
+      schliesstAb = false;
       zeigeMeldung({
         id: 'training-ende',
         text: `Das Training konnte nicht gespeichert werden (${fehler?.name}). Deine Zahlen sind noch da.`,
         knopf: 'Noch einmal versuchen', // Die Meldung verdeckt den Knopf „Fertig“.
-        aktion: () => speichere(abJetztImmer),
+        aktion: () => speichere(levelups, abJetztImmer),
       });
       return;
     }
+    await feiere(levelups, katalog);
     location.replace('#/start');
     zeigeMeldung({ id: 'training-ende', text: 'Training gespeichert.' });
   }
@@ -358,9 +379,8 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
     nachbrenner: async () => {
       const gruppe = aktuelleNummer(training);
       const bereich = katalog.bereichVon(training.gruppen[gruppe].uebungen[0].varianteId);
-      const varianteId = await waehleUebung({
-        titel: 'Zweite Übung wählen',
-        bereiche: ordneAuswahl(katalog.uebungen, katalog.varianten, [bereich].filter(Boolean)),
+      const varianteId = await frageUebung({
+        katalog, historie, gruppen: training.gruppen, titel: 'Zweite Übung wählen', zuerst: [bereich],
       });
       if (!varianteId) return;
       const mindestens = () => naechsteNachbrennerDauer(0, jetzigerStand() / 1000);
@@ -409,7 +429,7 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
       });
     }
     const knopf = target.closest('[data-aktion]');
-    if (knopf && !speichert && performance.now() >= gesperrtBis) aktionen[knopf.dataset.aktion](knopf.dataset);
+    if (knopf && !schliesstAb && performance.now() >= gesperrtBis) aktionen[knopf.dataset.aktion](knopf.dataset);
   }
 
   function beiRueckkehr() {
@@ -429,6 +449,7 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
     document.removeEventListener('visibilitychange', beiRueckkehr);
     schliesseAuswahl();
     schliesseDialog();
+    schliesseEintragMeldung();
     bildschirmFrei();
   };
 }

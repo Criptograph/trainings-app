@@ -1,9 +1,12 @@
 // Eine Einheit vor dem Training, alles änderbar (Konzept, Kapitel 9.3).
 // Adresse: „#/vorschau/einheit-03“ für eine Einheit aus dem Programm, „#/vorschau/frei“ und „#/vorschau/kurz“ für eigene.
+import { ladeLevelups } from '../archiv.js';
 import { schliesseAuswahl } from '../auswahl.js';
 import { ARTEN } from '../bezeichnung.js';
 import { bild } from '../design.js';
+import { schliesseDialog } from '../dialoge.js';
 import { baueEditor } from '../editor.js';
+import { schliesseEintragMeldung } from '../eintraege.js';
 import { gesamtDauer, weichtAb } from '../einheit.js';
 import { entwuerfe } from '../entwurf.js';
 import { alsMinuten, sicher } from '../format.js';
@@ -32,7 +35,9 @@ export function zeige(ort, schluessel) {
   return () => {
     verlassen = true;
     schliesseAuswahl();
+    schliesseDialog();
     schliesseMeldung('vorschau');
+    schliesseEintragMeldung();
   };
 }
 
@@ -44,8 +49,8 @@ const LOS = (gruppen) =>
   `<div class="los-leiste"><button class="knopf" type="button" data-aktion="los" ${gruppen.length === 0 ? 'disabled' : ''}>Los</button></div>`;
 
 async function baueAuf(bereich, schluessel, eigene, istVerlassen) {
-  const [laufendes, programm, katalog, historie] = await Promise.all([
-    laufendesTraining(), ladeProgramm(), ladeKatalog(), ladeHistorie(),
+  const [laufendes, programm, katalog, historie, levelups] = await Promise.all([
+    laufendesTraining(), ladeProgramm(), ladeKatalog(), ladeHistorie(), ladeLevelups(),
   ]);
   const offene = programm.aktuell?.offen ?? [];
   const platz = schluessel ? offene.find((einer) => einer.schluessel === schluessel) : programm.naechster;
@@ -53,14 +58,14 @@ async function baueAuf(bereich, schluessel, eigene, istVerlassen) {
   if (istVerlassen()) return;
   if (laufendes) location.replace('#/training');
   else if (programm.lage === 'ohne-plan' || (!eigene && !platz)) location.replace('#/start');
-  else if (eigene) baueEigene(bereich, schluessel, entwurf, { katalog, historie });
-  else baueProgrammeinheit(bereich, platz, entwurf, { katalog, historie });
+  else if (eigene) baueEigene(bereich, schluessel, entwurf, { katalog, historie, levelups });
+  else baueProgrammeinheit(bereich, platz, entwurf, { katalog, historie, levelups });
 }
 
-function baueProgrammeinheit(bereich, { schluessel, einheit, runde }, entwurf, { katalog, historie }) {
+function baueProgrammeinheit(bereich, { schluessel, einheit, runde }, entwurf, { katalog, historie, levelups }) {
   const { methode, planwoche, tag } = einheit;
   const editor = baueEditor(bereich, {
-    methode, katalog, historie,
+    methode, katalog, historie, levelups,
     bereiche: katalog.bereicheAus(einheit.bereich),
     gruppen: entwurf?.gruppen ?? einheit.gruppen,
     zeichneKopf: (gruppen) => `
@@ -83,7 +88,7 @@ function baueProgrammeinheit(bereich, { schluessel, einheit, runde }, entwurf, {
 }
 
 // Freie Einheiten und Kurztrainings: zuerst die Methode, dann die Übungen
-function baueEigene(bereich, art, entwurf, { katalog, historie }) {
+function baueEigene(bereich, art, entwurf, { katalog, historie, levelups }) {
   const kurz = art === 'kurz';
 
   function beginne(neuer) {
@@ -118,7 +123,7 @@ function baueEigene(bereich, art, entwurf, { katalog, historie }) {
 
   function stelleZusammen(ort, { methode, gruppen: anfang }) {
     baueEditor(ort, {
-      methode, kurz, katalog, historie, bereiche: [], gruppen: anfang,
+      methode, kurz, katalog, historie, levelups, bereiche: [], gruppen: anfang,
       zeichneKopf: (gruppen) => `
         <h2>${ARTEN[art]}</h2>
         <p class="vorschau-angaben">

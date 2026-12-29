@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { summeVon } from '../../app/auswertung.js';
 import {
-  beginneNachtrag, entferneAus, ergaenzeIn, fuegeEin, holeZurueck, lassAus, markiereGeloescht, oeffne, ordneZu, setzeBeginn, stelleWiederholungen,
+  beginneNachtrag, entferneAus, ergaenzeIn, fuegeEin, holeZurueck, lassAus, markiereGeloescht, oeffne, ordneZu, setzeBeginn, setzeVariante, stelleWiederholungen,
   tausche, unterschiede, verschiebe,
 } from '../../app/korrektur.js';
 import { korrigiereDauer } from '../../app/training.js';
@@ -251,4 +251,20 @@ test('Löschen markiert das Training und alle seine Sätze, Rückgängig stellt 
   const zurueck = markiereGeloescht(gespeichert(), false);
   assert.ok(zurueck.every(([, eintrag]) => !Object.hasOwn(eintrag, 'geloescht')));
   assert.equal(zurueck[1][1].wiederholungen, 1);
+});
+
+test('ein Level-up gehört zu seinem Training und wird mit ihm gelöscht und zurückgeholt', () => {
+  const mitLevelup = { ...gespeichert(), levelups: [{ id: 'levelup-t1-a', trainingId: 't1', neueVarianteId: 'a' }] };
+  const levelups = (geloescht) => markiereGeloescht(mitLevelup, geloescht).filter(([bereich]) => bereich === 'levelups').map(([, eintrag]) => eintrag);
+  assert.deepEqual(levelups(true), [{ id: 'levelup-t1-a', trainingId: 't1', neueVarianteId: 'a', geloescht: true }]);
+  assert.deepEqual(levelups(false), [{ id: 'levelup-t1-a', trainingId: 't1', neueVarianteId: 'a' }]);
+});
+
+// Bausteine nachträglich setzen
+
+test('andere Bausteine nach dem Training: die Zahlen bleiben und gehören zur neuen Variante', () => {
+  const aenderungen = schreibt(setzeVariante(offen(), 0, 0, 'a-5kg'));
+  assert.deepEqual(kurz(saetzeAus(aenderungen)), [['t1-0-0-1', 'a-5kg', 1, false], ['t1-0-0-2', 'a-5kg', 2, false]]);
+  assert.equal(eintragAus(aenderungen).tatsaechlich[0].uebungen[0].varianteId, 'a-5kg');
+  assert.deepEqual(eintragAus(aenderungen).plan, PLAN);
 });

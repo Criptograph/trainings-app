@@ -1,13 +1,15 @@
-// Übungen einer Einheit als Karten: tauschen, hinzufügen, entfernen, verschieben, Dauer ändern (Konzept, Kapitel 3.3).
+// Übungen einer Einheit als Karten: Bausteine setzen, tauschen, hinzufügen, entfernen, verschieben, Dauer ändern (Konzept, Kapitel 3.3).
 // Die Vorschau und der persönliche Plan benutzen denselben Baustein.
 import { istNachbrenner, letzteNachbrennerDauer, letzteReihe, zaehltDoppelt } from './auswertung.js';
-import { waehleUebung } from './auswahl.js';
+import { beschreibeBestwert, bestwertVon } from './bestwerte.js';
 import {
-  aendereDauer, aendereWiederholungen, beschreibeUmfang, entferneNachbrenner, entferneUebung, ergaenzeUebung,
-  fuegeGruppeHinzu, ordneAuswahl, tauscheUebung, verschiebeEintrag, verschiebeGruppe, verschiebeUebung,
+  aendereDauer, aendereVariante, aendereWiederholungen, beschreibeUmfang, entferneNachbrenner, entferneUebung, ergaenzeUebung,
+  fuegeGruppeHinzu, tauscheUebung, verschiebeEintrag, verschiebeGruppe, verschiebeUebung,
 } from './einheit.js';
 import { alsUhr, sicher } from './format.js';
+import { erreichteVariante } from './levelup.js';
 import { regler } from './regler.js';
+import { bausteinKnopf, frageBausteine, frageUebung, nenneBausteine } from './uebungswahl.js';
 import { macheVerschiebbar } from './verschieben.js';
 import { beschreibeReihe } from './zahlen.js';
 
@@ -17,36 +19,69 @@ import { beschreibeReihe } from './zahlen.js';
 // zeichneKopf, zeichneFuss: Funktionen, die zu den Gruppen das HTML darüber und darunter liefern
 // beiAenderung(gruppen): nach jeder Änderung
 // aktionen: weitere Knöpfe aus Kopf und Fuß, jede Funktion bekommt die Gruppen
+// levelups: nur in der Vorschau. Steht im Plan noch die leichtere Variante, bietet die Karte die erreichte an.
 // Antwort: { uebernimm }, damit der Bildschirm die Gruppen auch von außen setzen kann
 export function baueEditor(ort, {
-  methode, bereiche, kurz, gruppen: anfang, katalog, historie, zeichneKopf, zeichneFuss, beiAenderung, aktionen: weitere,
+  methode, bereiche, kurz, gruppen: anfang, katalog, historie, levelups = [], zeichneKopf, zeichneFuss, beiAenderung, aktionen: weitere,
 }) {
   let gruppen = anfang;
   let offeneGruppe;
+
+  const kleineZeile = (text) => (text ? `<small class="leise">${text}</small>` : '');
 
   // Zahlen vom letzten Mal (Kapitel 9.3). Im Zirkel gelten die Runden für alle Übungen zusammen.
   const zuletzt = ({ varianteId }, stelle) => {
     const reihe = letzteReihe(historie, { methode, varianteId, stelle }) ?? [];
     const text = beschreibeReihe(methode, reihe, zaehltDoppelt(methode, katalog.istEinseitig(varianteId)));
-    return text ? `<small class="leise">Zuletzt ${text}</small>` : '';
+    return kleineZeile(text && `Zuletzt ${text}`);
   };
 
-  const namen = (uebungen) => uebungen.map((uebung, stelle) =>
-    `<span>${katalog.alsHtml(uebung)}${methode === 'zirkel' ? '' : zuletzt(uebung, stelle)}</span>`).join('')
-    + (methode === 'zirkel' && uebungen.length > 0 ? zuletzt(uebungen[0], 0) : '');
+  const wurdeTrainiert = (varianteId) => {
+    const { uebungId } = katalog.varianteVon(varianteId) ?? {};
+    return historie.some(({ tatsaechlich }) => tatsaechlich.some(({ ausgelassen, uebungen }) => !ausgelassen
+      && uebungen.some((uebung) => katalog.varianteVon(uebung.varianteId)?.uebungId === uebungId)));
+  };
+
+  // Jede Variante hat mit jeder Methode ihren eigenen Bestwert (Kapitel 5.2).
+  const bestwert = ({ varianteId }) => {
+    const leistung = bestwertVon(historie, { methode, varianteId, istEinseitig: katalog.istEinseitig });
+    if (leistung) return `Bestwert ${beschreibeBestwert(leistung)}`;
+    return nenneBausteine(katalog, varianteId) && wurdeTrainiert(varianteId) ? 'Noch kein Bestwert' : '';
+  };
+
+  function namen(uebungen) {
+    const bestwerte = uebungen.map(bestwert);
+    const imZirkel = methode === 'zirkel' && uebungen.length > 0;
+    const gemeinsam = imZirkel && new Set(bestwerte).size === 1;
+    return uebungen.map((uebung, stelle) => `<span>${katalog.alsHtml(uebung)}${imZirkel ? '' : zuletzt(uebung, stelle)}${
+      gemeinsam ? '' : kleineZeile(bestwerte[stelle])}</span>`).join('')
+      + (imZirkel ? zuletzt(uebungen[0], 0) : '') + (gemeinsam ? kleineZeile(bestwerte[0]) : '');
+  }
 
   const uebungAendern = (uebung, stelle, einzige) => `
     <div class="aendern-uebung">
       ${einzige ? '' : `<p>${katalog.alsHtml(uebung)}</p>`}
       ${methode === 'zirkel' ? regler('wiederholungen', stelle, `${sicher(uebung.wiederholungen)} ×`, 'Wiederholungen', ['Eine Wiederholung weniger', 'Eine Wiederholung mehr']) : ''}
+      ${bausteinKnopf(katalog, uebung.varianteId, stelle)}
       <div class="knopf-paar">
         <button class="knopf knopf-ruhig" type="button" data-aktion="tauschen" data-stelle="${stelle}">Tauschen</button>
         <button class="knopf knopf-ruhig" type="button" data-aktion="entfernen" data-stelle="${stelle}">Entfernen</button>
       </div>
     </div>`;
 
+  // Der Plan ändert sich nach einem Level-up nicht von selbst. Ein Tipp genügt, um die erreichte Variante wieder einzusetzen.
+  const angebot = ({ varianteId }, stelle, uebungen) => {
+    const erreichte = erreichteVariante(levelups, varianteId, katalog.varianteVon);
+    if (!erreichte) return '';
+    const bausteine = nenneBausteine(katalog, erreichte);
+    const wieder = bausteine ? `Wieder mit ${bausteine}` : 'Wieder ohne Bausteine';
+    return `<button class="knopf knopf-ruhig" type="button" data-aktion="angebot" data-stelle="${stelle}" data-variante="${sicher(erreichte)}">${
+      sicher(uebungen.length > 1 ? `${katalog.uebungVon(varianteId).name}: ${wieder}` : wieder)}</button>`;
+  };
+
   const karte = ({ dauerSekunden, uebungen }, nummer) => `
-    <details class="karte" data-gruppe="${nummer}" ${nummer === offeneGruppe ? 'open' : ''}>
+    <div class="karte-platz" data-gruppe="${nummer}">
+    <details class="karte" ${nummer === offeneGruppe ? 'open' : ''}>
       <summary>
         <span class="karte-uebungen">${namen(uebungen)}</span>
         <span class="karte-dauer">${alsUhr(dauerSekunden)}<small class="wenn-zu">Ändern</small><small class="wenn-offen">Fertig</small></span>
@@ -56,7 +91,9 @@ export function baueEditor(ort, {
       ${methode === 'stufenintervall' && uebungen.length < 2 ? '<button class="knopf knopf-ruhig" type="button" data-aktion="nachbrenner">Nachbrenner einbauen</button>' : ''}
       <p class="leise">${istNachbrenner(methode, { uebungen }) ? 'Nachbrenner, Dauer für beide Übungen' : 'Dauer'}</p>
       ${regler('dauer', 0, alsUhr(dauerSekunden), beschreibeUmfang(methode, dauerSekunden), ['Kürzer', 'Länger'])}
-    </details>`;
+    </details>
+    ${uebungen.map(angebot).join('')}
+    </div>`;
 
   function zeichne() {
     const verschiebbar = methode === 'zirkel' ? gruppen[0]?.uebungen.length > 1 : gruppen.length > 1;
@@ -83,8 +120,7 @@ export function baueEditor(ort, {
     beiAenderung(gruppen);
   }
 
-  const frageUebung = (titel, zuerst, aktuell) =>
-    waehleUebung({ titel, aktuell, bereiche: ordneAuswahl(katalog.uebungen, katalog.varianten, zuerst.filter(Boolean)) });
+  const waehle = (titel, zuerst, aktuell) => frageUebung({ katalog, historie, gruppen, titel, zuerst, aktuell });
 
   const aktionen = {
     dauer: (gruppe, stelle, richtung, knopf) => uebernimm(aendereDauer(gruppen, gruppe, methode, richtung), knopf),
@@ -96,24 +132,29 @@ export function baueEditor(ort, {
       if (neu.length < gruppen.length) offeneGruppe = undefined;
       uebernimm(neu);
     },
+    bausteine: async (gruppe, stelle, richtung, knopf) => {
+      const neue = await frageBausteine({ katalog, historie, gruppen, varianteId: gruppen[gruppe].uebungen[stelle].varianteId });
+      if (neue) uebernimm(aendereVariante(gruppen, gruppe, stelle, neue), knopf);
+    },
+    angebot: (gruppe, stelle, richtung, { dataset }) => uebernimm(aendereVariante(gruppen, gruppe, stelle, dataset.variante)),
     tauschen: async (gruppe, stelle) => {
       const { varianteId: aktuell } = gruppen[gruppe].uebungen[stelle];
-      const neue = await frageUebung('Übung tauschen', [katalog.bereichVon(aktuell)], aktuell);
+      const neue = await waehle('Übung tauschen', [katalog.bereichVon(aktuell)], aktuell);
       if (neue && neue !== aktuell) uebernimm(tauscheUebung(gruppen, gruppe, stelle, neue));
     },
     ergaenzen: async (gruppe) => {
-      const neue = await frageUebung('Zweite Übung wählen', bereiche);
+      const neue = await waehle('Zweite Übung wählen', bereiche);
       if (neue) uebernimm(ergaenzeUebung(gruppen, gruppe, neue));
     },
     nachbrenner: async (gruppe) => {
-      const neue = await frageUebung('Zweite Übung wählen', [katalog.bereichVon(gruppen[gruppe].uebungen[0].varianteId)]);
+      const neue = await waehle('Zweite Übung wählen', [katalog.bereichVon(gruppen[gruppe].uebungen[0].varianteId)]);
       if (neue) uebernimm(ergaenzeUebung(gruppen, gruppe, neue, letzteNachbrennerDauer(historie)));
     },
     hinzufuegen: async () => {
-      const neue = await frageUebung(methode === 'supersatz' ? 'Erste Übung wählen' : 'Übung hinzufügen', bereiche);
+      const neue = await waehle(methode === 'supersatz' ? 'Erste Übung wählen' : 'Übung hinzufügen', bereiche);
       if (!neue) return;
       const neu = fuegeGruppeHinzu(gruppen, methode, neue, kurz);
-      const zweite = methode === 'supersatz' ? await frageUebung('Zweite Übung wählen', bereiche) : undefined;
+      const zweite = methode === 'supersatz' ? await waehle('Zweite Übung wählen', bereiche) : undefined;
       uebernimm(zweite ? ergaenzeUebung(neu, neu.length - 1, zweite) : neu);
     },
   };
@@ -135,8 +176,8 @@ export function baueEditor(ort, {
     findeEintrag: (ziel) => {
       const element = methode === 'zirkel'
         ? ziel.closest('.karte-uebungen > span')
-        : ziel.closest('summary')?.parentElement;
-      return element && { element, eintraege: [...element.parentElement.children].filter((kind) => kind.matches('.karte, span')) };
+        : ziel.closest('summary')?.closest('.karte-platz');
+      return element && { element, eintraege: [...element.parentElement.children].filter((kind) => kind.matches('.karte-platz, span')) };
     },
     beimAblegen: (element, von, nach) => {
       if (methode === 'zirkel') {
@@ -150,7 +191,7 @@ export function baueEditor(ort, {
 
   // Es ist immer höchstens eine Karte offen.
   ort.addEventListener('toggle', ({ target }) => {
-    const gruppe = Number(target.dataset.gruppe);
+    const gruppe = Number(target.closest('[data-gruppe]').dataset.gruppe);
     if (target.open) {
       offeneGruppe = gruppe;
       ort.querySelectorAll('details[open]').forEach((andere) => { if (andere !== target) andere.open = false; });

@@ -77,13 +77,14 @@ const NAMEN = {
   zeitraeume: ['1 neuer Zeitraum', (zahl) => `${zahl} neue Zeiträume`],
   koerpergewicht: ['1 neuer Gewichtseintrag', (zahl) => `${zahl} neue Gewichtseinträge`],
   tests: ['1 neuer Test', (zahl) => `${zahl} neue Tests`],
+  levelups: ['1 Level-up', (zahl) => `${zahl} Level-ups`],
 };
 
 export function beschreibeImport(aenderungen) {
   const neue = aenderungen.filter(({ vorher, nachher }) => !vorher && !nachher.geloescht);
-  // Sätze gehören zu ihrem Training. Sonst wäre ein geändertes Training „12 geänderte Einträge“.
-  const ohneSaetze = aenderungen.filter(({ bereich }) => bereich !== 'saetze');
-  const zaehlbare = ohneSaetze.length > 0 ? ohneSaetze : aenderungen;
+  // Sätze und Level-ups gehören zu ihrem Training. Sonst wäre ein geändertes Training „12 geänderte Einträge“.
+  const eigenstaendige = aenderungen.filter(({ bereich }) => bereich !== 'saetze' && bereich !== 'levelups');
+  const zaehlbare = eigenstaendige.length > 0 ? eigenstaendige : aenderungen;
   // Eine voreingestellte Bonusart ist da, auch wenn sie noch nie gespeichert wurde (siehe bonus.js).
   const geloeschte = zaehlbare.filter(({ bereich, vorher, nachher }) =>
     nachher.geloescht && (vorher ? !vorher.geloescht : bereich === 'bonusarten'));

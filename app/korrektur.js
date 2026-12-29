@@ -9,7 +9,8 @@
 // Alle Funktionen geben ein neues Training zurück. Geschrieben wird erst, was unterschiede() nennt.
 import { trainierteSekunden } from './auswertung.js';
 import {
-  aendereWiederholungen, entferneUebung, ergaenzeUebung, fuegeGruppeHinzu, tauscheUebung, verschiebeEintrag, verschiebeGruppe,
+  aendereVariante, aendereWiederholungen, entferneUebung, ergaenzeUebung, fuegeGruppeHinzu, tauscheUebung, verschiebeEintrag,
+  verschiebeGruppe,
 } from './einheit.js';
 import { alsEintraege } from './training.js';
 
@@ -40,7 +41,8 @@ export const beginneNachtrag = ({ art, einheitId, runde, methode, gruppen, begin
   enden: [], saetze: [], schritte: [],
 });
 
-function baueEintraege(training) {
+// Antwort: { eintrag, saetze }, wie sie gespeichert werden
+export function baueEintraege(training) {
   const { art, beginn, datum, notiz, nachgetragen, pausen, gruppen } = training;
   // Ein freier Nachtrag hat keinen Plan. Es gilt, was der Nutzer eingetragen hat.
   const plan = nachgetragen && art !== 'programm' ? gruppen : training.plan;
@@ -79,9 +81,9 @@ export function unterschiede(training, bisher) {
   return [['trainings', neuer], ...geaenderte.map((satz) => ['saetze', satz])];
 }
 
-// Löschen heißt markieren. geloescht: false holt das Training mit allen Sätzen zurück.
-export const markiereGeloescht = ({ eintrag, saetze }, geloescht) =>
-  [['trainings', eintrag], ...saetze.map((satz) => ['saetze', satz])].map(([bereich, einer]) =>
+// Löschen heißt markieren. geloescht: false holt das Training mit allen Sätzen und Level-ups zurück.
+export const markiereGeloescht = ({ eintrag, saetze, levelups = [] }, geloescht) =>
+  [['trainings', eintrag], ...saetze.map((satz) => ['saetze', satz]), ...levelups.map((levelup) => ['levelups', levelup])].map(([bereich, einer]) =>
     [bereich, geloescht ? { ...einer, geloescht } : ohne(einer, ['geloescht'])]);
 
 // Angaben
@@ -117,6 +119,10 @@ const ohneSchritte = (training, gruppen) => ({ ...training, gruppen, schritte: [
 
 export const tausche = (training, gruppe, stelle, varianteId) =>
   ohneSchritte(training, tauscheUebung(training.gruppen, gruppe, stelle, varianteId));
+
+// Dieselbe Übung mit anderen Bausteinen
+export const setzeVariante = (training, gruppe, stelle, varianteId) =>
+  ohneSchritte(training, aendereVariante(training.gruppen, gruppe, stelle, varianteId));
 
 export const ergaenzeIn = (training, gruppe, varianteId) =>
   ohneSchritte(training, ergaenzeUebung(training.gruppen, gruppe, varianteId));

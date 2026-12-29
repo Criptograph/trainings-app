@@ -2,13 +2,15 @@
 
 // Der folgende Abschnitt wird von werkzeuge/vor-dem-hochladen.sh geschrieben. Nicht von Hand ändern.
 // ANFANG DATEILISTE
-const VERSION = '9606f09';
+const VERSION = 'f1ed253';
 const DATEIEN = [
   'app/abgleich.js',
   'app/app.js',
   'app/archiv.js',
   'app/auswahl.js',
   'app/auswertung.js',
+  'app/bausteine.js',
+  'app/bestwerte.js',
   'app/bezeichnung.js',
   'app/bildschirme/anderes.js',
   'app/bildschirme/bearbeiten.js',
@@ -46,6 +48,8 @@ const DATEIEN = [
   'app/korrektur.js',
   'app/laufend.js',
   'app/layout.css',
+  'app/levelup.js',
+  'app/levelupfragen.js',
   'app/meldung.js',
   'app/methoden.js',
   'app/navigation.js',
@@ -63,6 +67,7 @@ const DATEIEN = [
   'app/training.js',
   'app/uebertragung.js',
   'app/uebungen.js',
+  'app/uebungswahl.js',
   'app/verschieben.js',
   'app/wach.js',
   'app/wochen.js',

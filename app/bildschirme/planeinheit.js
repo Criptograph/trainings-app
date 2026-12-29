@@ -4,6 +4,7 @@ import { nenneEinheit } from '../bezeichnung.js';
 import { bild } from '../design.js';
 import { frageSpeichern, schliesseDialog } from '../dialoge.js';
 import { baueEditor } from '../editor.js';
+import { schliesseEintragMeldung } from '../eintraege.js';
 import { gesamtDauer, weichtAb } from '../einheit.js';
 import { alsMinuten, sicher } from '../format.js';
 import { planAenderung } from '../fortschritt.js';
@@ -38,6 +39,7 @@ export function zeige(ort, einheitId) {
     schliesseAuswahl();
     schliesseDialog();
     schliesseMeldung('planeinheit');
+    schliesseEintragMeldung();
   };
 }
 

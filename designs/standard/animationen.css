@@ -40,7 +40,36 @@
   }
 }
 
+/* Level-up: Die Stufen wachsen nacheinander, dann springt der Pfeil hoch. */
+.levelup-stufe {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: stufe-waechst 350ms ease-out calc(var(--nummer) * 130ms) backwards;
+}
+
+.levelup-pfeil {
+  animation: pfeil-springt 500ms cubic-bezier(0.3, 1.6, 0.6, 1) 850ms backwards;
+}
+
+@keyframes stufe-waechst {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes pfeil-springt {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .levelup-stufe,
+  .levelup-pfeil {
+    animation: none;
+  }
+
   .knopf,
   .navigation a,
   .weicht-aus {

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  baueHistorie, letzteNachbrennerDauer, letzteReihe, letztesGleiches, summeVon, trainierteSekunden, vergleiche,
+  baueHistorie, letzteNachbrennerDauer, letzteReihe, letztesGleiches, summeVon, trainierteSekunden, trainierteVarianten, vergleiche,
 } from '../../app/auswertung.js';
 
 const PLAN = [{ dauerSekunden: 450, uebungen: [{ varianteId: 'a', buchtext: 'A' }] }];
@@ -155,11 +155,26 @@ test('eine freie Wiederholung einer Programmeinheit wird mit dieser verglichen',
 
 test('der Vergleich nennt den Unterschied der Wiederholungen', () => {
   const historie = [training('1', '01', [['a', 0, [3, 3]]])];
-  assert.deepEqual(vergleiche(historie, heute(), einseitig), { summe: 10, unterschied: 4 });
-  assert.deepEqual(vergleiche([], heute(), einseitig), { summe: 10, unterschied: undefined });
+  assert.deepEqual(vergleiche(historie, heute(), einseitig), { summe: 10, unterschied: 4, gleicheVarianten: true });
+  assert.deepEqual(vergleiche([], heute(), einseitig), { summe: 10, unterschied: undefined, gleicheVarianten: undefined });
 });
 
 test('ohne eingetragene Zahlen gibt es keinen Vergleich', () => {
   const historie = [training('1', '01', [['a', 0, [3, 3]]])];
-  assert.deepEqual(vergleiche(historie, { ...heute(), saetze: [] }, einseitig), { summe: 0, unterschied: undefined });
+  assert.deepEqual(vergleiche(historie, { ...heute(), saetze: [] }, einseitig), { summe: 0, unterschied: undefined, gleicheVarianten: undefined });
+});
+
+test('der Vergleich sagt, wenn beim letzten Mal andere Varianten dabei waren', () => {
+  const schwerer = [{ dauerSekunden: 450, uebungen: [{ varianteId: 'a-5-kg' }] }];
+  const historie = [training('1', '01', [['a', 0, [3, 3]]])];
+  assert.equal(vergleiche(historie, { ...heute(), tatsaechlich: schwerer }, einseitig).gleicheVarianten, false);
+});
+
+test('trainierte Varianten sind alle, die nicht ausgelassen wurden', () => {
+  const tatsaechlich = [
+    { trainiertSekunden: 450, uebungen: [{ varianteId: 'a' }, { varianteId: 'b' }] },
+    { ausgelassen: true, uebungen: [{ varianteId: 'c' }] },
+    { trainiertSekunden: 450, uebungen: [{ varianteId: 'a' }] },
+  ];
+  assert.deepEqual([...trainierteVarianten({ tatsaechlich })], ['a', 'b']);
 });

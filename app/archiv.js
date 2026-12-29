@@ -1,18 +1,33 @@
 // Gespeicherte Trainings laden, ändern, löschen und zurückholen. Die Regeln stehen in korrektur.js.
 import { bearbeitungen } from './entwurf.js';
-import { markiereGeloescht, unterschiede } from './korrektur.js';
+import { baueEintraege, markiereGeloescht, unterschiede } from './korrektur.js';
+import { gleicheLevelupsAb } from './levelup.js';
 import { alle, speichereZusammen } from './speicher.js';
 
-// Antwort: { eintrag, saetze } oder undefined
+// Antwort: { eintrag, saetze, levelups } oder undefined
 export async function ladeTraining(id) {
-  const [trainings, saetze] = await Promise.all([alle('trainings'), alle('saetze')]);
+  const [trainings, ...teile] = await Promise.all([alle('trainings'), alle('saetze'), alle('levelups')]);
   const eintrag = trainings.find((training) => training.id === id);
-  return eintrag && { eintrag, saetze: saetze.filter(({ trainingId }) => trainingId === id) };
+  const [saetze, levelups] = teile.map((eintraege) => eintraege.filter(({ trainingId }) => trainingId === id));
+  return eintrag && { eintrag, saetze, levelups };
+}
+
+// Level-ups gehören zu ihrem Training. Fehlt es, zum Beispiel nach einem Import, zählen sie nicht.
+export async function ladeLevelups() {
+  const [levelups, trainings] = await Promise.all([alle('levelups'), alle('trainings')]);
+  const vorhandene = new Set(trainings.map(({ id }) => id));
+  return levelups.filter(({ trainingId }) => vorhandene.has(trainingId));
 }
 
 // Schreibt nur, was sich geändert hat. Im selben Vorgang endet die Bearbeitung.
-export async function speichereBearbeitung(training) {
-  const aenderungen = unterschiede(training, await ladeTraining(training.id));
+// neueLevelups: was der Nutzer eben als schwerer bestätigt hat
+export async function speichereBearbeitung(training, neueLevelups = []) {
+  const bisher = await ladeTraining(training.id);
+  const aenderungen = [
+    ...unterschiede(training, bisher),
+    ...gleicheLevelupsAb(baueEintraege(training).eintrag, bisher?.levelups ?? []),
+    ...neueLevelups.map((levelup) => ['levelups', levelup]),
+  ];
   if (aenderungen.length === 0) await bearbeitungen.merke(training.id, undefined);
   else await speichereZusammen(aenderungen, { [bearbeitungen.name]: await bearbeitungen.ohne(training.id) });
 }

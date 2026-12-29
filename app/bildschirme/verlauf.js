@@ -1,4 +1,5 @@
 // Alle Kalenderwochen mit Trainings, Bonus, Krankheit und Urlaub (Konzept, Kapitel 9.1 und 9.6). Antippen öffnet zum Ändern.
+import { ladeLevelups } from '../archiv.js';
 import { summeVon, trainierteSekunden } from '../auswertung.js';
 import { nenneTraining } from '../bezeichnung.js';
 import { schliesseDialog } from '../dialoge.js';
@@ -24,7 +25,7 @@ export function zeige(ort) {
   const bereich = ort.querySelector('#verlauf');
   let stand;
 
-  const lade = () => Promise.all([ladeWochen(), ladeHistorie(), ladeProgramm(), ladeKatalog(), bearbeitungen.alle()])
+  const lade = () => Promise.all([ladeWochen(), ladeHistorie(), ladeProgramm(), ladeKatalog(), bearbeitungen.alle(), ladeLevelups()])
     .then(([wochen, ...angaben]) => {
       stand = wochen;
       bereich.innerHTML = zeichne(wochen, ...angaben);
@@ -73,7 +74,7 @@ function beschreibeKurztraining(training, wertung, zeitraeume) {
 const zusammen = ({ streak, rekord, superwochen }) =>
   `Streak ${streak} · Rekord ${rekord} · ${superwochen} ${superwochen === 1 ? 'Superwoche' : 'Superwochen'}`;
 
-function zeichne(stand, historie, { lage, plan, wiederholungen }, katalog, offene) {
+function zeichne(stand, historie, { lage, plan, wiederholungen }, katalog, offene, levelups) {
   const { bonus: alleBonus, zeitraeume, arten, heute } = stand;
   if (lage === 'ohne-plan' && historie.length + alleBonus.length + zeitraeume.length === 0) {
     return '<p class="leer">Hier stehen deine Trainings, sobald du deinen Plan importiert und trainiert hast.</p>';
@@ -87,10 +88,12 @@ function zeichne(stand, historie, { lage, plan, wiederholungen }, katalog, offen
   const training = (eines, wertung) => {
     const { id, datum, methode, saetze, tatsaechlich, notiz } = eines;
     const summe = summeVon(methode, saetze, katalog.istEinseitig);
+    const aufstiege = levelups.filter(({ trainingId }) => trainingId === id).length;
     return trainingszeile(id, nenneTraining(eines, plan), [
       alsDatum(datum),
       `${methoden[methode].name}, ${alsUhr(trainierteSekunden(tatsaechlich))}`,
       saetze.length > 0 ? `${summe.toLocaleString('de-DE')} ${summe === 1 ? 'Wiederholung' : 'Wiederholungen'}` : 'keine Zahlen',
+      aufstiege > 0 && `<strong>${aufstiege} ${aufstiege === 1 ? 'Level-up' : 'Level-ups'}</strong>`,
       beschreibeKurztraining(eines, wertung, zeitraeume),
       wiederholungen.has(id) && 'War schon erledigt, zählt im Programm nicht noch einmal',
       notiz && `„${sicher(notiz)}“`,

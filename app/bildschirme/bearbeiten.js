@@ -3,25 +3,29 @@
 // Bis zum Speichern liegt alles als Entwurf auf dem Gerät. Schließt sich die App, geht nichts verloren,
 // und das gespeicherte Training bleibt so lange, wie es war.
 import { ladeTraining, loescheTraining, speichereBearbeitung } from '../archiv.js';
-import { schliesseAuswahl, waehleUebung } from '../auswahl.js';
+import { schliesseAuswahl } from '../auswahl.js';
+import { trainierteVarianten } from '../auswertung.js';
 import { nenneTraining } from '../bezeichnung.js';
 import { bild } from '../design.js';
 import { frageDauer, frageLoeschen, frageSpeichern, schliesseDialog } from '../dialoge.js';
-import { ordneAuswahl } from '../einheit.js';
+import { schliesseEintragMeldung } from '../eintraege.js';
 import { bearbeitungen } from '../entwurf.js';
 import { alsDatum, alsTag, alsUhr, sicher } from '../format.js';
 import { schluesselVon } from '../fortschritt.js';
 import { ladeKatalog } from '../katalog.js';
 import {
-  entferneAus, ergaenzeIn, fuegeEin, holeZurueck, lassAus, oeffne, ordneZu, setzeBeginn, stelleWiederholungen, tausche,
-  unterschiede, verschiebe,
+  baueEintraege, entferneAus, ergaenzeIn, fuegeEin, holeZurueck, lassAus, oeffne, ordneZu, setzeBeginn, setzeVariante,
+  stelleWiederholungen, tausche, unterschiede, verschiebe,
 } from '../korrektur.js';
 import { ladeHistorie } from '../laufend.js';
+import { buchVariantenVon } from '../levelup.js';
+import { feiere, frageLevelups } from '../levelupfragen.js';
 import { schliesseMeldung, zeigeMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
 import { ladeProgramm } from '../programm.js';
 import { regler } from '../regler.js';
 import { hatTrainiert, korrigiereDauer } from '../training.js';
+import { bausteinKnopf, frageBausteine, frageUebung } from '../uebungswahl.js';
 import { macheVerschiebbar } from '../verschieben.js';
 import { vergissSchritte } from '../zahlen.js';
 import { baueZahlenfeld } from '../zahlenfeld.js';
@@ -49,6 +53,7 @@ export function zeige(ort, id) {
     schliesseAuswahl();
     schliesseDialog();
     schliesseMeldung('bearbeiten');
+    schliesseEintragMeldung();
   };
 }
 
@@ -103,11 +108,20 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie }) {
     finde('#gesamt').innerHTML = hatTrainiert(training)
       ? zeichneGesamt(training, katalog, andere, 'Davor gibt es kein gleiches Training zum Vergleichen.')
       : '';
+    finde('#levelups').textContent = gespeicherteLevelups();
     finde('#zuordnung-hinweis').textContent = erledigtVon
       ? `Diese Einheit ist schon durch dein Training vom ${alsDatum(erledigtVon.datum)} erledigt. Wähle eine andere, wenn dieses Training im Programm zählen soll.`
       : '';
     finde('#hindernis').textContent = hindernis;
     finde('#speichern').disabled = Boolean(hindernis) || !hatAenderungen();
+  }
+
+  // „Level-up: Liegestütz, 5 kg“. Eine Variante, die nicht mehr dabei ist, verliert es beim Speichern.
+  function gespeicherteLevelups() {
+    const varianten = trainierteVarianten(baueEintraege(training).eintrag);
+    const namen = (gespeichert?.levelups ?? []).filter(({ neueVarianteId }) => varianten.has(neueVarianteId))
+      .map(({ neueVarianteId }) => katalog.nameVon(neueVarianteId));
+    return namen.length > 0 ? `Level-up: ${namen.join(' · ')}` : '';
   }
 
   function zeichneUebersicht() {
@@ -116,8 +130,9 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie }) {
       <h2 id="name"></h2>
       <p class="vorschau-angaben leise" id="angaben"></p>
       <div id="gesamt"></div>
+      <p id="levelups"></p>
       ${training.gruppen.length > 0
-        ? zeichneErgebnisse(training, [...training.gruppen.keys()], katalog, 'Doch gemacht')
+        ? zeichneErgebnisse(training, [...training.gruppen.keys()], katalog, { historie: andere, zurueckholen: 'Doch gemacht' })
         : '<p>Hier ist noch keine Übung. Füge mindestens eine hinzu.</p>'}
       ${training.gruppen.length > 1 ? `<p class="leise">Zum Verschieben ${methode === 'supersatz' ? 'ein Übungspaar' : 'eine Übung'} gedrückt halten und ziehen.</p>` : ''}
       <button class="knopf knopf-ruhig" type="button" data-aktion="hinzufuegen">${methode === 'supersatz' ? 'Übungspaar hinzufügen' : 'Übung hinzufügen'}</button>
@@ -152,6 +167,7 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie }) {
         <div class="aendern-uebung">
           ${uebungen.length > 1 ? `<p>${katalog.alsHtml(uebung)}</p>` : ''}
           ${methode === 'zirkel' ? regler('wiederholungen', stelle, `${sicher(uebung.wiederholungen)} ×`, 'in jeder Runde', ['Eine Wiederholung weniger', 'Eine Wiederholung mehr']) : ''}
+          ${bausteinKnopf(katalog, uebung.varianteId, stelle)}
           <div class="knopf-paar">
             <button class="knopf knopf-ruhig" type="button" data-aktion="tauschen" data-stelle="${stelle}">Tauschen</button>
             <button class="knopf knopf-ruhig" type="button" data-aktion="entfernen" data-stelle="${stelle}">Entfernen</button>
@@ -190,8 +206,8 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie }) {
     window.scrollTo(0, 0);
   }
 
-  const frageUebung = (titel, zuerst, aktuell) =>
-    waehleUebung({ titel, aktuell, bereiche: ordneAuswahl(katalog.uebungen, katalog.varianten, zuerst.filter(Boolean)) });
+  const waehle = (titel, zuerst, aktuell) =>
+    frageUebung({ katalog, historie, gruppen: training.gruppen, titel, zuerst, aktuell });
   const bereicheDerGruppe = () => training.gruppen[offene].uebungen.map(({ varianteId }) => katalog.bereichVon(varianteId)).slice(0, 1);
 
   // Speichern und Löschen
@@ -211,8 +227,16 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie }) {
     }
   }
 
+  // Auch nachträglich fragt die App nach einer Kombination, die es noch nie gab. Was schon gespeichert war, ist geklärt.
   const speichere = () => fuehreAus(async () => {
-    await speichereBearbeitung(training);
+    const levelups = await frageLevelups({
+      training: baueEintraege(training).eintrag, andere, katalog,
+      buchVarianten: buchVariantenVon(programm.plan, training),
+      schonDa: gespeichert && trainierteVarianten(gespeichert.eintrag),
+    });
+    if (!levelups) return;
+    await speichereBearbeitung(training, levelups);
+    await feiere(levelups, katalog);
     verlasse();
     zeigeMeldung({ id: 'verlauf', text: gespeichert ? 'Änderungen gespeichert.' : 'Training nachgetragen.' });
   }, 'Das Training konnte nicht gespeichert werden');
@@ -258,9 +282,14 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie }) {
       uebernimm(neu);
     },
     wiederholungen: ({ stelle, richtung }) => uebernimm(stelleWiederholungen(training, offene, Number(stelle), Number(richtung))),
+    bausteine: async ({ stelle }) => {
+      const { varianteId } = training.gruppen[offene].uebungen[stelle];
+      const neue = await frageBausteine({ katalog, historie, gruppen: training.gruppen, varianteId });
+      if (neue) uebernimm(setzeVariante(training, offene, Number(stelle), neue));
+    },
     tauschen: async ({ stelle }) => {
       const { varianteId: aktuell } = training.gruppen[offene].uebungen[stelle];
-      const neue = await frageUebung('Übung tauschen', [katalog.bereichVon(aktuell)], aktuell);
+      const neue = await waehle('Übung tauschen', [katalog.bereichVon(aktuell)], aktuell);
       if (neue && neue !== aktuell) uebernimm(tausche(training, offene, Number(stelle), neue));
     },
     entfernen: ({ stelle }) => {
@@ -269,14 +298,14 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie }) {
       uebernimm(neu);
     },
     ergaenzen: async () => {
-      const neue = await frageUebung('Zweite Übung wählen', bereicheDerGruppe());
+      const neue = await waehle('Zweite Übung wählen', bereicheDerGruppe());
       if (neue) uebernimm(ergaenzeIn(training, offene, neue));
     },
     hinzufuegen: async () => {
-      const neue = await frageUebung(methode === 'supersatz' ? 'Erste Übung wählen' : 'Übung hinzufügen', []);
+      const neue = await waehle(methode === 'supersatz' ? 'Erste Übung wählen' : 'Übung hinzufügen', []);
       if (!neue) return;
       const neu = fuegeEin(training, neue);
-      const zweite = methode === 'supersatz' ? await frageUebung('Zweite Übung wählen', []) : undefined;
+      const zweite = methode === 'supersatz' ? await waehle('Zweite Übung wählen', []) : undefined;
       uebernimm(zweite ? ergaenzeIn(neu, neu.gruppen.length - 1, zweite) : neu);
     },
 

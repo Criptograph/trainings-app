@@ -1,7 +1,8 @@
-// Fenster zum Eintragen und Ändern von Bonus, Krankheit, Urlaub und Bonusarten. Gespeichert wird in eintraege.js.
+// Fenster zum Eintragen und Ändern von Bonus, Krankheit, Urlaub, Bonusarten und eigenen Übungen. Gespeichert wird in eintraege.js.
 import { frage } from './dialoge.js';
 import { sicher } from './format.js';
 import { regler } from './regler.js';
+import { BEREICHE } from './uebungen.js';
 import { zeitraumArten } from './zeitraum.js';
 
 const HOECHSTES_TAGESLIMIT = 10;
@@ -88,4 +89,21 @@ export async function frageBonusart({ art, pruefe }) {
     });
     pruefeBeimSpeichern(dialog, beende, ({ name }) => ({ name: name.value, tageslimit: limit }), pruefe);
   }) || undefined;
+}
+
+// uebung: { id, name, bereich, einseitig }, ohne id ist sie neu. Antwort: { name, bereich, einseitig }, 'loeschen' oder undefined
+export async function frageEigeneUebung({ uebung, pruefe }) {
+  return await frage(`
+    ${titel(uebung.id ? 'Eigene Übung ändern' : 'Eigene Übung anlegen')}
+    <form novalidate>
+      <label class="feld">Name <input type="text" name="name" value="${sicher(uebung.name)}" maxlength="60" autocomplete="off" enterkeyhint="done"></label>
+      <label class="feld">Bereich <select name="bereich">${BEREICHE.map((bereich) =>
+        `<option ${bereich === uebung.bereich ? 'selected' : ''}>${bereich}</option>`).join('')}</select></label>
+      <label class="haken"><input type="checkbox" name="einseitig" ${uebung.einseitig ? 'checked' : ''}> Rechts und links einzeln</label>
+      <p class="leise">Zum Beispiel beim Ausfallschritt. Du trägst dann die Zahl pro Seite ein, die Summe zählt beide Seiten.</p>
+      ${uebung.id ? '<p class="leise">Änderungen gelten auch für alte Trainings. Nach dem Löschen bleiben sie im Verlauf stehen.</p>' : ''}
+      ${knoepfe(uebung.id)}
+    </form>`, (dialog, beende) =>
+    pruefeBeimSpeichern(dialog, beende, ({ name, bereich, einseitig }) =>
+      ({ name: name.value, bereich: bereich.value, einseitig: einseitig.checked }), pruefe)) || undefined;
 }

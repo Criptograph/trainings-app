@@ -65,8 +65,20 @@ function hauptbild({ stufe = 0, zusatz = 0, streak = 0, superwochen = 0 } = {}) 
     </div></div>`;
 }
 
+// Verschneiter Gipfel: Die Spur läuft hinauf, dann steht oben die Fahne.
+const levelUp = () => `
+  <svg viewBox="0 0 240 180" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 178L46 104L78 140L112 96L150 178Z" fill="#234362"/><path d="M118 178L176 92L236 178Z" fill="#234362"/>
+    <path d="M28 178L124 44L214 178Z" fill="#35587C"/><path d="M124 44L214 178H138L146 142L128 112L134 82Z" fill="#2A4A6B"/>
+    <path d="M124 44L92 88.5L105 84L112 95L124 84L133 97L141 86L154 89Z" fill="#EEF5FB"/><path d="M124 44L134 82L133 97L141 86L154 89Z" fill="#C4D9EA"/>
+    <path class="levelup-spur" d="M62 176C84 168 116 166 128 156S98 138 100 126S134 116 134 104S116 84 118 72S122 56 124 47" pathLength="100"
+      fill="none" stroke="#8FD0F5" stroke-width="3"/>
+    <g class="levelup-fahne"><path d="M124 46V8" stroke="#EEF5FB" stroke-width="3"/><path d="M125.5 9Q136 5 146 10T164 9V25Q154 30 145 25T125.5 25Z" fill="var(--akzent)"/></g>
+  </svg>`;
+
 export const bilder = {
   hauptbild,
+  levelUp,
   // Liegt hinter allen Bildschirmen, damit Schrift und Knöpfe frei bleiben.
   kulisse: () => '<div class="schnee schnee-fern"></div><div class="schnee schnee-mittel"></div><div class="schnee schnee-nah"></div>',
 };

@@ -20,9 +20,19 @@ function hauptbild({ stufe = 0, zusatz = 0, streak = 0, superwochen = 0 } = {}) 
   return `<svg viewBox="0 0 180 178" aria-hidden="true"><g stroke="var(--linie)" stroke-width="1.5">${felder.join('')}</g>${wochen.join('')}${details.join('')}</svg>`;
 }
 
+// Fünf Stufen wachsen nacheinander, auf der letzten steht ein Pfeil nach oben.
+function levelUp() {
+  const stufen = [28, 50, 72, 94, 116].map((hoehe, nummer) => `<rect class="levelup-stufe" style="--nummer:${nummer}" x="${nummer * 40 + 2}" y="${168 - hoehe}" width="36" height="${hoehe}" rx="4"
+    fill="var(--${nummer === 4 ? 'akzent' : 'flaeche'})" stroke="var(--${nummer === 4 ? 'akzent' : 'text-leise'})" stroke-width="2"/>`);
+  return `<svg viewBox="0 0 200 170">${stufen.join('')}<path class="levelup-pfeil" d="M180 42V8M166 21L180 7L194 21" fill="none"
+    stroke="var(--akzent)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
 export const bilder = {
   // Angaben: siehe berechneBildstand() in app/bildstand.js
   hauptbild,
+  // Bild der Level-up-Feier. Ohne Bewegung zeigt es das Ende.
+  levelUp,
   // Liegt hinter allen Bildschirmen, zum Beispiel Schneefall.
   kulisse: () => '',
   symbolStart: () => symbol('<path d="M4 11l8-7 8 7v9H4z"/>'),

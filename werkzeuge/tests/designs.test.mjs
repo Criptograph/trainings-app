@@ -94,6 +94,21 @@ for (const design of designs) {
     assert.match(bildVon(design, { stufe: 0, streak: 1, superwochen: 1 }), /superwoche/);
   });
 
+  test(`${design.name}: die Level-up-Feier benutzt weder Gold noch Rot`, () => {
+    const bild = (design.bilder?.levelUp ?? standard.bilder.levelUp)();
+    assert.match(bild, /<svg/);
+    assert.doesNotMatch(bild, /superwoche|zeit-um/);
+  });
+
+  test(`${design.name}: die Level-up-Feier steht still, wenn Bewegung reduziert ist`, () => {
+    for (const pfad of design.stile.filter((name) => name.endsWith('animationen.css'))) {
+      const [normal, ...reduziert] = lies(`designs/${pfad}`).split('@media (prefers-reduced-motion: reduce)');
+      const bewegte = [...normal.matchAll(/(\.levelup-[\w-]+)[^{}]*\{[^}]*animation/g)].map(([, klasse]) => klasse);
+      assert.ok(bewegte.length > 0, pfad);
+      for (const klasse of bewegte) assert.ok(reduziert.join('').includes(klasse), `${pfad}: ${klasse}`);
+    }
+  });
+
   test(`${design.name}: auch ungewöhnlich große Zahlen ergeben ein gültiges Bild`, () => {
     const bild = bildVon(design, { stufe: 60, gesamt: 60, zusatz: 99, streak: 300, superwochen: 200 });
     assert.doesNotMatch(bild, /NaN|undefined|Infinity/);

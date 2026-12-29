@@ -1,22 +1,43 @@
 // Ergebnis einer Übung und des ganzen Trainings (Konzept, Kapitel 7.2 und 9.5). Nur Anzeige.
 import { summeVon, trainierteSekunden, vergleiche, zaehltDoppelt } from './auswertung.js';
+import { beschreibeVergleich as beschreibeBestwert, beurteile } from './bestwerte.js';
 import { alsUhr, sicher } from './format.js';
 import { alsEintraege, hatTrainiert, istAusgelassen } from './training.js';
 import { beschreibeReihe, reiheVon } from './zahlen.js';
 
-function zeichneUebung(training, gruppe, stelle, katalog) {
+function zeichneUebung(training, gruppe, stelle, katalog, bestwert) {
   const { methode } = training;
   const { varianteId } = training.gruppen[gruppe].uebungen[stelle];
   const reihe = reiheVon(training, gruppe, stelle);
   const text = beschreibeReihe(methode, reihe, zaehltDoppelt(methode, katalog.istEinseitig(varianteId)));
   const summe = summeVon(methode, reihe.filter(({ wiederholungen }) => wiederholungen !== undefined)
     .map(({ wiederholungen }) => ({ varianteId, wiederholungen })), katalog.istEinseitig);
-  return `<span>${text ? `${summe} × ` : ''}${sicher(katalog.nameVon(varianteId))}<small class="leise">${text || 'keine Zahlen'}</small></span>`;
+  return `<span>${text ? `${summe} × ` : ''}${sicher(katalog.nameVon(varianteId))}<small class="leise">${text || 'keine Zahlen'}</small>${bestwert}</span>`;
+}
+
+// Funktion, die zu einer Übung die Zeile mit dem Bestwert liefert (Konzept, Kapitel 5.2)
+function bestwertzeilen(training, historie, katalog) {
+  const { eintrag, saetze } = alsEintraege(training);
+  const urteile = beurteile({ ...eintrag, saetze }, historie, katalog.istEinseitig);
+  return (gruppe, stelle) => {
+    const urteil = urteile.find((eines) => eines.gruppe === gruppe && eines.stelle === stelle);
+    if (!urteil) return '';
+    const { neu, text } = beschreibeBestwert(urteil.leistung, urteil.bisher);
+    return `<small class="${neu ? 'bestwert-neu' : 'leise'}">${text}</small>`;
+  };
 }
 
 // Liste mit Zahlen und Dauer. Fertige Übungen lassen sich ändern, ausgelassene zurückholen.
-// zurueckholen: Beschriftung bei ausgelassenen Übungen
-export function zeichneErgebnisse(training, gruppen, katalog, zurueckholen = 'Doch machen') {
+// historie: nur, wenn auch die Bestwerte zu sehen sein sollen. zurueckholen: Beschriftung bei ausgelassenen Übungen
+export function zeichneErgebnisse(training, gruppen, katalog, { historie, zurueckholen = 'Doch machen' } = {}) {
+  const bestwert = historie ? bestwertzeilen(training, historie, katalog) : () => '';
+  // Im Zirkel gelten die Runden für alle Übungen zusammen. Sind die Zeilen gleich, genügt eine.
+  const zeichneUebungen = (gruppe, uebungen) => {
+    const zeilen = uebungen.map((_, stelle) => bestwert(gruppe, stelle));
+    const gemeinsam = training.methode === 'zirkel' && new Set(zeilen).size === 1;
+    return uebungen.map((_, stelle) => zeichneUebung(training, gruppe, stelle, katalog, gemeinsam ? '' : zeilen[stelle])).join('')
+      + (gemeinsam ? zeilen[0] : '');
+  };
   const eintrag = (gruppe) => {
     const { uebungen } = training.gruppen[gruppe];
     if (istAusgelassen(training, gruppe)) {
@@ -28,7 +49,7 @@ export function zeichneErgebnisse(training, gruppen, katalog, zurueckholen = 'Do
     }
     return `
       <li><button type="button" data-aktion="bearbeiten" data-gruppe="${gruppe}">
-        <span class="karte-uebungen">${uebungen.map((_, stelle) => zeichneUebung(training, gruppe, stelle, katalog)).join('')}</span>
+        <span class="karte-uebungen">${zeichneUebungen(gruppe, uebungen)}</span>
         <span class="karte-dauer">${alsUhr(training.dauern[gruppe])}<small>Ändern</small></span>
       </button></li>`;
   };
@@ -44,7 +65,7 @@ const beschreibeVergleich = (unterschied) => {
 // zeichneWoche: Funktion, die für den Eintrag die Zeilen zu Woche und Streak liefert. Nur nach einem Training
 export function zeichneGesamt(training, katalog, historie, ohneVergleich, zeichneWoche = () => '') {
   const { eintrag, saetze } = alsEintraege(training);
-  const { summe, unterschied } = vergleiche(historie, { ...eintrag, saetze }, katalog.istEinseitig);
+  const { summe, unterschied, gleicheVarianten } = vergleiche(historie, { ...eintrag, saetze }, katalog.istEinseitig);
   const hinweis = () => {
     if (training.teiler) return 'Der Schnelltest zählt nicht und wird nicht gespeichert.';
     if (saetze.length === 0) return 'Du hast keine Zahlen eingetragen. Tippe auf eine Übung, um sie nachzutragen.';
@@ -54,7 +75,8 @@ export function zeichneGesamt(training, katalog, historie, ohneVergleich, zeichn
     <section class="gesamt">
       <p class="gesamt-zahl">${summe.toLocaleString('de-DE')}</p>
       <h2>${summe === 1 ? 'Wiederholung' : 'Wiederholungen'}</h2>
-      ${unterschied === undefined || training.teiler ? `<p>${hinweis()}</p>` : `<p class="gesamt-vergleich">${beschreibeVergleich(unterschied)}</p>`}
+      ${unterschied === undefined || training.teiler ? `<p>${hinweis()}</p>` : `<p class="gesamt-vergleich">${beschreibeVergleich(unterschied)}</p>
+        ${gleicheVarianten ? '' : '<p class="leise">Beim letzten Mal waren es andere Übungen oder Bausteine. Genauer vergleichen die Bestwerte unten.</p>'}`}
       <p class="leise">Dauer ${alsUhr(trainierteSekunden(eintrag.tatsaechlich))}</p>
       ${training.teiler ? '' : zeichneWoche(eintrag)}
     </section>`;
@@ -64,4 +86,4 @@ export const zeichneZusammenfassung = (training, katalog, historie, zeichneWoche
   ${hatTrainiert(training)
     ? zeichneGesamt(training, katalog, historie, 'Beim nächsten Mal siehst du hier den Vergleich.', zeichneWoche)
     : '<p>Du hast alle Übungen ausgelassen. Es gibt nichts zu speichern.</p>'}
-  ${zeichneErgebnisse(training, [...training.gruppen.keys()], katalog)}`;
+  ${zeichneErgebnisse(training, [...training.gruppen.keys()], katalog, { historie: training.teiler ? undefined : historie })}`;

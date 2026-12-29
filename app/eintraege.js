@@ -1,14 +1,15 @@
-// Bonus, Krankheit und Urlaub eintragen, ändern und löschen, auf allen Bildschirmen gleich (Konzept, Kapitel 6.4 bis 6.6).
+// Bonus, Krankheit, Urlaub und eigene Übungen eintragen, ändern und löschen, auf allen Bildschirmen gleich (Konzept, Kapitel 6.4 bis 6.6).
 //
 // stand: Ergebnis von ladeWochen(). danach(): zeichnet den Bildschirm neu, auch nach „Rückgängig“.
 // Der Bildschirm schließt die Meldung beim Verlassen mit schliesseEintragMeldung().
 import { aendereArt, entferneArt, neuerBonus, pruefeName } from './bonus.js';
-import { frageBonus, frageBonusart, frageZeitraum } from './eintragsfragen.js';
+import { frageBonus, frageBonusart, frageEigeneUebung, frageZeitraum } from './eintragsfragen.js';
 import { alsDatum } from './format.js';
 import { beschreibeZeitraum } from './kalender.js';
 import { schliesseMeldung, zeigeMeldung } from './meldung.js';
 import { loesche, speichere, speichereZusammen } from './speicher.js';
 import { ueberTageslimit } from './streak.js';
+import { aendereUebung, entferneUebungsart, pruefeUebungsname } from './uebungen.js';
 import { wocheMit } from './wochen.js';
 import { istTag, pruefeZeitraum, vorschlagFuerEnde, zeitraumArten } from './zeitraum.js';
 
@@ -93,6 +94,28 @@ export async function aendereBonusart(art, { arten, gespeicherteArten, bonus, he
     mitRueckgaengig(`${name} gelöscht.`, () => speichere('bonusarten', { id, name, tageslimit }), danach);
   } else if (antwort) {
     if (await versuche(() => speichereZusammen(aendereArt({ id: art.id, ...antwort }, gespeicherteArten, bonus, heute)))) danach();
+  }
+}
+
+// Eigene Übungen. alleUebungen: auch gelöschte und die aus der Plan-Datei
+
+const pruefeUebung = (alleUebungen, id) => ({ name }) =>
+  pruefeUebungsname(name, alleUebungen.filter(({ geloescht }) => !geloescht), id);
+
+// Antwort: [Übung, Variante ohne Bausteine], beide gespeichert, oder undefined
+export async function legeUebungAn(alleUebungen, bereich) {
+  const angaben = await frageEigeneUebung({ uebung: { name: '', bereich, einseitig: false }, pruefe: pruefeUebung(alleUebungen) });
+  return angaben && versuche(() => speichereZusammen(aendereUebung(angaben, alleUebungen)));
+}
+
+export async function aendereEigeneUebung(uebung, alleUebungen, danach) {
+  const antwort = await frageEigeneUebung({ uebung, pruefe: pruefeUebung(alleUebungen, uebung.id) });
+  if (antwort === 'loeschen') {
+    if (!await versuche(() => speichereZusammen(entferneUebungsart(uebung)))) return;
+    danach();
+    mitRueckgaengig(`${uebung.name} gelöscht.`, () => speichere('uebungen', uebung), danach);
+  } else if (antwort) {
+    if (await versuche(() => speichereZusammen(aendereUebung({ id: uebung.id, ...antwort }, alleUebungen)))) danach();
   }
 }
 

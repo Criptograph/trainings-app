@@ -24,6 +24,10 @@ export const summeVon = (methode, saetze, istEinseitig) => saetze.reduce((summe,
 export const trainierteSekunden = (gruppen) =>
   gruppen.reduce((summe, { trainiertSekunden = 0 }) => summe + trainiertSekunden, 0);
 
+// Kennungen aller Varianten, die in einem gespeicherten Training wirklich dran waren
+export const trainierteVarianten = ({ tatsaechlich }) => new Set(tatsaechlich.filter(({ ausgelassen }) => !ausgelassen)
+  .flatMap(({ uebungen }) => uebungen.map(({ varianteId }) => varianteId)));
+
 // Zahlen derselben Variante mit derselben Methode vom letzten Mal: [{ nummer, wiederholungen }] oder undefined
 export function letzteReihe(historie, { methode, varianteId, stelle }) {
   for (const training of historie) {
@@ -60,12 +64,13 @@ const istDieselbeEinheit = (a, b) =>
 export const letztesGleiches = (historie, training) => historie.find((anderes) =>
   anderes.id !== training.id && anderes.beginn < training.beginn && anderes.saetze.length > 0 && istDieselbeEinheit(anderes, training));
 
-// unterschied: undefined, wenn es nichts zu vergleichen gibt
+// unterschied und gleicheVarianten: undefined, wenn es nichts zu vergleichen gibt
 export function vergleiche(historie, training, istEinseitig) {
   const summe = summeVon(training.methode, training.saetze, istEinseitig);
   const letztes = training.saetze.length > 0 && letztesGleiches(historie, training);
   return {
     summe,
     unterschied: letztes ? summe - summeVon(letztes.methode, letztes.saetze, istEinseitig) : undefined,
+    gleicheVarianten: letztes ? trainierteVarianten(training).symmetricDifference(trainierteVarianten(letztes)).size === 0 : undefined,
   };
 }

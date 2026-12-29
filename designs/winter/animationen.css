@@ -78,6 +78,31 @@
   }
 }
 
+/* Level-up: Die Spur läuft auf den Gipfel, dann geht die Fahne hoch. */
+.levelup-spur {
+  stroke-dasharray: 100;
+  animation: spur-laeuft 1100ms ease-in-out backwards;
+}
+
+.levelup-fahne {
+  transform-box: fill-box;
+  transform-origin: bottom left;
+  animation: fahne-steigt 450ms cubic-bezier(0.3, 1.5, 0.6, 1) 1000ms backwards;
+}
+
+@keyframes spur-laeuft {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes fahne-steigt {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
 /* Zeit um: Rot auf der dunklen Fläche wäre nicht lesbar. Deshalb wechselt die Anzeige zu Weiß. */
 @keyframes zeit-um {
   50% {
@@ -99,6 +124,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .levelup-spur,
+  .levelup-fahne {
+    animation: none;
+  }
+
   .schnee {
     animation: none;
   }

@@ -145,6 +145,13 @@ test('ein geändertes oder gelöschtes Training zählt einmal, seine Sätze zäh
   assert.equal(importiere(vorhanden, geloescht), '1 gelöschter Eintrag übernommen.');
 });
 
+test('Level-ups werden genannt, zählen beim Ändern und Löschen aber zu ihrem Training', () => {
+  assert.equal(importiere({}, { trainings: [eintrag('a')], levelups: [eintrag('l')], varianten: [eintrag('v')] }), '1 neues Training, 1 Level-up übernommen.');
+  const vorhanden = { trainings: [eintrag('a')], levelups: [eintrag('l')] };
+  const geloescht = { trainings: [eintrag('a', T2, { geloescht: true })], levelups: [eintrag('l', T2, { geloescht: true })] };
+  assert.equal(importiere(vorhanden, geloescht), '1 gelöschter Eintrag übernommen.');
+});
+
 test('meldet, wenn nichts Neues dabei war', () => {
   assert.equal(importiere({ trainings: [eintrag('a')] }, { trainings: [eintrag('a')] }),
     'Nichts Neues. Alles aus dieser Datei ist schon da.');

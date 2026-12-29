@@ -5,9 +5,8 @@
 // Alle Funktionen geben neue Gruppen zurück. Der Buchplan bleibt dadurch unverändert.
 import { alsUhr } from './format.js';
 import { methoden, ueblicheDauer } from './methoden.js';
-import { variantenName } from './uebungen.js';
+import { BEREICHE, variantenName } from './uebungen.js';
 
-const BEREICHE = ['Drücken', 'Ziehen', 'Beine', 'Core'];
 const HOECHSTDAUER = 3600;
 const WIEDERHOLUNGEN_IM_ZIRKEL = 10; // Startwert für neue Übungen, der Nutzer passt ihn an
 
@@ -17,6 +16,14 @@ export function tauscheUebung(gruppen, gruppe, stelle, varianteId) {
   const neu = kopie(gruppen);
   const { wiederholungen } = neu[gruppe].uebungen[stelle];
   neu[gruppe].uebungen[stelle] = wiederholungen ? { varianteId, wiederholungen } : { varianteId };
+  return neu;
+}
+
+// Dieselbe Übung mit anderen Bausteinen. Der Hinweis („im Wechsel“) gilt weiter, der Buchtext nicht.
+export function aendereVariante(gruppen, gruppe, stelle, varianteId) {
+  const neu = kopie(gruppen);
+  const { buchtext, ...uebung } = neu[gruppe].uebungen[stelle];
+  neu[gruppe].uebungen[stelle] = { ...uebung, varianteId };
   return neu;
 }
 
@@ -146,14 +153,17 @@ export function beschreibeAbweichung(plan, gruppen, nameVon) {
 }
 
 // Alle Übungen zur Auswahl, die passenden Bereiche zuerst.
-export function ordneAuswahl(uebungen, varianten, zuerst) {
+// benutzte: Kennungen der Varianten, die schon vorkommen. Andere eigene Kombinationen würden die Liste nur verlängern.
+export function ordneAuswahl(uebungen, varianten, zuerst, benutzte = new Set()) {
   const nachId = new Map(uebungen.map((uebung) => [uebung.id, uebung]));
   const reihenfolge = [...zuerst, ...BEREICHE.filter((bereich) => !zuerst.includes(bereich))];
+  const istGrundform = ({ gewichtKg, winkel, untergrund, haltezeit }) => !(gewichtKg || winkel || untergrund || haltezeit);
   return reihenfolge.map((bereich) => ({
     bereich,
     eintraege: varianten
-      .filter(({ uebungId }) => nachId.get(uebungId)?.bereich === bereich)
+      .filter((variante) => nachId.get(variante.uebungId)?.bereich === bereich)
+      .filter((variante) => !variante.eigen || benutzte.has(variante.id) || (nachId.get(variante.uebungId).eigen && istGrundform(variante)))
       .map((variante) => ({ varianteId: variante.id, name: variantenName(nachId.get(variante.uebungId), variante) }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'de')),
+      .sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true })),
   }));
 }

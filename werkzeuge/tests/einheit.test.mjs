@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aendereDauer, aendereWiederholungen, beschreibeAbweichung, beschreibeUmfang, entferneNachbrenner, entferneUebung, ergaenzeUebung,
+  aendereDauer, aendereVariante, aendereWiederholungen, beschreibeAbweichung, beschreibeUmfang, entferneNachbrenner, entferneUebung, ergaenzeUebung,
   fuegeGruppeHinzu, gesamtDauer, naechsteNachbrennerDauer, ordneAuswahl, tauscheUebung, verschiebeGruppe, verstelleDauer, weichtAb,
 } from '../../app/einheit.js';
 
@@ -227,4 +227,28 @@ test('in jedem Bereich steht die Auswahl nach Namen, die Grundform zuerst', () =
     { varianteId: 'ls2', name: 'Liegestütz, Füße erhöht' },
     { varianteId: 'mp1', name: 'Military Press' },
   ]);
+});
+
+test('eigene Varianten stehen erst in der Auswahl, wenn sie benutzt werden, eigene Übungen sofort', () => {
+  const eigene = [
+    { id: 'ls-5', uebungId: 'ls', gewichtKg: 5, eigen: true }, { id: 'ls-10', uebungId: 'ls', gewichtKg: 10, eigen: true },
+    { id: 'ls-20', uebungId: 'ls', gewichtKg: 20, eigen: true },
+    { id: 'ei1', uebungId: 'ei', eigen: true, winkel: null }, { id: 'ei-5', uebungId: 'ei', gewichtKg: 5, eigen: true },
+  ];
+  const mitEigener = [...uebungen, { id: 'ei', name: 'Handstand', bereich: 'Drücken', eigen: true }];
+  assert.deepEqual(ordneAuswahl(mitEigener, [...varianten, ...eigene], ['Drücken'], new Set(['ls-10', 'ls-5']))[0].eintraege.map(({ varianteId }) => varianteId),
+    ['ei1', 'ls1', 'ls-5', 'ls-10', 'ls2', 'mp1']);
+});
+
+// Bausteine setzen
+
+test('andere Bausteine lassen Hinweis und Wiederholungen stehen, der Buchtext passt nicht mehr', () => {
+  assert.deepEqual(aendereVariante(stufen(), 0, 0, 'a-5kg')[0].uebungen[0], { varianteId: 'a-5kg', hinweis: 'im Wechsel' });
+  assert.deepEqual(aendereVariante(zirkel(), 0, 1, 'b-5kg')[0].uebungen[1], { varianteId: 'b-5kg', wiederholungen: 12 });
+});
+
+test('zurück auf die Bausteine aus dem Plan ist keine Abweichung mehr', () => {
+  const geaendert = aendereVariante(stufen(), 0, 0, 'a-5kg');
+  assert.equal(weichtAb(stufen(), geaendert), true);
+  assert.equal(weichtAb(stufen(), aendereVariante(geaendert, 0, 0, 'a')), false);
 });

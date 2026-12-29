@@ -1,8 +1,9 @@
 import { bild } from '../design.js';
 import { wechsleDesign, zeichneDesigns } from '../designauswahl.js';
 import { schliesseDialog } from '../dialoge.js';
-import { aendereBonusart, legeArtAn, schliesseEintragMeldung } from '../eintraege.js';
+import { aendereBonusart, aendereEigeneUebung, legeArtAn, legeUebungAn, schliesseEintragMeldung } from '../eintraege.js';
 import { alsZeitpunkt, sicher } from '../format.js';
+import { ladeKatalog } from '../katalog.js';
 import { offlineStand } from '../offline.js';
 import { letzterImport, liesEinstellung, setzeEinstellung } from '../speicher.js';
 import { nimmImportZurueck, sendeExport, sendenName, waehleImportDatei } from '../uebertragung.js';
@@ -35,6 +36,11 @@ export function zeige(ort) {
     <p>Sie stehen hinter dem Plus-Knopf auf dem Startbildschirm. Tippe auf eine, um sie zu ändern oder zu löschen.</p>
     <div id="bonusarten"></div>
     <button class="knopf knopf-ruhig" type="button" id="neue-art">Eigene Bonusaktivität anlegen</button>
+
+    <h2 class="abschnitt">Eigene Übungen</h2>
+    <p>Sie stehen in der Übungsauswahl neben denen aus deinem Plan. Tippe auf eine, um sie zu ändern oder zu löschen.</p>
+    <div id="uebungen"></div>
+    <button class="knopf knopf-ruhig" type="button" id="neue-uebung">Eigene Übung anlegen</button>
 
     <h2 class="abschnitt">Gerät</h2>
     <a class="knopf knopf-ruhig" href="#/geraetetest">Gerätetest öffnen</a>
@@ -80,6 +86,7 @@ export function zeige(ort) {
   });
 
   richteBonusartenEin(finde('#bonusarten'), finde('#neue-art'));
+  richteUebungenEin(finde('#uebungen'), finde('#neue-uebung'));
   return () => {
     schliesseDialog();
     schliesseEintragMeldung();
@@ -103,5 +110,26 @@ function richteBonusartenEin(liste, neu) {
   liste.addEventListener('click', ({ target }) => {
     const id = target.closest('[data-id]')?.dataset.id;
     if (id) aendereBonusart(stand.arten.aktive.find((art) => art.id === id), stand, lade);
+  });
+}
+
+function richteUebungenEin(liste, neu) {
+  let katalog;
+  const eigene = () => katalog.uebungen.filter(({ eigen }) => eigen).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const lade = () => ladeKatalog().then((neuer) => {
+    katalog = neuer;
+    liste.innerHTML = eigene().length === 0 ? '<p class="leer">Noch keine eigene Übung.</p>' : `<ul class="ergebnisse">${eigene().map(({ id, name, bereich, einseitig }) => `
+      <li><button type="button" data-id="${sicher(id)}">
+        <span class="karte-uebungen"><span>${sicher(name)}</span><small class="leise">${sicher(bereich)}${einseitig ? ', rechts und links einzeln' : ''}</small></span>
+        <span class="karte-dauer"><small>Ändern</small></span>
+      </button></li>`).join('')}</ul>`;
+  }).catch((fehler) => {
+    liste.textContent = `Deine Übungen lassen sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
+  });
+  lade();
+  neu.addEventListener('click', async () => { if (katalog && await legeUebungAn(katalog.alleUebungen)) lade(); });
+  liste.addEventListener('click', ({ target }) => {
+    const id = target.closest('[data-id]')?.dataset.id;
+    if (id) aendereEigeneUebung(eigene().find((uebung) => uebung.id === id), katalog.alleUebungen, lade);
   });
 }
