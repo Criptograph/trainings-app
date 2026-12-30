@@ -6,6 +6,7 @@ import { alsZeitpunkt, sicher } from '../format.js';
 import { datenpflege } from '../datenpflege.js';
 import { ladeKatalog } from '../katalog.js';
 import { ladeHistorie } from '../laufend.js';
+import { fangeNeuAn } from '../neuanfangfragen.js';
 import { offlineStand } from '../offline.js';
 import { letzterImport, liesEinstellung, setzeEinstellung } from '../speicher.js';
 import { angabe, noch, prozent } from '../statistikteile.js';
@@ -57,7 +58,11 @@ export function zeige(ort) {
     <h2 class="abschnitt">Gerät</h2>
     <a class="knopf knopf-ruhig" href="#/geraetetest">Gerätetest öffnen</a>
     <a class="knopf knopf-ruhig" href="#/schnelltest">Timer-Schnelltest öffnen</a>
-    <p class="leise" id="version"></p>`;
+    <p class="leise" id="version"></p>
+
+    <h2 class="abschnitt">Neu anfangen</h2>
+    <p>Löscht alles, was auf diesem Gerät gespeichert ist. Vorher sendest du einen Export.</p>
+    <button class="knopf knopf-ruhig" type="button" id="neu-anfangen">Neu anfangen</button>`;
 
   const finde = (auswahl) => ort.querySelector(auswahl);
   finde('#designs').addEventListener('click', async ({ target }) => {
@@ -69,9 +74,10 @@ export function zeige(ort) {
     finde('#designs').innerHTML = zeichneDesigns();
     finde(`[data-design="${id}"]`).focus({ preventScroll: true });
   });
-  finde('#senden').addEventListener('click', sendeExport);
+  finde('#senden').addEventListener('click', () => sendeExport());
   finde('#importieren').addEventListener('click', waehleImportDatei);
   finde('#rueckgaengig button').addEventListener('click', nimmImportZurueck);
+  finde('#neu-anfangen').addEventListener('click', fangeNeuAn);
   finde('#erinnerung').addEventListener('change', ({ target }) => setzeEinstellung('erinnerung', target.checked));
 
   // Elemente vorab merken: Der Bildschirm kann schon gewechselt haben, wenn die Antwort kommt.

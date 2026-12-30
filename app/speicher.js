@@ -5,6 +5,7 @@
 // - Gelöscht heißt „geloescht: true“. Der Eintrag bleibt erhalten, damit der Import davon erfährt.
 // - Berechnetes wie Streak oder Bestwerte wird nicht gespeichert.
 import { BEREICHE, berechneImport, berechneRueckgaengig, fehlendeBereiche, FORMAT, naechsteZeit } from './abgleich.js';
+import { bleibendeEinstellungen } from './neuanfang.js';
 
 const NAME = 'trainings-app';
 
@@ -153,5 +154,18 @@ export function macheImportRueckgaengig() {
       else lager(bereich).delete(id);
     }
     lager(SICHERUNG).delete('letzter-import');
+  });
+}
+
+// Neu anfangen
+
+// Entfernt alles wirklich, nicht nur als gelöscht markiert. Danach muss die App neu laden, sonst weiß sie noch vom laufenden Training.
+export function leereAlles() {
+  return fuehreAus([...BEREICHE, EINSTELLUNGEN, SICHERUNG], 'readwrite', async (lager) => {
+    const einstellungen = lager(EINSTELLUNGEN);
+    const [namen, werte] = await Promise.all([warteAuf(einstellungen.getAllKeys()), warteAuf(einstellungen.getAll())]);
+    for (const bereich of [...BEREICHE, EINSTELLUNGEN, SICHERUNG]) lager(bereich).clear();
+    const bleibt = bleibendeEinstellungen(Object.fromEntries(namen.map((name, stelle) => [name, werte[stelle]])));
+    for (const [name, wert] of Object.entries(bleibt)) einstellungen.put(wert, name);
   });
 }

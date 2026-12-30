@@ -33,7 +33,8 @@ async function baueExport() {
 
 let wartenderExport;
 
-export async function sendeExport() {
+// danach: läuft nur, wenn die Datei wirklich gesendet oder gespeichert ist
+export async function sendeExport({ danach } = {}) {
   const datei = wartenderExport ?? await baueExport().catch(() => undefined);
   wartenderExport = undefined;
   if (!datei) {
@@ -54,12 +55,13 @@ export async function sendeExport() {
       ? 'Export gesendet.'
       : `Export gespeichert: ${name} liegt im Ordner „Downloads“.`);
     meldeNeueDaten();
+    danach?.();
   } catch (fehler) {
     if (fehler.name === 'NotAllowedError') {
       // Das Vorbereiten hat zu lange gedauert. Beim nächsten Tipp ist die Datei sofort bereit.
       wartenderExport = datei;
       setTimeout(() => { wartenderExport = undefined; }, 60000);
-      melde('Die Datei ist fertig.', { knopf: sendenName, aktion: sendeExport });
+      melde('Die Datei ist fertig.', { knopf: sendenName, aktion: () => sendeExport({ danach }) });
     } else {
       melde(`Das Senden hat nicht geklappt (${fehler.name}).`);
     }
@@ -153,7 +155,7 @@ async function pruefeErinnerung() {
         ? `Dein letzter Export ist ${tage} Tage her.`
         : 'Du hast deine Daten auf diesem Gerät noch nie exportiert.',
       knopf: sendenName,
-      aktion: sendeExport,
+      aktion: () => sendeExport(),
       beimSchliessen: () => { geschlossenAm = new Date().toDateString(); },
     });
   } catch { /* Ohne Speicher gibt es nichts zu erinnern. */ }
