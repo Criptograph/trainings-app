@@ -1,6 +1,7 @@
 // Monats- und Jahresrückblick (Auftrag, Anhang 2, S44). Hinter der Adresse steht der Zeitraum, „2026-12“ oder „2026“.
 // Gerechnet wird in zeitrueckblick.js, bei jedem Öffnen frisch aus den Rohdaten.
 import { ladeLevelups } from '../archiv.js';
+import { teileInBereiche } from '../bereiche.js';
 import { bild } from '../design.js';
 import { alsMonat, sicher } from '../format.js';
 import { ladeFunde } from '../funddaten.js';
@@ -45,6 +46,7 @@ export function zeige(ort, angabe) {
     const { historie, heute } = stand;
     if (!kennungenVon(artVon(kennung), historie, heute).includes(kennung)) kennung = letzterMonat(historie, heute);
     bereich.innerHTML = zeichne(kennung, stand);
+    teileInBereiche(bereich);
   }
   lade();
   const raeumeTagAuf = beiNeuemTag(lade);

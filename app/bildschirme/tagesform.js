@@ -1,6 +1,7 @@
 // Statistik zur Tagesform (Auftrag, Anhang 2, S28 bis S34).
 // Gerechnet wird in tagesformstatistik.js, bei jedem Öffnen frisch aus den Rohdaten.
 import { zeichneBalken, zeichneSaeulen } from '../balkenbild.js';
+import { teileInBereiche } from '../bereiche.js';
 import { alsKurzdatum, alsTag, alsTagUndMonat, sicher } from '../format.js';
 import { nenneLage } from '../gruppenvergleich.js';
 import { ladeKatalog } from '../katalog.js';
@@ -34,6 +35,7 @@ export function zeige(ort) {
     abbauen.forEach((baueAb) => baueAb());
     const { html, kurven } = zeichne({ historie, katalog, tageswerte, formen: formenVon(historie, katalog), heute: alsTag(Date.now()) });
     bereich.innerHTML = html;
+    teileInBereiche(bereich);
     abbauen = kurven.map(([platz, angaben]) => baueKurve(bereich.querySelector(`[data-kurve="${platz}"]`), angaben));
   }).catch((fehler) => {
     bereich.textContent = `Die Statistik lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;

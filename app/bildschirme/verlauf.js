@@ -1,6 +1,7 @@
 // Alle Kalenderwochen mit Trainings, Bonus, Krankheit und Urlaub (Konzept, Kapitel 9.1 und 9.6). Antippen öffnet zum Ändern.
 import { ladeLevelups } from '../archiv.js';
 import { trainierteSekunden } from '../auswertung.js';
+import { teileInBereiche } from '../bereiche.js';
 import { nenneTraining } from '../bezeichnung.js';
 import { schliesseDialog } from '../dialoge.js';
 import { aendereBonus, bearbeiteZeitraum, schliesseEintragMeldung } from '../eintraege.js';
@@ -30,6 +31,7 @@ export function zeige(ort) {
     .then(([wochen, ...angaben]) => {
       stand = wochen;
       bereich.innerHTML = zeichne(wochen, ...angaben);
+      teileInBereiche(bereich);
     })
     .catch((fehler) => {
       bereich.textContent = `Der Verlauf lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;

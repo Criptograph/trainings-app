@@ -1,5 +1,6 @@
 // Bonus, Krankheit und Urlaub eintragen, erreichbar über den Plus-Knopf (Konzept, Kapitel 6.4 bis 6.6 und 9.1).
 // Ein Tipp auf eine Bonusaktivität speichert sie sofort für das gewählte Datum.
+import { teileInBereiche } from '../bereiche.js';
 import { bild } from '../design.js';
 import { schliesseDialog } from '../dialoge.js';
 import { bearbeiteZeitraum, legeArtAn, schliesseEintragMeldung, trageBonusEin } from '../eintraege.js';
@@ -17,14 +18,17 @@ export function zeige(ort) {
       <a class="kopf-knopf" href="#/start" aria-label="Zurück zum Start">${bild('symbolZurueck')}</a>
       <h1>Eintragen</h1>
     </header>
-    <h2>Bonusaktivität</h2>
-    <p>Zwei davon ersetzen für die Superwoche ein Training. Den Streak retten sie nicht.</p>
-    <label class="feld">Datum <input type="date" name="datum"></label>
-    <p id="tag" role="status"></p>
-    <div id="arten"></div>
-    <button class="knopf knopf-ruhig" type="button" data-aktion="neu">Eigene Bonusaktivität anlegen</button>
-    <h2 class="abschnitt">Krankheit und Urlaub</h2>
-    <div id="zeitraeume"></div>`;
+    <div class="eintragen">
+      <h2>Bonusaktivität</h2>
+      <p>Zwei davon ersetzen für die Superwoche ein Training. Den Streak retten sie nicht.</p>
+      <label class="feld">Datum <input type="date" name="datum"></label>
+      <p id="tag" role="status"></p>
+      <div id="arten"></div>
+      <button class="knopf knopf-ruhig" type="button" data-aktion="neu">Eigene Bonusaktivität anlegen</button>
+      <h2 class="abschnitt">Krankheit und Urlaub</h2>
+      <div id="zeitraeume"></div>
+    </div>`;
+  teileInBereiche(ort.querySelector('.eintragen'));
   const finde = (auswahl) => ort.querySelector(auswahl);
   const feld = finde('[name="datum"]');
   // Vorab merken: Der Bildschirm kann schon gewechselt haben, wenn die Antwort kommt.

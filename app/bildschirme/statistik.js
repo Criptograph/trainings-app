@@ -1,5 +1,6 @@
 // Statistikseite (Konzept, Kapitel 7.3, und Auftrag, Schritt A6): Gesamtzahlen, Jahreskalender, letzter Rückblick und Wege zu den Unterseiten.
 // Alles wird bei jedem Öffnen frisch aus den Rohdaten gerechnet.
+import { teileInBereiche } from '../bereiche.js';
 import { alsKurzdatum, alsMonat } from '../format.js';
 import { baueKalender } from '../kalenderbild.js';
 import { ladeKatalog } from '../katalog.js';
@@ -41,6 +42,7 @@ export function zeige(ort) {
         <h2 class="abschnitt">Mehr dazu</h2>
         <ul class="ergebnisse">${SEITEN.map(([ziel, name, zusatz]) => linkzeile(ziel, name, zusatz, 'Öffnen')).join('')}</ul>
         ${zeichneTest(programm, ordneTests(tests))}`;
+      teileInBereiche(bereich);
       baueKalender(bereich.querySelector('#jahreskalender'), wochen, programm.plan, gemerkt);
     }).catch((fehler) => {
       bereich.textContent = `Die Statistik lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;

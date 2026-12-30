@@ -1,6 +1,7 @@
 // Statistik über lange Zeit (Auftrag, Anhang 2, S45 bis S53, dazu die Wege zu den Rückblicken).
 // Gerechnet wird in langzeit.js, bei jedem Öffnen frisch aus den Rohdaten.
 import { zeichneBalken, zeichneBalkengruppen } from '../balkenbild.js';
+import { teileInBereiche } from '../bereiche.js';
 import { alsDatum, sicher } from '../format.js';
 import { beschreibeZeitraum } from '../kalender.js';
 import { ladeKatalog } from '../katalog.js';
@@ -41,6 +42,7 @@ export function zeige(ort) {
     abbauen.forEach((baueAb) => baueAb());
     stand = { ...wochen, historie, katalog, zyklen, formen: formenVon(historie, katalog) };
     bereich.innerHTML = zeichne(stand, groesse);
+    teileInBereiche(bereich);
     abbauen = zeichneTempokurve(bereich, stand);
   }).catch((fehler) => {
     bereich.textContent = `Die Statistik lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;

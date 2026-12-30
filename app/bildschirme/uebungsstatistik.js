@@ -1,6 +1,7 @@
 // Statistik zu allen Übungen (Auftrag, Anhang 2, S9, S10, S17 und S18, dazu die Liste der Übungen und die Level-ups).
 // Gerechnet wird in uebungsstatistik.js, bei jedem Öffnen frisch aus den Rohdaten.
 import { ladeLevelups } from '../archiv.js';
+import { teileInBereiche } from '../bereiche.js';
 import { alsDatum, alsKurzdatum, alsMinuten, alsTag, sicher } from '../format.js';
 import { ladeKatalog } from '../katalog.js';
 import { ladeHistorie } from '../laufend.js';
@@ -19,7 +20,9 @@ export function zeige(ort) {
   ort.innerHTML = `${zeichneKopf('Übungen')}<div id="uebungsstatistik"></div>`;
   const bereich = ort.querySelector('#uebungsstatistik');
   const lade = () => Promise.all([ladeHistorie(), ladeKatalog(), ladeLevelups()]).then(([historie, katalog, levelups]) => {
-    if (bereich.isConnected) bereich.innerHTML = zeichne(historie, katalog, levelups);
+    if (!bereich.isConnected) return;
+    bereich.innerHTML = zeichne(historie, katalog, levelups);
+    teileInBereiche(bereich);
   }).catch((fehler) => {
     bereich.textContent = `Die Statistik lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
   });

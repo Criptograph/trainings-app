@@ -1,4 +1,5 @@
 // Das Programm mit Blöcken, Planwochen und dem Fortschritt darin (Konzept, Kapitel 3 und 9.1).
+import { teileInBereiche } from '../bereiche.js';
 import { gehWeiter, nimmVerlaengerungZurueck, oeffneWieder, schliesseFrueherAb, verlaengere } from '../blockfragen.js';
 import { bild } from '../design.js';
 import { schliesseDialog } from '../dialoge.js';
@@ -131,4 +132,5 @@ function zeichne(bereich, programm, katalog) {
         ${[...wochen].map(([nummer, plaetze]) => woche(`woche-${nummer}`, `Planwoche ${sicher(nummer)}`, plaetze)).join('')}
         ${zusatz.length > 0 ? woche(`zusatz-${block.nummer}`, 'Verlängerung', zusatz) : ''}`;
     }).join('')}`;
+  teileInBereiche(bereich);
 }

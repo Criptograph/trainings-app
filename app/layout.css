@@ -2127,3 +2127,210 @@ button.tag {
 .rueckmeldung {
   font-weight: 600;
 }
+
+/* MacBook: Navigation links, Inhalt rechts, Bereiche nebeneinander (Konzept, Kapitel 9.7).
+   Ab 1000 Pixeln, damit ein quer gehaltenes iPhone seine Anordnung behält. Bis hierher gilt alles für beide Geräte. */
+@media (min-width: 1000px) {
+  body {
+    --leiste: 0px;
+    --seite: 208px;
+    padding-left: var(--seite);
+  }
+
+  .navigation {
+    inset: 0 auto 0 0;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    width: var(--seite);
+    padding: 20px 12px;
+    border-top: 0;
+    border-right: 1px solid var(--linie);
+  }
+
+  .navigation a {
+    display: flex;
+    flex: none;
+    justify-content: flex-start;
+    gap: 12px;
+    max-width: none;
+    height: 48px;
+    padding: 0 14px;
+    border-radius: var(--rundung-knopf);
+    font-size: 17px;
+  }
+
+  .navigation a[aria-current] {
+    background: var(--hintergrund);
+  }
+
+  .inhalt {
+    max-width: 1184px;
+    padding: 20px 32px 40px;
+  }
+
+  /* Seiten mit nur einem Bereich bleiben so schmal, dass sich Zeilen und Knöpfe gut lesen lassen. */
+  .inhalt > :not(.kopf, .bereiche, :has(> .spalten)) {
+    max-width: 600px;
+  }
+
+  .spalten + .los-leiste {
+    max-width: calc(50% - 20px);
+  }
+
+  .spalte > :first-child {
+    margin-top: 0;
+  }
+
+  /* Safari auf dem Mac zeichnet Auswahlfelder winzig. Deshalb das Aussehen der anderen Felder, mit eigenem Pfeil. */
+  .feld select {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 40px;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentcolor 50%),
+      linear-gradient(-45deg, transparent 50%, currentcolor 50%);
+    background-position: right 20px center, right 14px center;
+    background-size: 6px 6px;
+    background-repeat: no-repeat;
+  }
+
+  /* Übung: Der Weg steht rechts unter den Varianten. Links wächst die aufgeklappte Variante. */
+  .bereiche#uebung > .bereich:last-child:not(.bereich-breit) {
+    grid-column: 2;
+  }
+
+  .bereiche,
+  .spalten {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 0 40px;
+  }
+
+  /* Jeder Bereich bringt seinen Abstand mit. So beginnen alle in einer Reihe gleich hoch, auch in der ersten. */
+  .bereiche {
+    margin-top: -28px;
+  }
+
+  .bereiche > * {
+    min-width: 0;
+    margin-top: 28px;
+  }
+
+  .bereiche > * > h2:first-child {
+    margin-top: 0;
+  }
+
+  /* Wo der Browser es kann, rücken die Bereiche in ihrer Spalte auf. Sonst bleiben unter kurzen Bereichen Lücken. */
+  @supports (display: grid-lanes) {
+    .bereiche:not(#verlauf, #statistik, #funfacts) {
+      display: grid-lanes;
+    }
+
+    .bereiche:not(#verlauf, #statistik, #funfacts) > [data-spalte='1'] {
+      grid-column: 1;
+    }
+
+    .bereiche:not(#verlauf, #statistik, #funfacts) > [data-spalte='2'] {
+      grid-column: 2;
+    }
+  }
+
+  .bereich-breit {
+    grid-column: 1 / -1;
+  }
+
+  .bereich-breit > :not(.kacheln) {
+    max-width: 600px;
+  }
+
+  .kacheln {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
+
+  .meldungen {
+    left: var(--seite);
+  }
+
+  /* Training und Test: eine Spalte in der Mitte, wie auf dem iPhone */
+  :is([data-bildschirm='training'], [data-bildschirm='testlauf']) {
+    --seite: 0px;
+  }
+
+  :is([data-bildschirm='training'], [data-bildschirm='testlauf']) .inhalt {
+    max-width: 624px;
+  }
+
+  /* Diese Flächen reichen auf dem iPhone bis an den Rand. */
+  :is(.gesamt, .anzeige) {
+    margin-right: 0;
+    margin-left: 0;
+    border-radius: var(--rundung-flaeche);
+  }
+
+  /* Start: das Bild links, daneben alles zum nächsten Training */
+  [data-bildschirm='start'] .inhalt {
+    display: grid;
+    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    column-gap: 48px;
+  }
+
+  [data-bildschirm='start'] .inhalt > * {
+    grid-column: 2;
+  }
+
+  [data-bildschirm='start'] .kopf {
+    grid-column: 1 / -1;
+  }
+
+  [data-bildschirm='start'] .hauptbild {
+    grid-row: 2 / -1;
+    grid-column: 1;
+    max-width: none;
+    height: min(480px, calc(100dvh - 120px));
+    margin: 0;
+  }
+
+  /* Verlauf: Wochen in Reihen, damit die Zeitfolge klar bleibt */
+  #verlauf {
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    column-gap: 28px;
+  }
+
+  /* Fun Facts: Die Liste ist lang, deshalb läuft sie selbst in zwei Spalten. */
+  #funfacts > .bereich {
+    grid-column: 1 / -1;
+  }
+
+  #funfacts .ergebnisse:has(> :nth-child(6)) {
+    columns: 2;
+    column-gap: 0;
+  }
+
+  #funfacts .ergebnisse:not(:has(> :nth-child(6))) {
+    max-width: 600px;
+  }
+
+  #funfacts .ergebnisse li {
+    break-inside: avoid;
+  }
+
+  /* Statistik: der Kalender links, daneben die Wege zu den Unterseiten */
+  #statistik {
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  #jahreskalender {
+    grid-row: 2 / -1;
+  }
+
+  #jahreskalender .jahr {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px 20px;
+    padding: 18px;
+  }
+}

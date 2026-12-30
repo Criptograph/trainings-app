@@ -1,4 +1,5 @@
 // Ein anderes Training als das vorgeschlagene wählen (Konzept, Kapitel 3.2 und Annahme 6).
+import { teileInBereiche } from '../bereiche.js';
 import { ARTEN, nenneEinheit } from '../bezeichnung.js';
 import { bild } from '../design.js';
 import { gesamtDauer } from '../einheit.js';
@@ -56,6 +57,7 @@ async function baueAuf(bereich) {
       <p>Diese Einheiten sind schon erledigt. Noch einmal gemacht, zählen sie als freie Einheit.</p>
       <ul class="ergebnisse">${erledigte.map(({ einheit }, stelle) => `
         <li><button type="button" data-stelle="${stelle}">${zeile(nenneEinheit(einheit), umfang(einheit))}</button></li>`).join('')}</ul>` : ''}`;
+  teileInBereiche(bereich);
 
   bereich.addEventListener('click', async ({ target }) => {
     const stelle = target.closest('[data-stelle]')?.dataset.stelle;

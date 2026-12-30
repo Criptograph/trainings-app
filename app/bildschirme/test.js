@@ -1,4 +1,5 @@
 // Alle Tests im Vergleich und die Fernziele zum Abhaken (Konzept, Kapitel 7.1).
+import { teileInBereiche } from '../bereiche.js';
 import { bild } from '../design.js';
 import { alsDatum, alsTag, sicher } from '../format.js';
 import { schliesseMeldung, zeigeMeldung } from '../meldung.js';
@@ -23,6 +24,7 @@ export function zeige(ort) {
     const [programm, eintraege] = await Promise.all([ladeProgramm(), alle('tests')]);
     geordnet = ordneTests(eintraege);
     bereich.innerHTML = zeichne(programm, geordnet);
+    teileInBereiche(bereich);
   };
   lade().catch((fehler) => {
     bereich.textContent = `Der Test lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;

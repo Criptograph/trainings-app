@@ -1,5 +1,6 @@
 // Alle Vorhersagen mit Ergebnis und Trefferquote (Auftrag, Anhang 1, Teil 8, und S41).
 // Nach dem Sichern steht jede Vorhersage fest. Der Nutzer kann nur noch etwas dazuschreiben.
+import { teileInBereiche } from '../bereiche.js';
 import { bild } from '../design.js';
 import { schliesseDialog } from '../dialoge.js';
 import { schliesseEintragMeldung, versuche as versucheSpeichern } from '../eintraege.js';
@@ -33,6 +34,7 @@ export function zeige(ort) {
     }
     stand = geladen;
     bereich.innerHTML = zeichne(stand);
+    teileInBereiche(bereich);
   };
   const zeichneNeu = () => lade().catch((fehler) => {
     bereich.textContent = `Deine Vorhersagen lassen sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;

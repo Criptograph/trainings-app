@@ -1,6 +1,7 @@
 // Körper und Messwerte (Auftrag, Schritte A2, A6 und A7): Körpergewicht, Stammdaten, Tageswerte, Ruhepuls, Körpermaße und Hub-Messungen.
 // Alles ist freiwillig. Maße stehen ohne Ziel und ohne Bewertung da.
 import { schliesseAuswahl } from '../auswahl.js';
+import { teileInBereiche } from '../bereiche.js';
 import { bild } from '../design.js';
 import { schliesseDialog } from '../dialoge.js';
 import { bearbeiteGewicht, schliesseEintragMeldung } from '../eintraege.js';
@@ -46,6 +47,7 @@ export function zeige(ort) {
     daten = Object.fromEntries(BEREICHE.map((name, stelle) => [name, inhalte[stelle].sort(neuesteZuerst)]));
     abbauen.forEach((baueAb) => baueAb());
     bereich.innerHTML = zeichne(daten, katalog, { heute, mitVerlauf: mitVerlauf === true });
+    teileInBereiche(bereich);
     abbauen = [...zeichneGewichtskurve(bereich, daten.koerpergewicht.toReversed()), ...(mitVerlauf === true ? zeichneMasskurven(bereich, daten.koerpermasse) : [])];
     bereich.querySelectorAll('details').forEach((details) => { details.open = offene.has(details.id); });
   }).catch((fehler) => {

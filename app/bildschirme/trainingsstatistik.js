@@ -1,6 +1,7 @@
 // Statistik zum Training (Auftrag, Anhang 2, S2 bis S8, S15 und S16, dazu die Bonusaktivitäten).
 // Gerechnet wird in trainingsstatistik.js, bei jedem Öffnen frisch aus den Rohdaten.
 import { zeichneBalken, zeichneRaster, zeichneSaeulen } from '../balkenbild.js';
+import { teileInBereiche } from '../bereiche.js';
 import { alsKurzdatum, alsMonat, alsTagUndMonat, alsUhr, sicher } from '../format.js';
 import { ladeKatalog } from '../katalog.js';
 import { baueKurve } from '../kurvenbild.js';
@@ -36,6 +37,7 @@ export function zeige(ort) {
     abbauen.forEach((baueAb) => baueAb());
     stand = { ...wochen, historie, katalog };
     bereich.innerHTML = zeichne(stand, zeitraum);
+    teileInBereiche(bereich);
     abbauen = zeichneKurven(bereich, stand);
   }).catch((fehler) => {
     bereich.textContent = `Die Statistik lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;

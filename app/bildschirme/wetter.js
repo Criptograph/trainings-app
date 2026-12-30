@@ -1,5 +1,6 @@
 // Wetterseite (Auftrag, Schritte A5 und A7): der Ort, das Wetter zu jedem Training und die Auswertungen (Anhang 2, S35 bis S38).
 import { zeichneBalken, zeichneBalkengruppen } from '../balkenbild.js';
+import { teileInBereiche } from '../bereiche.js';
 import { bild } from '../design.js';
 import { schliesseDialog } from '../dialoge.js';
 import { mitRueckgaengig, schliesseEintragMeldung, versuche } from '../eintraege.js';
@@ -42,6 +43,7 @@ export function zeige(ort) {
     const paare = mitWetter(historie, wetter);
     bereich.innerHTML = zeichneOrt(ich?.heimatort) + zeichneTrainings(paare.map((paar) => paar.wetter), historie.length, ich?.heimatort)
       + zeichneAuswertungen(historie, paare, formenVon(historie, katalog));
+    teileInBereiche(bereich);
     if (warOffen && bereich.querySelector('details')) bereich.querySelector('details').open = true;
   }).catch((fehler) => {
     bereich.textContent = `Das Wetter lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;

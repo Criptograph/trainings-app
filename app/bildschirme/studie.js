@@ -1,4 +1,5 @@
 // Reiter „Studie“ (Auftrag, Schritte A3 und A4): Startphase, Tests, Kernwerte, Ruhepuls, Vorhersagen und alle bisherigen Termine.
+import { teileInBereiche } from '../bereiche.js';
 import { mitRueckgaengig, schliesseEintragMeldung, versuche as versucheSpeichern } from '../eintraege.js';
 import { alsDatum, alsKurzdatum, sicher } from '../format.js';
 import { beurteile, hauptreihe, kernreihen } from '../kernwerte.js';
@@ -33,6 +34,7 @@ export function zeige(ort) {
     stand = { laufender, gelesen, ...geladen };
     raeumeKurveAuf();
     bereich.innerHTML = zeichne(stand);
+    teileInBereiche(bereich);
     raeumeKurveAuf = laufender ? () => {} : zeichneRuhepuls(bereich.querySelector('#ruhepuls'), ruhepuls);
   };
   const zeichneNeu = () => lade().catch((fehler) => {

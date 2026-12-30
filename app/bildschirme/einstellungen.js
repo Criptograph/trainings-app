@@ -1,3 +1,4 @@
+import { teileInBereiche } from '../bereiche.js';
 import { bild } from '../design.js';
 import { wechsleDesign, zeichneDesigns } from '../designauswahl.js';
 import { schliesseDialog } from '../dialoge.js';
@@ -20,49 +21,51 @@ export function zeige(ort) {
       <a class="kopf-knopf" href="#/start" aria-label="Zurück zum Start">${bild('symbolZurueck')}</a>
       <h1>Einstellungen</h1>
     </header>
+    <div class="einstellungen">
+      <h2>Design</h2>
+      <p>Es ändert nur Aussehen, Töne und kurze Texte. Deine Daten bleiben gleich.</p>
+      <div class="designs" id="designs">${zeichneDesigns()}</div>
+      <a class="knopf knopf-ruhig" href="#/bildvorschau">Alle Stufen des Bildes ansehen</a>
 
-    <h2>Design</h2>
-    <p>Es ändert nur Aussehen, Töne und kurze Texte. Deine Daten bleiben gleich.</p>
-    <div class="designs" id="designs">${zeichneDesigns()}</div>
-    <a class="knopf knopf-ruhig" href="#/bildvorschau">Alle Stufen des Bildes ansehen</a>
+      <h2 class="abschnitt">Daten</h2>
+      <p>Eine Export-Datei enthält immer alles und ist zugleich dein Backup.</p>
+      <button class="knopf" type="button" id="senden">${sendenName}</button>
+      <p class="leise" id="letzter-export"></p>
+      <button class="knopf knopf-ruhig" type="button" id="importieren">Importieren</button>
+      <div id="rueckgaengig" hidden>
+        <button class="knopf knopf-ruhig" type="button">Letzten Import rückgängig machen</button>
+        <p class="leise"></p>
+      </div>
+      <label class="haken"><input type="checkbox" id="erinnerung"> Nach 7 Tagen an den Export erinnern</label>
 
-    <h2 class="abschnitt">Daten</h2>
-    <p>Eine Export-Datei enthält immer alles und ist zugleich dein Backup.</p>
-    <button class="knopf" type="button" id="senden">${sendenName}</button>
-    <p class="leise" id="letzter-export"></p>
-    <button class="knopf knopf-ruhig" type="button" id="importieren">Importieren</button>
-    <div id="rueckgaengig" hidden>
-      <button class="knopf knopf-ruhig" type="button">Letzten Import rückgängig machen</button>
-      <p class="leise"></p>
-    </div>
-    <label class="haken"><input type="checkbox" id="erinnerung"> Nach 7 Tagen an den Export erinnern</label>
+      <h2 class="abschnitt">Bonusaktivitäten</h2>
+      <p>Sie stehen hinter dem Plus-Knopf auf dem Startbildschirm. Tippe auf eine, um sie zu ändern oder zu löschen.</p>
+      <div id="bonusarten"></div>
+      <button class="knopf knopf-ruhig" type="button" id="neue-art">Eigene Bonusaktivität anlegen</button>
 
-    <h2 class="abschnitt">Bonusaktivitäten</h2>
-    <p>Sie stehen hinter dem Plus-Knopf auf dem Startbildschirm. Tippe auf eine, um sie zu ändern oder zu löschen.</p>
-    <div id="bonusarten"></div>
-    <button class="knopf knopf-ruhig" type="button" id="neue-art">Eigene Bonusaktivität anlegen</button>
+      <h2 class="abschnitt">Eigene Übungen</h2>
+      <p>Sie stehen in der Übungsauswahl neben denen aus deinem Plan. Tippe auf eine, um sie zu ändern oder zu löschen.</p>
+      <div id="uebungen"></div>
+      <button class="knopf knopf-ruhig" type="button" id="neue-uebung">Eigene Übung anlegen</button>
 
-    <h2 class="abschnitt">Eigene Übungen</h2>
-    <p>Sie stehen in der Übungsauswahl neben denen aus deinem Plan. Tippe auf eine, um sie zu ändern oder zu löschen.</p>
-    <div id="uebungen"></div>
-    <button class="knopf knopf-ruhig" type="button" id="neue-uebung">Eigene Übung anlegen</button>
+      <h2 class="abschnitt">Wetter</h2>
+      <p>Zu jedem Training merkt sich die App das Wetter an deinem Ort.</p>
+      <a class="knopf knopf-ruhig" href="#/wetter">Wetter und Ort öffnen</a>
+      <p class="leise">${QUELLENANGABE}</p>
 
-    <h2 class="abschnitt">Wetter</h2>
-    <p>Zu jedem Training merkt sich die App das Wetter an deinem Ort.</p>
-    <a class="knopf knopf-ruhig" href="#/wetter">Wetter und Ort öffnen</a>
-    <p class="leise">${QUELLENANGABE}</p>
+      <h2 class="abschnitt">Datenpflege</h2>
+      <div id="datenpflege"></div>
 
-    <h2 class="abschnitt">Datenpflege</h2>
-    <div id="datenpflege"></div>
+      <h2 class="abschnitt">Gerät</h2>
+      <a class="knopf knopf-ruhig" href="#/geraetetest">Gerätetest öffnen</a>
+      <a class="knopf knopf-ruhig" href="#/schnelltest">Timer-Schnelltest öffnen</a>
+      <p class="leise" id="version"></p>
 
-    <h2 class="abschnitt">Gerät</h2>
-    <a class="knopf knopf-ruhig" href="#/geraetetest">Gerätetest öffnen</a>
-    <a class="knopf knopf-ruhig" href="#/schnelltest">Timer-Schnelltest öffnen</a>
-    <p class="leise" id="version"></p>
-
-    <h2 class="abschnitt">Neu anfangen</h2>
-    <p>Löscht alles, was auf diesem Gerät gespeichert ist. Vorher sendest du einen Export.</p>
-    <button class="knopf knopf-ruhig" type="button" id="neu-anfangen">Neu anfangen</button>`;
+      <h2 class="abschnitt">Neu anfangen</h2>
+      <p>Löscht alles, was auf diesem Gerät gespeichert ist. Vorher sendest du einen Export.</p>
+      <button class="knopf knopf-ruhig" type="button" id="neu-anfangen">Neu anfangen</button>
+    </div>`;
+  teileInBereiche(ort.querySelector('.einstellungen'));
 
   const finde = (auswahl) => ort.querySelector(auswahl);
   finde('#designs').addEventListener('click', async ({ target }) => {

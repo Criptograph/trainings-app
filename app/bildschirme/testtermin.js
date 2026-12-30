@@ -1,6 +1,7 @@
 // Ein gespeicherter Testtermin mit Ergebnissen, dem Wert vom letzten Mal und allen Versuchen (Auftrag, Schritt A3).
 // Adresse: „#/testtermin/<id>“. Ob eine Änderung echt ist, zeigt die Seite des Kernwerts. Hier steht nur, ob der Unterschied
 // zum letzten Mal über das übliche Schwanken hinausgeht.
+import { teileInBereiche } from '../bereiche.js';
 import { bild } from '../design.js';
 import { schliesseDialog } from '../dialoge.js';
 import { mitRueckgaengig, schliesseEintragMeldung, versuche as versucheSpeichern } from '../eintraege.js';
@@ -41,6 +42,7 @@ export function zeige(ort, id) {
     stand = { ...gespeichert, termin, stammdaten, eigene: gespeichert.versuche.filter(({ terminId }) => terminId === id) };
     ort.querySelector('h1').textContent = nenneTermin(termin.art);
     bereich.innerHTML = zeichne(stand);
+    teileInBereiche(bereich);
   }
   const zeichneNeu = () => lade().catch((fehler) => {
     bereich.textContent = `Der Termin lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;

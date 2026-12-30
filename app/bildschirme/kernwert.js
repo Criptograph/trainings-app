@@ -1,5 +1,6 @@
 // Vergleich eines Kernwerts mit dem eigenen Start (Auftrag, Schritt A4, und Anhang 2, S39, S40, S42 und S43).
 // Adresse: „#/kernwert/liegestuetze“. Gerechnet wird in kernwerte.js, Rohwerte stehen immer sichtbar da.
+import { teileInBereiche } from '../bereiche.js';
 import { bild } from '../design.js';
 import { alsKurzdatum, sicher } from '../format.js';
 import { ladeKatalog } from '../katalog.js';
@@ -195,6 +196,8 @@ function zeichne(bereich, name, { termine, versuche, aufbauten, historie, katalo
       <p class="leise">Andere Stufen, andere Messarten und der Kurztest werden nicht mit deinem Startwert vermischt.</p>
       ${andere.map(({ titel, reihe }, stelle) => `
         <details class="woche"><summary>${sicher(titel)} <small class="leise">${reihe.punkte.length}×</small></summary><div data-kurve="andere-${stelle}"></div></details>`).join('')}`}`;
+
+  teileInBereiche(bereich);
 
   const kurven = [
     ...(haupt ? [['haupt', kurveVon(haupt, { band: beurteilung.band, mitte: beurteilung.startmittel })]] : []),

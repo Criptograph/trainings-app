@@ -169,30 +169,36 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
   function zeichneUebersicht() {
     bereich.innerHTML = `
       ${kopf(gespeichert ? 'Training' : 'Nachtragen', 'zurueck', 'Zurück zum Verlauf')}
-      <h2 id="name"></h2>
-      <p class="vorschau-angaben leise" id="angaben"></p>
-      <div id="gesamt"></div>
-      <p id="levelups"></p>
-      <p class="leise" id="gewicht"></p>
-      ${training.gruppen.length > 0
-        ? zeichneErgebnisse(training, [...training.gruppen.keys()], katalog, { historie: andere, zurueckholen: 'Doch gemacht' })
-        : '<p>Hier ist noch keine Übung. Füge mindestens eine hinzu.</p>'}
-      ${training.gruppen.length > 1 ? `<p class="leise">Zum Verschieben ${methode === 'supersatz' ? 'ein Übungspaar' : 'eine Übung'} gedrückt halten und ziehen.</p>` : ''}
-      <button class="knopf knopf-ruhig" type="button" data-aktion="hinzufuegen">${methode === 'supersatz' ? 'Übungspaar hinzufügen' : 'Übung hinzufügen'}</button>
-      ${zeichneAngaben()}
-      <details class="woche" id="wetter" hidden>
-        <summary>Wetter <small class="leise" id="wetter-kurz"></small></summary>
-        <p id="wetter-genau"></p>
-        <p id="wetter-sonne"></p>
-        <p class="leise">${QUELLENANGABE}</p>
-      </details>
-      <div class="felder abschnitt">
-        ${zeichneZeitfelder(training.beginn)}
-        <label class="feld feld-breit">Zählt als ${zeichneZuordnung(programm, { methode, gewaehlt: schluesselVon(training), ausser: id })}</label>
-        <p class="feld-breit" id="zuordnung-hinweis"></p>
-        <label class="feld feld-breit">Notiz <textarea name="notiz" rows="3" maxlength="1000">${sicher(training.notiz)}</textarea></label>
+      <div class="spalten">
+        <div class="spalte">
+          <h2 id="name"></h2>
+          <p class="vorschau-angaben leise" id="angaben"></p>
+          <div id="gesamt"></div>
+          <p id="levelups"></p>
+          <p class="leise" id="gewicht"></p>
+          ${training.gruppen.length > 0
+            ? zeichneErgebnisse(training, [...training.gruppen.keys()], katalog, { historie: andere, zurueckholen: 'Doch gemacht' })
+            : '<p>Hier ist noch keine Übung. Füge mindestens eine hinzu.</p>'}
+          ${training.gruppen.length > 1 ? `<p class="leise">Zum Verschieben ${methode === 'supersatz' ? 'ein Übungspaar' : 'eine Übung'} gedrückt halten und ziehen.</p>` : ''}
+          <button class="knopf knopf-ruhig" type="button" data-aktion="hinzufuegen">${methode === 'supersatz' ? 'Übungspaar hinzufügen' : 'Übung hinzufügen'}</button>
+        </div>
+        <div class="spalte">
+          ${zeichneAngaben()}
+          <details class="woche" id="wetter" hidden>
+            <summary>Wetter <small class="leise" id="wetter-kurz"></small></summary>
+            <p id="wetter-genau"></p>
+            <p id="wetter-sonne"></p>
+            <p class="leise">${QUELLENANGABE}</p>
+          </details>
+          <div class="felder abschnitt">
+            ${zeichneZeitfelder(training.beginn)}
+            <label class="feld feld-breit">Zählt als ${zeichneZuordnung(programm, { methode, gewaehlt: schluesselVon(training), ausser: id })}</label>
+            <p class="feld-breit" id="zuordnung-hinweis"></p>
+            <label class="feld feld-breit">Notiz <textarea name="notiz" rows="3" maxlength="1000">${sicher(training.notiz)}</textarea></label>
+          </div>
+          <button class="knopf knopf-ruhig" type="button" data-aktion="${gespeichert ? 'loeschen-training' : 'verwerfen'}">${gespeichert ? 'Training löschen' : 'Nachtrag verwerfen'}</button>
+        </div>
       </div>
-      <button class="knopf knopf-ruhig" type="button" data-aktion="${gespeichert ? 'loeschen-training' : 'verwerfen'}">${gespeichert ? 'Training löschen' : 'Nachtrag verwerfen'}</button>
       <div class="los-leiste">
         <p id="hindernis"></p>
         <button class="knopf" type="button" id="speichern" data-aktion="speichern">Speichern</button>

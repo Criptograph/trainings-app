@@ -1,5 +1,6 @@
 // Seite „Fun Facts“ (Auftrag, Schritte A8 und A9): alles, was erreicht ist, und die Zahl der noch verborgenen.
 // Gerechnet wird bei jedem Öffnen frisch aus den Trainings. So stehen auch alte und importierte Trainings gleich mit darin.
+import { teileInBereiche } from '../bereiche.js';
 import { alsDatum, sicher } from '../format.js';
 import { baueSammlung } from '../fundauswahl.js';
 import { blendeEin, ladeFunde } from '../funddaten.js';
@@ -14,7 +15,9 @@ export function zeige(ort) {
   ort.innerHTML = `${zeichneKopf('Fun Facts')}<div id="funfacts"></div>`;
   const bereich = ort.querySelector('#funfacts');
   const lade = () => ladeFunde().then((stand) => {
-    if (bereich.isConnected) bereich.innerHTML = zeichne(stand);
+    if (!bereich.isConnected) return;
+    bereich.innerHTML = zeichne(stand);
+    teileInBereiche(bereich);
   }).catch((fehler) => {
     bereich.textContent = `Die Fun Facts lassen sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
   });

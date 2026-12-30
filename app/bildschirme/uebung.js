@@ -1,6 +1,7 @@
 // Verlauf einer Übung, getrennt nach Variante und Methode (Konzept, Kapitel 7.3, und Auftrag, Anhang 2, S11 bis S14 und S19 bis S24).
 import { ladeLevelups } from '../archiv.js';
 import { zeichneSaeulen } from '../balkenbild.js';
+import { teileInBereiche } from '../bereiche.js';
 import { beschreibeBestwert } from '../bestwerte.js';
 import { alsDatum, alsKurzdatum, sicher } from '../format.js';
 import { ladeKatalog } from '../katalog.js';
@@ -233,6 +234,8 @@ function zeichne(bereich, uebung, { historie, katalog, levelups }) {
     ${varianten.html}
     ${seiten.html}
     ${wegteil(uebung, { historie, levelups, katalog, reihen })}`;
+
+  teileInBereiche(bereich);
 
   const abbauen = [...varianten.kurven, ...seiten.kurven].map(([platz, kurve]) => baueKurve(bereich.querySelector(`[data-kurve="${platz}"]`), kurve));
   return () => abbauen.forEach((baueAb) => baueAb());
