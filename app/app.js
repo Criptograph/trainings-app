@@ -1,5 +1,5 @@
 // Startpunkt der App.
-import { gemerktesDesign, waehleDesign } from './design.js';
+import { gemerkteWahl, waehleDesign } from './design.js';
 import { alsTag } from './format.js';
 import { starteFunde } from './funddaten.js';
 import { laufendesTraining } from './laufend.js';
@@ -9,7 +9,8 @@ import { laufenderTermin } from './testlaufend.js';
 import { starteUebertragung } from './uebertragung.js';
 import { starteWetter } from './wetterabruf.js';
 
-waehleDesign(gemerktesDesign());
+const { id, helligkeit } = gemerkteWahl();
+waehleDesign(id, helligkeit);
 starteNavigation();
 starteOffline();
 starteUebertragung();

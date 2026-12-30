@@ -1,0 +1,37 @@
+/* Dunkle Fassung des Standard-Designs. Hier steht nur, was anders ist als in farben.css und animationen.css. */
+:root {
+  color-scheme: dark;
+
+  --hintergrund: #12191E;
+  --flaeche: #1E282F;
+  --text: #E8EEF2;
+  --text-leise: #A9B8C2;
+  --linie: #3D4C57;
+  --akzent: #86C1DE;
+  --text-auf-akzent: #12191E;
+  --abdunklung: #04070A;
+  --schatten: #070B0E;
+
+  /* Nur für „Superwoche“. Das Rot für „Zeit um“ bleibt gleich. */
+  --superwoche: #F5C542;
+}
+
+/* Zeit um: Rot auf der dunklen Fläche wäre nicht lesbar. Deshalb wechselt die Anzeige zu Weiß. */
+@keyframes zeit-um {
+  50% {
+    background: var(--text-auf-zeit-um);
+    color: var(--zeit-um);
+  }
+}
+
+/* Takt: Die Anzeige wird einmal kurz hell. Ohne Übergang, damit die Schrift in jedem Moment lesbar ist. */
+.blinkt-takt {
+  animation: takt 350ms steps(1);
+}
+
+@keyframes takt {
+  from {
+    background: var(--text);
+    color: var(--hintergrund);
+  }
+}

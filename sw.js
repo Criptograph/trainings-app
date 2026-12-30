@@ -2,7 +2,7 @@
 
 // Der folgende Abschnitt wird von werkzeuge/vor-dem-hochladen.sh geschrieben. Nicht von Hand ändern.
 // ANFANG DATEILISTE
-const VERSION = 'cc77c1d';
+const VERSION = 'e8a4542';
 const DATEIEN = [
   'app/abgleich.js',
   'app/angaben.js',
@@ -166,6 +166,7 @@ const DATEIEN = [
   'designs/standard/animationen.css',
   'designs/standard/bilder.js',
   'designs/standard/design.js',
+  'designs/standard/dunkel.css',
   'designs/standard/farben.css',
   'designs/standard/texte.js',
   'designs/standard/toene.js',

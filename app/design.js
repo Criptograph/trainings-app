@@ -6,28 +6,46 @@ import { designs, standard } from '../designs/index.js';
 // Zeichnen braucht. Sonst blitzt beim Öffnen kurz das helle Standard-Design auf.
 const MERKER = 'design';
 
+// Automatisch folgt dem Gerät. Darum kümmert sich der Browser selbst: Die dunklen Stile gelten nur bei passender Angabe.
+export const helligkeiten = [['automatisch', 'Automatisch'], ['hell', 'Hell'], ['dunkel', 'Dunkel']];
+const GERAET_DUNKEL = '(prefers-color-scheme: dark)';
+
 let aktiv = standard;
+let helligkeit = 'automatisch';
 
 export const alleDesigns = () => designs.map(({ id, name }) => ({ id, name, aktiv: id === aktiv.id }));
 
-export function gemerktesDesign() {
+// immer: 'hell' oder 'dunkel', wenn das gewählte Design nur eine Fassung hat, sonst undefined
+export const helligkeitsStand = () => ({ gewaehlt: helligkeit, name: aktiv.name, immer: aktiv.immer });
+
+export function gemerkteWahl() {
   try {
-    return JSON.parse(localStorage.getItem(MERKER))?.id;
+    return JSON.parse(localStorage.getItem(MERKER)) ?? {};
   } catch {
-    return undefined;
+    return {};
   }
+}
+
+// Welche Stile zu laden sind und wann sie gelten. Die hellen Stile des Standard-Designs stehen schon in index.html.
+export function stileFuer(design, wahl) {
+  const dunkle = wahl === 'hell' ? [] : design.dunkel ?? [];
+  return [
+    ...(design === standard ? [] : design.stile).map((pfad) => ({ pfad, medium: 'all' })),
+    ...dunkle.map((pfad) => ({ pfad, medium: wahl === 'dunkel' ? 'all' : GERAET_DUNKEL })),
+  ];
 }
 
 // Die Stile des Standard-Designs bleiben immer geladen, sie stehen in index.html.
 // Alte Stile verschwinden erst, wenn die neuen da sind.
-async function ladeStile(pfade) {
-  const adressen = pfade.map((pfad) => `designs/${pfad}`);
+async function ladeStile(stile) {
+  const kennung = ({ pfad, medium }) => `designs/${pfad} ${medium}`;
   const alte = [...document.querySelectorAll('link[data-design-stil]')];
-  if (alte.map((link) => link.getAttribute('href')).join() === adressen.join()) return;
-  await Promise.all(adressen.map((adresse) => new Promise((fertig) => {
+  if (alte.map((link) => `${link.getAttribute('href')} ${link.media}`).join() === stile.map(kennung).join()) return;
+  await Promise.all(stile.map(({ pfad, medium }) => new Promise((fertig) => {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = adresse;
+    link.href = `designs/${pfad}`;
+    link.media = medium;
     link.dataset.designStil = '';
     link.onload = fertig;
     link.onerror = fertig;
@@ -47,12 +65,16 @@ function faerbeLeiste() {
   angabe.content = getComputedStyle(document.documentElement).getPropertyValue('--hintergrund').trim();
 }
 
-// Ändert nur das Aussehen. Daten, Timer und Eingaben bleiben unberührt.
-export async function waehleDesign(id) {
+// Wechselt das Gerät zwischen hell und dunkel, tauscht der Browser die Farben. Nur die Leiste muss nachziehen.
+globalThis.matchMedia?.(GERAET_DUNKEL).addEventListener('change', faerbeLeiste);
+
+// Ändert nur das Aussehen. Daten, Timer und Eingaben bleiben unberührt. Ohne neue Helligkeit bleibt die bisherige.
+export async function waehleDesign(id, neueHelligkeit = helligkeit) {
   aktiv = designs.find((design) => design.id === id) ?? standard;
-  const stile = aktiv === standard ? [] : aktiv.stile;
+  helligkeit = helligkeiten.some(([wert]) => wert === neueHelligkeit) ? neueHelligkeit : 'automatisch';
+  const stile = stileFuer(aktiv, helligkeit);
   try {
-    localStorage.setItem(MERKER, JSON.stringify({ id: aktiv.id, stile }));
+    localStorage.setItem(MERKER, JSON.stringify({ id: aktiv.id, helligkeit, stile }));
   } catch { /* Dann gilt die Wahl, bis die App geschlossen wird. */ }
 
   document.documentElement.dataset.design = aktiv.id;

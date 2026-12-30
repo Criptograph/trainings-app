@@ -192,6 +192,7 @@ p {
 
 .designs .knopf {
   margin: 0;
+  padding-inline: 8px; /* Sonst ragt „Winter“ auf 320 px Breite aus dem Fenster im Training. */
 }
 
 .knopf-design svg {
@@ -978,6 +979,11 @@ input[type='range'] {
   border-color: var(--akzent);
   background: var(--akzent);
   color: var(--text-auf-akzent);
+}
+
+/* „Automatisch“ muss auch im Fenster auf einem kleinen iPhone passen. */
+.designs + .skala button {
+  font-size: 16px;
 }
 
 .reihe .skala {

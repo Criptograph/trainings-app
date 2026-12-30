@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { designs, standard } from '../../designs/index.js';
+import { stileFuer } from '../../app/design.js';
 
 const ORDNER = new URL('../../', import.meta.url);
 const lies = (pfad) => readFileSync(new URL(pfad, ORDNER), 'utf8');
@@ -26,6 +28,12 @@ const kontrast = (a, b) => {
   const [hell, dunkel] = [helligkeit(a), helligkeit(b)].sort((x, y) => y - x);
   return (hell + 0.05) / (dunkel + 0.05);
 };
+
+// Jedes Design in jeder Fassung: Hat es dunkle Stile, muss auch die dunkle Fassung alle Regeln einhalten.
+const fassungen = designs.flatMap((design) => [
+  design,
+  ...(design.dunkel ? [{ ...design, name: `${design.name} dunkel`, stile: [...design.stile, ...design.dunkel] }] : []),
+]);
 
 const LEER = { stufe: 0, gesamt: 44, zusatz: 0, streak: 0, superwochen: 0 };
 const bildVon = (design, angaben) => (design.bilder?.hauptbild ?? standard.bilder.hauptbild)({ ...LEER, ...angaben });
@@ -54,7 +62,7 @@ test('Winter hat die Farben aus dem Konzept', () => {
   assert.deepEqual(Object.fromEntries(Object.keys(erwartet).map((rolle) => [rolle, farben[rolle]])), erwartet);
 });
 
-for (const design of designs) {
+for (const design of fassungen) {
   test(`${design.name}: alle Rollen kennt auch das Standard-Design`, () => {
     for (const art of ['bilder', 'toene', 'texte']) {
       for (const rolle of Object.keys(design[art] ?? {})) assert.ok(rolle in standard[art], `${art}: ${rolle}`);
@@ -167,3 +175,66 @@ for (const design of designs) {
     assert.ok(tiefster(ende) <= tiefster(takt) / 2, 'das Ende liegt mindestens eine Oktave tiefer');
   });
 }
+
+test('jedes Design hat eine dunkle Fassung oder sagt, dass es immer hell oder dunkel ist', () => {
+  for (const { name, dunkel, immer } of designs) assert.notEqual(Boolean(dunkel), ['hell', 'dunkel'].includes(immer), name);
+});
+
+test('die dunkle Fassung ist wirklich dunkel und sagt das auch dem Browser', () => {
+  for (const design of fassungen.filter(({ dunkel, stile }) => dunkel && stile.includes(dunkel[0]))) {
+    const farben = farbenVon(design);
+    assert.ok(helligkeit(farben.hintergrund) < 0.05 && helligkeit(farben.flaeche) < 0.05, design.name);
+    assert.ok(helligkeit(farben.text) > 0.5, design.name);
+    assert.match(design.dunkel.map((pfad) => lies(`designs/${pfad}`)).join(''), /color-scheme: dark/);
+  }
+});
+
+test('„Zeit um“ blinkt in der dunklen Fassung mit lesbarer Schrift', () => {
+  for (const { dunkel } of designs.filter((design) => design.dunkel)) {
+    const css = dunkel.map((pfad) => lies(`designs/${pfad}`)).join('');
+    assert.match(css, /@keyframes zeit-um \{\s*50% \{\s*background: var\(--text-auf-zeit-um\);\s*color: var\(--zeit-um\);/);
+  }
+});
+
+const probe = { stile: ['probe/farben.css'], dunkel: ['probe/dunkel.css'] };
+
+test('Automatisch lädt die dunklen Stile nur, solange das Gerät dunkel ist', () => {
+  assert.deepEqual(stileFuer(probe, 'automatisch'), [
+    { pfad: 'probe/farben.css', medium: 'all' }, { pfad: 'probe/dunkel.css', medium: '(prefers-color-scheme: dark)' },
+  ]);
+});
+
+test('Hell und Dunkel gelten, egal was das Gerät sagt', () => {
+  assert.deepEqual(stileFuer(probe, 'hell'), [{ pfad: 'probe/farben.css', medium: 'all' }]);
+  assert.deepEqual(stileFuer(probe, 'dunkel'), [{ pfad: 'probe/farben.css', medium: 'all' }, { pfad: 'probe/dunkel.css', medium: 'all' }]);
+});
+
+test('die Stile des Standard-Designs stehen schon in index.html, nur die dunklen kommen dazu', () => {
+  assert.deepEqual(stileFuer(standard, 'hell'), []);
+  assert.deepEqual(stileFuer(standard, 'dunkel').map(({ pfad }) => pfad), standard.dunkel);
+});
+
+test('ein Design ohne dunkle Fassung bleibt bei jeder Wahl gleich', () => {
+  const winter = designs.find(({ id }) => id === 'winter');
+  for (const wahl of ['automatisch', 'hell', 'dunkel']) assert.deepEqual(stileFuer(winter, wahl).map(({ pfad }) => pfad), winter.stile);
+});
+
+// app/designstart.js ist kein Modul, deshalb läuft es hier mit nachgebautem Browser.
+const starteMit = (gemerkt) => {
+  const geschrieben = [];
+  vm.runInNewContext(lies('app/designstart.js'), {
+    localStorage: { getItem: () => gemerkt }, document: { write: (html) => geschrieben.push(html) }, encodeURI,
+  });
+  return geschrieben;
+};
+
+test('beim Öffnen stehen die gemerkten Stile sofort da', () => {
+  const [erster, zweiter] = starteMit(JSON.stringify({ id: 'probe', stile: stileFuer(probe, 'automatisch') }));
+  assert.match(erster, /href="designs\/probe\/farben\.css" media="all"/);
+  assert.match(zweiter, /href="designs\/probe\/dunkel\.css" media="\(prefers-color-scheme: dark\)"/);
+});
+
+test('eine Wahl aus der Zeit vor dem Darkmode und kaputte Angaben stören beim Öffnen nicht', () => {
+  assert.match(starteMit('{"id":"winter","stile":["winter/farben.css"]}')[0], /href="designs\/winter\/farben\.css" media="all"/);
+  for (const gemerkt of [null, '{', '{}']) assert.deepEqual(starteMit(gemerkt), []);
+});

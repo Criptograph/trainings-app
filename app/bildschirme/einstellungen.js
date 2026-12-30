@@ -1,6 +1,6 @@
 import { teileInBereiche } from '../bereiche.js';
 import { bild } from '../design.js';
-import { wechsleDesign, zeichneDesigns } from '../designauswahl.js';
+import { liesDesignwahl, wechsleDesign, zeichneDesignwahl } from '../designauswahl.js';
 import { schliesseDialog } from '../dialoge.js';
 import { aendereBonusart, aendereEigeneUebung, legeArtAn, legeUebungAn, schliesseEintragMeldung } from '../eintraege.js';
 import { alsZeitpunkt, sicher } from '../format.js';
@@ -24,7 +24,7 @@ export function zeige(ort) {
     <div class="einstellungen">
       <h2>Design</h2>
       <p>Es ändert nur Aussehen, Töne und kurze Texte. Deine Daten bleiben gleich.</p>
-      <div class="designs" id="designs">${zeichneDesigns()}</div>
+      <div id="designwahl">${zeichneDesignwahl()}</div>
       <a class="knopf knopf-ruhig" href="#/bildvorschau">Alle Stufen des Bildes ansehen</a>
 
       <h2 class="abschnitt">Daten</h2>
@@ -68,14 +68,14 @@ export function zeige(ort) {
   teileInBereiche(ort.querySelector('.einstellungen'));
 
   const finde = (auswahl) => ort.querySelector(auswahl);
-  finde('#designs').addEventListener('click', async ({ target }) => {
-    const id = target.closest('[data-design]')?.dataset.design;
-    if (!id) return;
-    await wechsleDesign(id);
-    if (!ort.contains(finde('#designs'))) return; // Der Bildschirm hat schon gewechselt.
+  finde('#designwahl').addEventListener('click', async ({ target }) => {
+    const wahl = liesDesignwahl(target);
+    if (!wahl) return;
+    await wechsleDesign(wahl);
+    if (!finde('#designwahl')) return; // Der Bildschirm hat schon gewechselt.
     finde('.kopf-knopf').innerHTML = bild('symbolZurueck');
-    finde('#designs').innerHTML = zeichneDesigns();
-    finde(`[data-design="${id}"]`).focus({ preventScroll: true });
+    finde('#designwahl').innerHTML = zeichneDesignwahl();
+    finde(wahl.id ? `[data-design="${wahl.id}"]` : `#helligkeit-${wahl.helligkeit}`)?.focus({ preventScroll: true });
   });
   finde('#senden').addEventListener('click', () => sendeExport());
   finde('#importieren').addEventListener('click', waehleImportDatei);

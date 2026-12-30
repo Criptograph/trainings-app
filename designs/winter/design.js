@@ -8,6 +8,7 @@ export const winter = {
   id: 'winter',
   name: 'Winter',
   stile: ['winter/farben.css', 'winter/bild.css', 'winter/animationen.css'],
+  immer: 'dunkel',
   bilder,
   toene,
   texte,
