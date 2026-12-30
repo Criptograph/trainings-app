@@ -1,5 +1,6 @@
 // Monats- und Jahresrückblick (Auftrag, Anhang 2, S44). Hier wird nur gerechnet, nichts gespeichert.
 // kennung: „2026-12“ für einen Monat, „2026“ für ein Jahr. Ein Tag gehört dazu, wenn er so beginnt.
+import { neueFundeIn } from './fundauswahl.js';
 import { verschiebeTag } from './kalender.js';
 import { mitteDerWoche } from './langzeit.js';
 import { gesamtZahlen } from './statistik.js';
@@ -26,10 +27,11 @@ export function letzterMonat(historie, heute) {
   return historie.map(({ datum }) => datum.slice(0, LAENGE.monat)).find((monat) => monat < laufender) ?? laufender;
 }
 
-// daten: { historie, istEinseitig, rekorde, levelups, wochen, heute }. rekorde: siehe uebungsstatistik.js. wochen: siehe streak.js
+// daten: { historie, istEinseitig, rekorde, levelups, wochen, treffer, heute }
+// rekorde: siehe uebungsstatistik.js. wochen: siehe streak.js. treffer: siehe funfacts.js
 // Antwort: { von, bis, laeuft, werte, davor }. davor: { kennung, werte } oder undefined vor dem ersten Training
-// werte: { trainings, wiederholungen, sekunden, rekorde, levelups, superwochen }
-export function baueZeitrueckblick(kennung, { historie, istEinseitig, rekorde, levelups, wochen, heute }) {
+// werte: { trainings, wiederholungen, sekunden, rekorde, levelups, superwochen, funfacts }
+export function baueZeitrueckblick(kennung, { historie, istEinseitig, rekorde, levelups, wochen, treffer, heute }) {
   const zaehle = (gesucht) => {
     const darin = ({ datum }) => datum.startsWith(gesucht);
     return {
@@ -37,6 +39,7 @@ export function baueZeitrueckblick(kennung, { historie, istEinseitig, rekorde, l
       rekorde: rekorde.filter(darin).length,
       levelups: levelups.filter(darin).length,
       superwochen: wochen.filter((woche) => woche.superwoche && mitteDerWoche(woche).startsWith(gesucht)).length,
+      funfacts: neueFundeIn(treffer, gesucht),
     };
   };
   const [von, bis] = [ersterTag(kennung), letzterTag(kennung)];

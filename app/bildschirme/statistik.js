@@ -21,6 +21,7 @@ const SEITEN = [
   ['#/koerper', 'Körper', 'Gewicht, Schlaf, Ruhepuls, Maße und Höhen deiner Hilfsmittel'],
   ['#/tagesform', 'Tagesform', 'Wie du im Vergleich zu deinem Üblichen lagst, Schlaf, Energie und Trainingslast'],
   ['#/wetter', 'Wetter', 'Jahreszeiten, Wetterbuch und das Wetter zu jedem Training'],
+  ['#/funfacts', 'Fun Facts', 'Höhenmeter, Tonnen und was du damit schon geschafft hast'],
   ['#/langzeit', 'Langzeit', 'Seit Beginn, Rückblicke, Zyklen, Pausen und Superwochen'],
 ];
 

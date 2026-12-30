@@ -3,8 +3,7 @@
 import { ladeLevelups } from '../archiv.js';
 import { bild } from '../design.js';
 import { alsMonat, sicher } from '../format.js';
-import { ladeKatalog } from '../katalog.js';
-import { ladeHistorie } from '../laufend.js';
+import { ladeFunde } from '../funddaten.js';
 import { beiNeuemTag } from '../neuertag.js';
 import { trainingsreihen, zirkelreihen } from '../reihen.js';
 import { zeichneAuswahl } from '../skala.js';
@@ -16,7 +15,7 @@ import { artVon, baueZeitrueckblick, kennungenVon, letzterMonat, RUECKBLICK_AB }
 
 const ZEILEN = [
   ['trainings', 'Trainings'], ['wiederholungen', 'Wiederholungen'], ['sekunden', 'Minuten Übungszeit', (sekunden) => Math.round(sekunden / 60)],
-  ['rekorde', 'Rekorde'], ['levelups', 'Level-ups'], ['superwochen', 'Superwochen'],
+  ['rekorde', 'Rekorde'], ['levelups', 'Level-ups'], ['superwochen', 'Superwochen'], ['funfacts', 'Neue Fun Facts'],
 ];
 
 const zahl = (wert) => wert.toLocaleString('de-DE');
@@ -31,10 +30,10 @@ export function zeige(ort, angabe) {
   let kennung = angabe;
   let stand;
 
-  const lade = () => Promise.all([ladeWochen(), ladeHistorie(), ladeKatalog(), ladeLevelups()]).then(([{ wochen, heute }, historie, katalog, levelups]) => {
+  const lade = () => Promise.all([ladeWochen(), ladeFunde(), ladeLevelups()]).then(([{ wochen, heute }, { historie, katalog, treffer }, levelups]) => {
     if (!bereich.isConnected) return;
     const { istEinseitig } = katalog;
-    stand = { historie, istEinseitig, levelups, wochen, heute, rekorde: rekorde([...trainingsreihen(historie, katalog), ...zirkelreihen(historie)]) };
+    stand = { historie, istEinseitig, levelups, wochen, heute, treffer, rekorde: rekorde([...trainingsreihen(historie, katalog), ...zirkelreihen(historie)]) };
     if (historie.length < RUECKBLICK_AB) bereich.innerHTML = noch(RUECKBLICK_AB - historie.length, 'Training', 'Trainings', 'bis zu deinem ersten Rückblick');
     else zeichneNeu();
   }).catch((fehler) => {

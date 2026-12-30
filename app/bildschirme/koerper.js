@@ -203,7 +203,7 @@ const zeichne = ({ koerpergewicht, stammdaten: [ich], tageswerte, ruhepuls, koer
   ${zeichneStammdaten(ich, 'hoehen')}
 
   <h2 class="abschnitt">Hub-Messungen</h2>
-  <p>Der Hub ist der Weg, um den sich dein Körper bei einer Wiederholung hebt. Damit rechnet die App später zum Beispiel aus, wie viele Meter du geklettert bist.</p>
+  <p>Der Hub ist der Weg, um den sich dein Körper bei einer Wiederholung hebt. Damit rechnet die App in den Fun Facts aus, wie viele Meter du geklettert bist.</p>
   ${liste('hubmessungen', hubmessungen, 'Noch keine Messung. Bis dahin gelten übliche Werte.',
     (eintrag) => [`${nenneUebung(eintrag, katalog)}: ${eintrag.cm.toLocaleString('de-DE')} cm`, `Weg der ${MESSPUNKTE[eintrag.punkt]}, ${alsDatum(eintrag.datum)}`])}
   ${neu('hubmessungen', 'Hub eintragen')}`;

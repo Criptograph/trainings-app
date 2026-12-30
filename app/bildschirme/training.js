@@ -13,6 +13,7 @@ import { beschreibeAbweichung, beschreibeUmfang, naechsteNachbrennerDauer } from
 import { schliesseEintragMeldung } from '../eintraege.js';
 import { alsUhr } from '../format.js';
 import { planAenderung, schluesselVon } from '../fortschritt.js';
+import { bereiteFundVor } from '../funddaten.js';
 import { ladeKatalog } from '../katalog.js';
 import { ladeHistorie, laufendesTraining, machBereit, merkeTraining, schliesseTrainingAb } from '../laufend.js';
 import { buchVariantenVon } from '../levelup.js';
@@ -368,7 +369,10 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
       });
       return;
     }
+    // Läuft neben der Feier. Klappt es nicht, ist das Training trotzdem gespeichert, und es kommt nur keine Karte.
+    const fund = bereiteFundVor(training.id).catch(() => {});
     await feiere(levelups, katalog);
+    await fund;
     location.replace('#/start');
     zeigeMeldung({ id: 'training-ende', text: 'Training gespeichert.' });
   }

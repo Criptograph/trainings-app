@@ -221,6 +221,45 @@ p {
   --platz-karte: 82px;
 }
 
+/* Fun Fact nach dem Training. Auch er nimmt sich den Platz vom Bild. */
+#inhalt:has(.fund) {
+  --platz-karte: 150px;
+}
+
+#inhalt:has(.fund):has(#faellig li) {
+  --platz-karte: 232px;
+}
+
+.fund {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  margin: 12px 0 0;
+  padding: 6px 4px 0 18px;
+  background: var(--flaeche);
+  border-radius: var(--rundung-flaeche);
+}
+
+.fund p {
+  margin: 4px 0 0;
+}
+
+.fund p + p {
+  font-weight: 600;
+}
+
+.fund-aus {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--akzent);
+  font: inherit;
+  cursor: pointer;
+}
+
 #faellig .ergebnisse {
   margin: 12px 0 0;
 }

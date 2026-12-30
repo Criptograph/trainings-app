@@ -128,6 +128,7 @@ export async function bearbeiteHubmessung(eintrag, { uebungId, varianteId, name 
     hinweise: [
       'Film dich von der Seite: Kamera auf Hüfthöhe, etwa 3 m Abstand, ein Maßband mit im Bild.',
       'Lies die Höhe der Schulter ganz oben und ganz unten ab, bei Kniebeugen die Höhe der Hüfte. Der Unterschied ist der Weg.',
+      'Wie weit sich dabei dein ganzer Körper hebt, rechnet die App daraus selbst aus.',
     ],
     felder: [
       { art: 'zahl', name: 'cm', titel: 'Weg in cm', wert: eintrag?.cm },

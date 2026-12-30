@@ -266,3 +266,14 @@ test('Nachgeholtes Wetter zählt beim Ändern zu seinem Training', () => {
   const vorhanden = { trainings: [eintrag('a')], wetter: [eintrag('wetter-a')] };
   assert.equal(importiere(vorhanden, { trainings: [eintrag('a', T2)], wetter: [eintrag('wetter-a', T2)] }), '1 geänderter Eintrag übernommen.');
 });
+
+test('Ein gezeigter Fun Fact gehört zu seinem Training und zählt beim Import nicht extra', () => {
+  const vorhanden = { trainings: [eintrag('a', T1)], funde: [eintrag('gezeigt-a', T1)] };
+  assert.equal(importiere(vorhanden, { trainings: [eintrag('a', T2)], funde: [eintrag('gezeigt-a', T2)] }), '1 geänderter Eintrag übernommen.');
+  assert.equal(importiere(vorhanden, { trainings: [eintrag('b', T2)], funde: [eintrag('gezeigt-b', T2)] }), '1 neues Training übernommen.');
+});
+
+test('Alte Exporte ohne Fun Facts und eine Plan-Datei mit „last“ bleiben lesbar', () => {
+  const { bereiche } = liesDatei(JSON.stringify(baueDatei({ uebungen: [{ ...eintrag('u', T1), last: { anteil: 0.6, hubCm: 25, laenge: 'arm' } }] }, T1)));
+  assert.deepEqual(bereiche.uebungen[0].last, { anteil: 0.6, hubCm: 25, laenge: 'arm' });
+});

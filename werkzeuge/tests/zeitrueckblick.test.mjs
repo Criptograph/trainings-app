@@ -25,6 +25,8 @@ test('Der letzte Rückblick ist der jüngste abgeschlossene Monat mit Training, 
 const daten = {
   historie: an('2026-10-31', '2026-11-01', '2026-11-30', '2026-12-01'), istEinseitig: () => false,
   rekorde: [{ datum: '2026-11-30' }, { datum: '2026-11-30' }, { datum: '2026-10-31' }], levelups: [{ datum: '2026-11-01' }],
+  // F9-1 wurde schon im Oktober erreicht und zählt im November nicht noch einmal als neu.
+  treffer: [{ fakt: 'F9', fund: 'F9-1', datum: '2026-10-31' }, { fakt: 'F7', fund: 'F7', datum: '2026-11-01' }, { fakt: 'F9', fund: 'F9-1', datum: '2026-11-30' }, { fakt: 'F9', fund: 'F9-5', datum: '2026-11-30' }],
   // Die Woche ab dem 30. November liegt zum größten Teil im Dezember.
   wochen: [{ montag: '2026-10-26', superwoche: true }, { montag: '2026-11-16', superwoche: true }, { montag: '2026-11-30', superwoche: true }], heute: '2026-12-29',
 };
@@ -32,8 +34,8 @@ const daten = {
 test('alle Zahlen eines Monats neben denen des Monats davor', () => {
   const { von, bis, laeuft, werte, davor } = baueZeitrueckblick('2026-11', daten);
   assert.deepEqual([von, bis, laeuft], ['2026-11-01', '2026-11-30', false]);
-  assert.deepEqual(werte, { trainings: 2, wiederholungen: 20, sekunden: 1080, rekorde: 2, levelups: 1, superwochen: 1 });
-  assert.deepEqual(davor, { kennung: '2026-10', werte: { trainings: 1, wiederholungen: 10, sekunden: 540, rekorde: 1, levelups: 0, superwochen: 1 } });
+  assert.deepEqual(werte, { trainings: 2, wiederholungen: 20, sekunden: 1080, rekorde: 2, levelups: 1, superwochen: 1, funfacts: 2 });
+  assert.deepEqual(davor, { kennung: '2026-10', werte: { trainings: 1, wiederholungen: 10, sekunden: 540, rekorde: 1, levelups: 0, superwochen: 1, funfacts: 1 } });
 });
 
 test('Der laufende Zeitraum ist als solcher zu erkennen, vor dem ersten Training gibt es keinen Vergleich', () => {

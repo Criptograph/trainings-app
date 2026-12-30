@@ -8,9 +8,10 @@ import { gesamtDauer } from '../einheit.js';
 import { meldeGesund, schliesseEintragMeldung } from '../eintraege.js';
 import { entwuerfe } from '../entwurf.js';
 import { alsDatum, alsMinuten, alsTag, sicher } from '../format.js';
+import { blendeAus, offenerFund, schliesseFund } from '../funddaten.js';
 import { zeigeHauptbild } from '../hauptbild.js';
 import { laufendesTraining } from '../laufend.js';
-import { schliesseMeldung } from '../meldung.js';
+import { schliesseMeldung, zeigeMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
 import { beiNeuemTag } from '../neuertag.js';
 import { ladeProgramm } from '../programm.js';
@@ -36,10 +37,12 @@ export function zeige(ort) {
     </header>
     <div class="hauptbild" role="img"></div>
     <section id="stand"></section>
+    <section id="fund"></section>
     <section id="faellig"></section>
     <section id="naechstes"></section>`;
   const hauptbild = ort.querySelector('.hauptbild');
   const stand = ort.querySelector('#stand');
+  const fund = ort.querySelector('#fund');
   const faellig = ort.querySelector('#faellig');
   const bereich = ort.querySelector('#naechstes');
 
@@ -47,6 +50,7 @@ export function zeige(ort) {
     zeigeStand(hauptbild, stand, zeichne).catch((fehler) => {
       stand.textContent = `Dein Streak lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
     });
+    zeigeFund(fund).catch(() => { fund.innerHTML = ''; });
     // Ohne die Karte bleibt der Startbildschirm vollständig, deshalb steht hier keine Fehlermeldung.
     zeigeFaelliges(faellig).catch(() => { faellig.innerHTML = ''; });
     zeigeNaechstes(bereich, zeichne).catch((fehler) => {
@@ -80,6 +84,26 @@ async function zeigeStand(hauptbild, bereich, zeichneNeu) {
   bereich.innerHTML = zeichneStand(wochen);
   bereich.querySelector('[data-aktion="gesund"]')?.addEventListener('click', () =>
     meldeGesund(offeneKrankheit(wochen.zeitraeume), wochen, zeichneNeu));
+}
+
+// Der Fun Fact nach dem Training (Auftrag, Anhang 3), höchstens einer und nie, während ein Training läuft
+async function zeigeFund(bereich) {
+  const fund = await laufendesTraining() ? undefined : await offenerFund();
+  bereich.innerHTML = fund ? `
+    <div class="fund">
+      <div><p class="leise">Fun Fact</p><p>${sicher(fund.satz)}</p></div>
+      <button class="meldung-zu" type="button" data-aktion="zu" aria-label="Fun Fact schließen">${bild('symbolSchliessen')}</button>
+      <button class="fund-aus" type="button" data-aktion="aus">So etwas nicht mehr zeigen</button>
+    </div>` : '';
+  const beiTipp = (aktion, tue) => bereich.querySelector(`[data-aktion="${aktion}"]`)?.addEventListener('click', async () => {
+    bereich.innerHTML = '';
+    await tue();
+  });
+  beiTipp('zu', schliesseFund);
+  beiTipp('aus', async () => {
+    await blendeAus(fund.fakt);
+    zeigeMeldung({ id: 'training-ende', text: 'Kommt nicht mehr als Karte. Ändern kannst du das unter „Statistik“, „Fun Facts“.' });
+  });
 }
 
 // Kleine Karte, wenn ein Test dran ist oder gerade läuft
