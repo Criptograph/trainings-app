@@ -91,13 +91,14 @@ async function zeigeStand(hauptbild, bereich, zeichneNeu) {
 
 // Der Fun Fact nach einem Training, einem anderen Ereignis oder zum Jahreswechsel (Auftrag, Anhang 3).
 // Höchstens einer und nie, während ein Training läuft
-const zeichneFundlink = ({ fakt, stufe }) => (fakt === 'F57' ? `<a href="#/rueckblick/${stufe}">Zum Rückblick</a>` : '');
+const zeichneFundlink = ({ fakt, stufe }) => (fakt === 'F57' ? `<a class="fund-aus" href="#/rueckblick/${stufe}">Zum Rückblick</a>` : '');
 async function zeigeFund(bereich) {
   const fund = await laufendesTraining() ? undefined : await offenerFund();
   bereich.innerHTML = fund ? `
     <div class="fund">
-      <div><p class="leise">Fun Fact</p><p>${sicher(fund.satz)}</p>${zeichneFundlink(fund)}</div>
+      <div><p class="leise">Fun Fact</p><p>${sicher(fund.satz)}</p></div>
       <button class="meldung-zu" type="button" data-aktion="zu" aria-label="Fun Fact schließen">${bild('symbolSchliessen')}</button>
+      ${zeichneFundlink(fund)}
       <button class="fund-aus" type="button" data-aktion="aus">So etwas nicht mehr zeigen</button>
     </div>` : '';
   const beiTipp = (aktion, tue) => bereich.querySelector(`[data-aktion="${aktion}"]`)?.addEventListener('click', async () => {

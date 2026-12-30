@@ -249,7 +249,9 @@ p {
 }
 
 .fund-aus {
+  display: flex;
   grid-column: 1 / -1;
+  align-items: center;
   justify-self: start;
   min-height: 48px;
   padding: 0;
@@ -1066,6 +1068,10 @@ input[type='range'] {
 /* Quellenangabe mit Link */
 .leise a {
   color: inherit;
+}
+
+main p a {
+  color: var(--akzent);
 }
 
 /* Diese Listen lassen sich durch langes Drücken umordnen. */
