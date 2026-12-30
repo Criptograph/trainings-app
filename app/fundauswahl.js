@@ -13,6 +13,7 @@ const SCHONTAGE = 7; // So lange nach einem Schmerzeintrag kommen keine Rekorde.
 
 const faktVon = new Map(FAKTEN.map((fakt) => [fakt.id, fakt]));
 export const faktAus = (fund) => fund.split('-')[0];
+export const istWetterfund = ({ fakt }) => faktVon.get(fakt)?.anlass === 'wetter';
 
 // Aus demselben Datum wird immer dieselbe Zahl. So lässt sich die Auswahl wiederholen.
 function streuwert(text) {
@@ -41,7 +42,7 @@ export function waehleFund(treffer, { gezeigte, ausgeblendete, ruecksicht, datum
   const seitFakt = (fakt) => abstand(({ fund }) => faktAus(fund) === fakt);
 
   const wetterfunde = gezeigte.filter((anderer) =>
-    faktVon.get(faktAus(anderer.fund))?.anlass === 'wetter' && jahreszeitVon(anderer.datum) === jahreszeitVon(datum)).length;
+    istWetterfund({ fakt: faktAus(anderer.fund) }) && jahreszeitVon(anderer.datum) === jahreszeitVon(datum)).length;
 
   const erlaubte = treffer.filter(({ fakt, fund, stufe, zeigbar }) => {
     const { anlass, vergleich, einmalig } = faktVon.get(fakt);

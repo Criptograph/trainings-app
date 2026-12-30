@@ -7,7 +7,7 @@
 // Einstellung „offenerFund“, nur auf diesem Gerät: { anker, fund, tag }, die Karte, die noch auf dem Startbildschirm steht
 import { text } from './design.js';
 import { alsTag } from './format.js';
-import { brauchtRuecksicht, waehleFund } from './fundauswahl.js';
+import { brauchtRuecksicht, istWetterfund, waehleFund } from './fundauswahl.js';
 import { berechneFunde } from './funfacts.js';
 import { jahresanker, jahrFuerRueckblick, letzterTagIn } from './fundzeit.js';
 import { ladeKatalog } from './katalog.js';
@@ -93,12 +93,13 @@ export const bereiteEreignisVor = (anker) => derReiheNach(async () => {
   if (!await offenerIn(stand)) await legeBereit(stand, anker, heute(), { anker });
 }).catch(() => {});
 
-// Das Wetter kommt oft erst nach dem Training an. Hatte das letzte Training von heute noch keine Karte, bekommt es jetzt eine.
+// Das Wetter kommt oft erst nach dem Training an. Hatte das letzte Training von heute noch keine Karte, darf es jetzt eine zum Wetter haben.
 const pruefeNachWetter = () => derReiheNach(async () => {
   const [training] = await ladeHistorie();
   if (training?.datum !== heute() || training.nachgetragen) return;
   const stand = await ladeFunde();
-  if (!stand.funde.some(({ id }) => id === gezeigtId(training.id)) && !await offenerIn(stand)) await legeBereit(stand, training.id, training.datum, { trainingId: training.id });
+  if (stand.funde.some(({ id }) => id === gezeigtId(training.id)) || await offenerIn(stand)) return;
+  await legeBereit({ ...stand, treffer: stand.treffer.filter(istWetterfund) }, training.id, training.datum, { trainingId: training.id });
 }).catch(() => {});
 export const starteFunde = () => window.addEventListener(WETTER_GEAENDERT, pruefeNachWetter);
 
