@@ -1,7 +1,8 @@
 // Prüft die Fun Facts F1 bis F24 (Auftrag, Anhang 3, Teil 4 und 6 bis 8).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { berechneTreffer, FAKTEN, zaehlerstufe } from '../../app/funfacts.js';
+import { zaehlerstufe } from '../../app/fundhilfen.js';
+import { berechneTreffer, FAKTEN } from '../../app/funfacts.js';
 import { daten, training, verschiebe } from './fundhelfer.mjs';
 
 const T0 = '2026-01-05'; // ein Montag
@@ -15,8 +16,8 @@ const pruefeGrenze = (id, uebung, zahl) => {
   assert.equal(alleVon(id, einmal(uebung, zahl)).length, 1, `${id} fehlt bei ${zahl}`);
 };
 
-test('F1 bis F24 sind da, jede Nummer einmal', () => {
-  assert.deepEqual(FAKTEN.map(({ id }) => id), Array.from({ length: 24 }, (_, stelle) => `F${stelle + 1}`));
+test('F1 bis F58 sind da, jede Nummer einmal', () => {
+  assert.deepEqual(FAKTEN.map(({ id }) => id), Array.from({ length: 58 }, (_, stelle) => `F${stelle + 1}`));
 });
 
 test('F1: Eiffelturm ab 734 Klimmzügen, nur ein einziges Mal', () => {
@@ -62,7 +63,7 @@ test('F7: höchster Tag, erst ab dem fünften Tag zum Zeigen, zwei Trainings am 
   assert.deepEqual(alleVon('F7', trainings).map(({ datum, zeigbar }) => [datum, zeigbar]), [['2026-01-06', false]]);
   const doppelt = ['08:00', '18:00'].map((uhr) => training('2026-01-10', [['klimmzug', [15]]], { uhr, id: uhr }));
   const [, neuer] = alleVon('F7', [...trainings, ...doppelt]);
-  assert.deepEqual([neuer.trainingId, neuer.zeigbar, neuer.satz], ['18:00', true, 'Heute ging es für dich 14\u00a0m nach oben: etwa 4 Stockwerke.']);
+  assert.deepEqual([neuer.anker, neuer.zeigbar, neuer.satz], ['18:00', true, 'Heute ging es für dich 14\u00a0m nach oben: etwa 4 Stockwerke.']);
 });
 
 test('F8: Treppen im Eiffelturm, 1.665 Stufen zu je 17 cm', () => {
@@ -184,7 +185,7 @@ test('Zirkel zählen mit, einseitige Übungen zählen beide Seiten, Halteübunge
 test('Was ein Training erreicht hat, hängt nie von späteren Trainings ab', () => {
   const trainings = Array.from({ length: 40 }, (_, stelle) => training(verschiebe(T0, 9 * stelle), [['klimmzug', [20 + (stelle % 7)]], ['liegestuetz', [30 + stelle]]]));
   const ganz = berechneTreffer(daten(trainings));
-  for (const bis of [1, 5, 17, 39]) assert.deepEqual(berechneTreffer(daten(trainings.slice(0, bis))), ganz.filter(({ trainingId }) => trainings.slice(0, bis).some(({ id }) => id === trainingId)));
+  for (const bis of [1, 5, 17, 39]) assert.deepEqual(berechneTreffer(daten(trainings.slice(0, bis))), ganz.filter(({ anker }) => trainings.slice(0, bis).some(({ id }) => id === anker)));
 });
 
 test('Zähler ohne eigene Stufen: 1, 2,5, 5, 10 und die Zehnfachen davon', () => {

@@ -4,10 +4,11 @@ import { ladeLevelups } from '../archiv.js';
 import { bild } from '../design.js';
 import { alsMonat, sicher } from '../format.js';
 import { ladeFunde } from '../funddaten.js';
+import { jahresanker } from '../fundzeit.js';
 import { beiNeuemTag } from '../neuertag.js';
 import { trainingsreihen, zirkelreihen } from '../reihen.js';
 import { zeichneAuswahl } from '../skala.js';
-import { noch, zeichneKopf } from '../statistikteile.js';
+import { noch, textzeile, zeichneKopf } from '../statistikteile.js';
 import { zirkelanteil } from '../trainingsstatistik.js';
 import { rekorde } from '../uebungsstatistik.js';
 import { ladeWochen } from '../wochen.js';
@@ -69,7 +70,8 @@ export function zeige(ort, angabe) {
 }
 
 function zeichne(kennung, stand) {
-  const { historie, istEinseitig, heute } = stand;
+  const { historie, istEinseitig, heute, treffer } = stand;
+  const saetze = treffer.filter(({ anker }) => anker === jahresanker(kennung)).map(({ satz }) => satz); // F57 und F58, erst wenn das Jahr zu Ende geht
   const art = artVon(kennung);
   const alle = kennungenVon(art, historie, heute);
   const stelle = alle.indexOf(kennung);
@@ -82,6 +84,7 @@ function zeichne(kennung, stand) {
     ${zeichneAuswahl({ name: 'art', frage: 'Zeitraum', optionen: [['monat', 'Monat'], ['jahr', 'Jahr']], gewaehlt: art })}
     <div class="jahr-kopf abschnitt">${pfeil(alle[stelle - 1], 'davor')}<h2 aria-live="polite">${sicher(nenne(kennung))}</h2>${pfeil(alle[stelle + 1], 'danach')}</div>
     ${laeuft ? `<p class="leise">Dieser Zeitraum läuft noch.</p>` : ''}
+    ${saetze.length > 0 ? `<ul class="ergebnisse">${saetze.map((satz) => textzeile(satz)).join('')}</ul>` : ''}
     <table class="tabelle">
       <thead><tr><th scope="col"></th><th scope="col">${sicher(nenneKurz(kennung))}${laeuft ? ' bisher' : ''}</th>${davor ? `<th scope="col">${sicher(nenneKurz(davor.kennung))}</th>` : ''}</tr></thead>
       <tbody>${ZEILEN.map(([feld, name, wandle = (wert) => wert]) => `

@@ -8,7 +8,7 @@ import { gesamtDauer } from '../einheit.js';
 import { meldeGesund, schliesseEintragMeldung } from '../eintraege.js';
 import { entwuerfe } from '../entwurf.js';
 import { alsDatum, alsMinuten, alsTag, sicher } from '../format.js';
-import { blendeAus, offenerFund, schliesseFund } from '../funddaten.js';
+import { blendeAus, FUND_GEAENDERT, offenerFund, schliesseFund } from '../funddaten.js';
 import { zeigeHauptbild } from '../hauptbild.js';
 import { laufendesTraining } from '../laufend.js';
 import { schliesseMeldung, zeigeMeldung } from '../meldung.js';
@@ -46,11 +46,12 @@ export function zeige(ort) {
   const faellig = ort.querySelector('#faellig');
   const bereich = ort.querySelector('#naechstes');
 
+  const zeichneFund = () => zeigeFund(fund).catch(() => { fund.innerHTML = ''; });
   const zeichne = () => {
     zeigeStand(hauptbild, stand, zeichne).catch((fehler) => {
       stand.textContent = `Dein Streak lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
     });
-    zeigeFund(fund).catch(() => { fund.innerHTML = ''; });
+    zeichneFund();
     // Ohne die Karte bleibt der Startbildschirm vollständig, deshalb steht hier keine Fehlermeldung.
     zeigeFaelliges(faellig).catch(() => { faellig.innerHTML = ''; });
     zeigeNaechstes(bereich, zeichne).catch((fehler) => {
@@ -59,9 +60,11 @@ export function zeige(ort) {
   };
   zeichne();
   const raeumeTagAuf = beiNeuemTag(zeichne);
+  window.addEventListener(FUND_GEAENDERT, zeichneFund);
 
   return () => {
     raeumeTagAuf();
+    window.removeEventListener(FUND_GEAENDERT, zeichneFund);
     schliesseDialog();
     schliesseEintragMeldung();
     schliesseMeldung('block');
@@ -86,12 +89,14 @@ async function zeigeStand(hauptbild, bereich, zeichneNeu) {
     meldeGesund(offeneKrankheit(wochen.zeitraeume), wochen, zeichneNeu));
 }
 
-// Der Fun Fact nach dem Training (Auftrag, Anhang 3), höchstens einer und nie, während ein Training läuft
+// Der Fun Fact nach einem Training, einem anderen Ereignis oder zum Jahreswechsel (Auftrag, Anhang 3).
+// Höchstens einer und nie, während ein Training läuft
+const zeichneFundlink = ({ fakt, stufe }) => (fakt === 'F57' ? `<a href="#/rueckblick/${stufe}">Zum Rückblick</a>` : '');
 async function zeigeFund(bereich) {
   const fund = await laufendesTraining() ? undefined : await offenerFund();
   bereich.innerHTML = fund ? `
     <div class="fund">
-      <div><p class="leise">Fun Fact</p><p>${sicher(fund.satz)}</p></div>
+      <div><p class="leise">Fun Fact</p><p>${sicher(fund.satz)}</p>${zeichneFundlink(fund)}</div>
       <button class="meldung-zu" type="button" data-aktion="zu" aria-label="Fun Fact schließen">${bild('symbolSchliessen')}</button>
       <button class="fund-aus" type="button" data-aktion="aus">So etwas nicht mehr zeigen</button>
     </div>` : '';

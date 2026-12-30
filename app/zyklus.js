@@ -65,7 +65,8 @@ export function berechneProgramm({ buchplan, abweichungen, entscheidungen, train
 // Abschließen und wieder öffnen. Antwort: was zu speichern ist, [[bereich, eintrag], …]
 // Die festen Kennungen verhindern doppelte Einträge auf zwei Geräten.
 
-const kennungen = (nummer) => ({ zyklen: `zyklus-${nummer}`, zeitraeume: `zykluspause-${nummer}` });
+export const zyklusanker = (nummer) => `zyklus-${nummer}`;
+const kennungen = (nummer) => ({ zyklen: zyklusanker(nummer), zeitraeume: `zykluspause-${nummer}` });
 
 export const schliesseZyklus = (nummer, tag) => [
   ['zyklen', { id: kennungen(nummer).zyklen, nummer, ende: tag }],

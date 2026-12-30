@@ -17,6 +17,7 @@ import {
   beschreibeLauf, zeichneAbschluss, zeichneBereit, zeichneEingabe, zeichneFeldstation, zeichneFertig, zeichneLauf, zeichnePulsFertig,
 } from '../testanzeige.js';
 import { frageTestabbruch, frageUngueltig, frageVersuch } from '../testfragen.js';
+import { bereiteEreignisVor } from '../funddaten.js';
 import { MESSGROESSEN, nenneTermin, stationVon } from '../testkatalog.js';
 import { laufenderTermin, merkeTermin, schliesseTerminAb } from '../testlaufend.js';
 import { signal, vergangen } from '../timer.js';
@@ -224,6 +225,7 @@ function baueAuf(ort, geladener, stammdaten) {
     try {
       if (hatWerte(termin)) {
         await schliesseTerminAb(termin, { abgebrochen });
+        if (!abgebrochen) bereiteEreignisVor(id);
         location.replace(`#/testtermin/${id}`);
         zeigeMeldung({ id: 'testlauf', text: `${nenneTermin(art)} ${abgebrochen ? 'beendet. Deine Werte bleiben stehen.' : 'gespeichert.'}` });
       } else {

@@ -32,6 +32,7 @@ function liegestuetzBei(unterschied) {
 }
 
 const [FUESSE_ERHOEHT, HAENDE_ERHOEHT] = WAHLARTEN.winkel.beispiele.map(kuerzel);
+const hatWinkel = ({ winkel }, gesucht) => Boolean(winkel) && kuerzel(winkel).includes(gesucht);
 const [HOHE_GRIFFE, FLACHE_GRIFFE] = WAHLARTEN.griffe.beispiele;
 
 // katalog: siehe katalog.js. gewichte: Körpergewichte. ich: Stammdaten. hubmessungen: eigene Messungen
@@ -44,7 +45,7 @@ export function baueLastrechner({ katalog, gewichte, ich, hubmessungen = [] }) {
 
   // Füße minus Hände in cm
   function unterschiedVon({ winkel, griffe }) {
-    const hat = (gesucht) => Boolean(winkel) && kuerzel(winkel).includes(gesucht);
+    const hat = (gesucht) => hatWinkel({ winkel }, gesucht);
     const griffhoehe = { [HOHE_GRIFFE]: 'hoheGriffeCm', [FLACHE_GRIFFE]: 'flacheGriffeCm' }[griffe];
     return (hat(FUESSE_ERHOEHT) ? hoeheAus('fussauflageCm') : 0)
       - (hat(HAENDE_ERHOEHT) ? hoeheAus('handauflageCm') : 0) - (griffhoehe ? hoeheAus(griffhoehe) : 0);
@@ -97,6 +98,13 @@ export function baueLastrechner({ katalog, gewichte, ich, hubmessungen = [] }) {
   return {
     werteVon,
     kgAm,
+    // Um so viel größer ist der Lastanteil, weil beim Liegestütz die Füße erhöht sind. Sonst undefined
+    mehrDurchFuesse(varianteId) {
+      const variante = katalog.varianteVon(varianteId);
+      const last = katalog.uebungVon(varianteId)?.last;
+      if (last?.art !== 'liegestuetz' || !hatWinkel(variante, FUESSE_ERHOEHT)) return undefined;
+      return ueblicheWerte(last, variante).anteil - ueblicheWerte(last, { ...variante, winkel: null }).anteil;
+    },
     // Last in kg oder undefined, wenn die Übung keine hat oder das Gewicht an dem Tag fehlt
     lastVon(varianteId, wiederholungen, tag) {
       const werte = werteVon(varianteId);

@@ -6,6 +6,7 @@
 import { aendereArt, entferneArt, neuerBonus, pruefeName } from './bonus.js';
 import { frageBonus, frageBonusart, frageEigeneUebung, frageGewicht, frageZeitraum } from './eintragsfragen.js';
 import { alsDatum } from './format.js';
+import { bereiteEreignisVor } from './funddaten.js';
 import { beschreibeZeitraum } from './kalender.js';
 import { beschreibeGewicht, gewichtsAenderung, pruefeGewicht } from './koerpergewicht.js';
 import { schliesseMeldung, zeigeMeldung } from './meldung.js';
@@ -52,6 +53,7 @@ export async function trageBonusEin(art, datum, stand, danach) {
   const eintrag = await versuche(() => speichere('bonusaktivitaeten', neuerBonus(art, datum)));
   if (!eintrag) return;
   danach();
+  if (datum === stand.heute) bereiteEreignisVor(eintrag.id);
 
   const zuViel = ueberTageslimit([...stand.bonus, eintrag]).has(eintrag.id);
   const wirdGolden = wocheMit(stand, datum, { bonus: [eintrag] })?.superwoche && !wocheMit(stand, datum, {})?.superwoche;

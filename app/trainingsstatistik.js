@@ -8,7 +8,7 @@ import { BEREICHE } from './uebungen.js';
 
 const WOCHEN_IM_MITTEL = 8;
 const WOCHEN_AB = 4;
-const LIEBLINGSZEIT_AB = 20;
+export const LIEBLINGSZEIT_AB = 20;
 export const TAGE_ZULETZT = 28;
 const PLANTREUE_AUS = 10;
 
@@ -62,8 +62,16 @@ export const wiederholungenJeMonat = (historie, istEinseitig, heute) => teileEin
   ({ summe: wiederholungenIn(trainings, istEinseitig), zirkel: zirkelanteil(trainings, istEinseitig) }));
 
 // S5: Wochentag (0 ist Montag) und Stunde des Beginns, so wie die Uhr dort stand, wo das Training war
-const stundeVon = ({ beginn, zeitzone }) =>
-  Number(new Date(beginn).toLocaleString('en-GB', { hour: '2-digit', hourCycle: 'h23', ...(zeitzone && { timeZone: zeitzone }) }));
+const uhren = new Map(); // Eine Uhr zu bauen dauert lange, deshalb gibt es je Zeitzone nur eine.
+function uhrIn(zeitzone) {
+  if (!uhren.has(zeitzone)) {
+    uhren.set(zeitzone, new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...(zeitzone && { timeZone: zeitzone }) }));
+  }
+  return uhren.get(zeitzone);
+}
+// „06:12“
+export const uhrzeitVon = ({ beginn, zeitzone }) => uhrIn(zeitzone).format(new Date(beginn));
+export const stundeVon = (training) => Number(uhrzeitVon(training).slice(0, 2));
 export function lieblingszeit(historie) {
   const gezaehlte = historie.filter(({ nachgetragen }) => !nachgetragen);
   const felder = new Map();

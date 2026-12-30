@@ -1,6 +1,7 @@
 // Startpunkt der App.
 import { gemerktesDesign, waehleDesign } from './design.js';
 import { alsTag } from './format.js';
+import { starteFunde } from './funddaten.js';
 import { laufendesTraining } from './laufend.js';
 import { starteNavigation } from './navigation.js';
 import { starteOffline } from './offline.js';
@@ -12,6 +13,7 @@ waehleDesign(gemerktesDesign());
 starteNavigation();
 starteOffline();
 starteUebertragung();
+starteFunde();
 starteWetter();
 
 // Hat sich die App mitten im Training oder Test geschlossen, geht es dort weiter.

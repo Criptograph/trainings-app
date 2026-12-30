@@ -1,12 +1,20 @@
-// Fun Facts F1 bis F24: Sätze, Vergleichswerte und Rechenregeln (Auftrag, Anhang 3, Teil 3, 4 und 6 bis 8).
-// Alles entsteht jedes Mal neu aus den Trainings und wird nie gespeichert. Was davon gezeigt wird, regelt fundauswahl.js.
+// Alle 58 Fun Facts, dazu Sätze und Rechenregeln für F1 bis F24 (Auftrag, Anhang 3, Teil 3, 4 und 6 bis 8).
+// F25 bis F58 stehen in fundzeit.js, fundserien.js und fundkoerper.js.
+// Alles entsteht jedes Mal neu aus den Rohdaten und wird nie gespeichert. Was davon gezeigt wird, regelt fundauswahl.js.
 //
-// Ein Treffer ist ein Fun Fact, den ein bestimmtes Training erreicht hat:
-// { fakt, fund, stufe, trainingId, datum, zeigbar, satz }
+// Ein Treffer ist ein Fun Fact, den ein bestimmtes Ereignis erreicht hat:
+// { fakt, fund, stufe, anker, datum, zeigbar, satz }
+// anker: Kennung des Trainings, der Bonusaktivität oder des Testtermins, bei Zyklus und Jahr „zyklus-1“ und „jahr-2026“
 // fakt: „F9“. fund: Kennung mit Stufe, „F9-5“. stufe: nur bei Zählern. zeigbar: false heißt „nur in die Sammlung“
 import { summeVon } from './auswertung.js';
+import {
+  baueMelder, erreicht, ganze, hoechste, jahreSeit, mal, meter, prozent, summe, TONNE, UNSCHAERFE, zaehlerstufe, zahl,
+} from './fundhilfen.js';
+import { koerperfunde } from './fundkoerper.js';
+import { serienfunde } from './fundserien.js';
+import { zeitfunde } from './fundzeit.js';
 import { montagVon } from './kalender.js';
-import { baueLastrechner } from './last.js';
+import { baueLastrechner, hubarbeitKj } from './last.js';
 
 // Vergleichswerte in Metern und Kilogramm. Quellen stehen im Auftrag.
 const EIFFELTURM = { hoehe: 330, stufen: 1665, kg: 7300000 };
@@ -22,7 +30,6 @@ const ICE = 670000;
 const AUTO = 1500; // geschätzt
 const STOCKWERK = 3; // geschätzt
 const TREPPENSTUFE = 0.17; // geschätzt
-const TONNE = 1000;
 
 const REKORD_AB = 5; // Vergleichswerte, mit dem heutigen
 const UEBERHOLEN_AB = 100;
@@ -32,7 +39,8 @@ const SCHNAPSZAHL_AB = 111;
 const SPIEGELZAHL_AB = 1001;
 const TREPPE_AB = 3; // Kürzere Aufstiege sind keine Erwähnung wert.
 
-// anlass: siehe Reihenfolge in fundauswahl.js. vergleich: Fun Facts mit demselben Vergleich halten Abstand voneinander.
+// anlass: siehe Reihenfolge in fundauswahl.js. „jahrestag“ ist alles, was am Kalender hängt.
+// einmalig: Derselbe Fund kommt nie wieder. vergleich: Fun Facts mit demselben Vergleich halten Abstand voneinander.
 export const FAKTEN = [
   { id: 'F1', anlass: 'meilenstein', vergleich: 'eiffelturm', einmalig: true },
   { id: 'F2', anlass: 'meilenstein', vergleich: 'dom' },
@@ -58,27 +66,41 @@ export const FAKTEN = [
   { id: 'F22', anlass: 'meilenstein' },
   { id: 'F23', anlass: 'sammlung' },
   { id: 'F24', anlass: 'meilenstein' },
+  { id: 'F25', anlass: 'meilenstein' },
+  { id: 'F26', anlass: 'jahrestag' },
+  { id: 'F27', anlass: 'rekord' },
+  { id: 'F28', anlass: 'jahrestag' },
+  { id: 'F29', anlass: 'jahrestag' },
+  { id: 'F30', anlass: 'meilenstein', einmalig: true },
+  { id: 'F31', anlass: 'jahrestag' },
+  { id: 'F32', anlass: 'jahrestag' },
+  { id: 'F33', anlass: 'jahrestag' },
+  { id: 'F34', anlass: 'jahrestag' },
+  { id: 'F35', anlass: 'meilenstein' },
+  { id: 'F36', anlass: 'jahrestag' },
+  { id: 'F37', anlass: 'erfolg' },
+  { id: 'F38', anlass: 'meilenstein' },
+  { id: 'F39', anlass: 'erfolg' },
+  { id: 'F40', anlass: 'meilenstein' },
+  { id: 'F41', anlass: 'meilenstein', einmalig: true },
+  { id: 'F42', anlass: 'meilenstein', einmalig: true },
+  { id: 'F43', anlass: 'meilenstein' },
+  { id: 'F44', anlass: 'meilenstein' },
+  { id: 'F45', anlass: 'rekord' },
+  { id: 'F46', anlass: 'rekord' },
+  { id: 'F47', anlass: 'zufall' },
+  { id: 'F48', anlass: 'meilenstein' },
+  { id: 'F49', anlass: 'meilenstein' },
+  { id: 'F50', anlass: 'meilenstein' },
+  { id: 'F51', anlass: 'meilenstein', einmalig: true },
+  { id: 'F52', anlass: 'wetter' },
+  { id: 'F53', anlass: 'wetter' },
+  { id: 'F54', anlass: 'wetter', einmalig: true },
+  { id: 'F55', anlass: 'meilenstein' },
+  { id: 'F56', anlass: 'jahrestag' },
+  { id: 'F57', anlass: 'jahrestag' },
+  { id: 'F58', anlass: 'sammlung' },
 ];
-
-// Zahlen und Texte. Übungsnamen stehen in Anführungszeichen, so stimmt der Satz auch bei „Breiter Klimmzug“.
-
-const UNSCHAERFE = 1e-6; // Kommazahlen summieren sich nicht ganz genau.
-const erreicht = (wert, grenze) => wert >= grenze - UNSCHAERFE;
-const ganze = (wert) => Math.floor(wert + UNSCHAERFE);
-const zahl = (wert, stellen = 0) => wert.toLocaleString('de-DE', { maximumFractionDigits: stellen });
-const mal = (anzahl) => (anzahl === 1 ? 'einmal' : `${zahl(anzahl)}-mal`);
-const meter = (wert) => `${zahl(Math.round(wert))}\u00a0m`;
-const prozent = (anteil) => `${zahl(anteil * 100, anteil < 0.001 ? 3 : 1)}\u00a0%`;
-
-// Höchste Stufe, die der Wert erreicht hat, oder undefined
-const hoechste = (stufen) => (wert) => stufen.findLast((stufe) => erreicht(wert, stufe));
-
-// Zähler ohne eigene Stufen melden sich bei 1, 2,5, 5 und 10 und dann bei den Zehnfachen davon.
-export function zaehlerstufe(wert) {
-  if (!erreicht(wert, 1)) return undefined;
-  const zehner = 10 ** Math.floor(Math.log10(wert + UNSCHAERFE));
-  return hoechste([1, 2.5, 5])(wert / zehner) * zehner;
-}
 
 const ZEHNTAUSEND = 10000;
 const wiederholungsstufe = (wert) => (wert >= ZEHNTAUSEND
@@ -92,27 +114,24 @@ function istPrimzahl(wert) {
 const istSchnapszahl = (wert) => /^(\d)\1+$/.test(wert);
 const istSpiegelzahl = (wert) => String(wert) === [...String(wert)].reverse().join('');
 
-// Volle Jahre zwischen zwei Tagen. Wer am 29. Februar begonnen hat, feiert in anderen Jahren am 1. März.
-const jahreSeit = (start, tag) => Number(tag.slice(0, 4)) - Number(start.slice(0, 4)) - (tag.slice(5) < start.slice(5) ? 1 : 0);
-
 // Was in einem Training zusammenkam
 
-// Sätze in der Reihenfolge von Platz und Satz, jeder mit { uebung, zahl, kg, hoehe }. Halteübungen fehlen.
+// Sätze in der Reihenfolge von Platz und Satz, jeder mit { varianteId, uebung, zahl, kg, hoehe, kj }. Halteübungen fehlen.
 function zerlege({ methode, datum, saetze }, katalog, rechner) {
   return saetze.filter(({ wiederholungen }) => wiederholungen > 0)
     .toSorted((a, b) => a.gruppe - b.gruppe || a.stelle - b.stelle || a.nummer - b.nummer)
     .map((satz) => {
       const { varianteId } = satz;
       const anzahl = summeVon(methode, [satz], katalog.istEinseitig);
+      const werte = rechner.werteVon(varianteId);
+      const [koerper, hoehe] = [rechner.kgAm(datum), rechner.hoeheVon(varianteId, anzahl) ?? 0];
       return {
-        uebung: katalog.uebungVon(varianteId), zahl: anzahl,
-        kg: rechner.lastVon(varianteId, anzahl, datum), hoehe: rechner.hoeheVon(varianteId, anzahl) ?? 0,
-        ohneGewicht: Boolean(rechner.werteVon(varianteId)) && rechner.kgAm(datum) === undefined,
+        varianteId, uebung: katalog.uebungVon(varianteId), zahl: anzahl, kg: rechner.lastVon(varianteId, anzahl, datum), hoehe,
+        kj: werte && koerper !== undefined ? hubarbeitKj(koerper + werte.zusatzKg, hoehe) : 0,
+        ohneGewicht: Boolean(werte) && koerper === undefined,
       };
     });
 }
-
-const summe = (teile, feld) => teile.reduce((bisher, teil) => bisher + (teil[feld] ?? 0), 0);
 
 // Zahlenreihen eines Stufenintervalls, eine je Übung an ihrem Platz: [[1, 2, 3, 2, 1], …]
 const stufenreihen = ({ methode, saetze }) => (methode !== 'stufenintervall' ? []
@@ -134,11 +153,32 @@ function aufstiegBis(reihe) {
 const groesste = (werte) => Math.max(0, ...werte);
 
 // Alle Treffer der Reihe nach, dazu die Summen bis heute
-
-// daten: { historie, katalog, gewichte, ich, hubmessungen }. historie: siehe auswertung.js
-export function berechneFunde({ historie, katalog, ...messwerte }) {
-  const rechner = baueLastrechner({ katalog, ...messwerte });
+// daten: { historie, katalog, texte, heute } und Einträge aus dem Speicher: gewichte, ich, hubmessungen, bonus, zeitraeume,
+// levelups, zyklen, termine, versuche, wetter und gespeicherteArten (Bereich „bonusarten“ samt gelöschten)
+// historie: siehe auswertung.js. texte: { bildWaechst, winterlast } aus dem Design. heute: ohne Angabe der Tag des letzten Trainings
+// Antwort: { treffer, gesamt }, der älteste Treffer zuerst
+export function berechneFunde({
+  historie, katalog, gewichte, ich, hubmessungen, bonus = [], gespeicherteArten = [], zeitraeume = [], levelups = [], zyklen = [],
+  termine = [], versuche = [], wetter = [], texte, heute: stichtag = historie[0]?.datum,
+}) {
+  const rechner = baueLastrechner({ katalog, gewichte, ich, hubmessungen });
   const treffer = [];
+  const melder = baueMelder(treffer);
+  // Der Reihe nach, das älteste zuerst: { training, teile, wiederholungen, kg, hoehe, kj }
+  const trainings = historie.toReversed().map((training) => {
+    const teile = zerlege(training, katalog, rechner);
+    return { training, teile, wiederholungen: summe(teile, 'zahl'), kg: summe(teile, 'kg'), hoehe: summe(teile, 'hoehe'), kj: summe(teile, 'kj') };
+  });
+
+  zeitfunde({ trainings, historie, katalog, texte, heute: stichtag, melder });
+  serienfunde({ trainings, katalog, bonus, gespeicherteArten, zeitraeume, levelups, zyklen, texte, heute: stichtag, melder });
+  koerperfunde({ trainings, katalog, rechner, ich, termine, versuche, wetter, melder });
+  const gesamt = grundfunde(trainings, melder);
+  return { treffer: treffer.sort((a, b) => (a.datum === b.datum ? 0 : a.datum < b.datum ? -1 : 1)), gesamt };
+}
+
+// F1 bis F24. Antwort: die Summen bis heute
+function grundfunde(trainings, melder) {
   const gesamt = { wiederholungen: 0, kg: 0, hoehe: 0, klimmzuege: 0, klimmzughoehe: 0, zirkel: 0, ohneGewicht: 0 };
   const jeUebung = new Map(); // Kennung → { name, zahl }
   let rangliste = []; // Kennungen, die häufigste zuerst. Bei Gleichstand bleibt vorn, wer schon vorn war.
@@ -148,26 +188,13 @@ export function berechneFunde({ historie, katalog, ...messwerte }) {
   let hoechstePyramide = 0;
   let autoBewegt = false;
   let jahre = 0;
-  const start = historie.at(-1)?.datum;
+  const start = trainings[0]?.training.datum;
 
-  for (const training of historie.toReversed()) {
-    const { id: trainingId, datum } = training;
-    const melde = (fakt, satz, { stufe, zeigbar = true } = {}) => treffer.push({
-      fakt, fund: stufe === undefined ? fakt : `${fakt}-${stufe}`, ...(stufe !== undefined && { stufe }), trainingId, datum, zeigbar, satz,
-    });
-    // Meldet sich, wenn dieses Training eine höhere Stufe erreicht als alles davor.
-    const meldeStufe = (fakt, stufeVon, davor, danach, satzVon) => {
-      const stufe = stufeVon(danach);
-      if (stufe !== undefined && stufe !== stufeVon(davor)) melde(fakt, satzVon(stufe), { stufe });
-    };
-    const meldeEinmal = (fakt, grenze, davor, danach, satz) => {
-      if (erreicht(danach, grenze) && !erreicht(davor, grenze)) melde(fakt, satz);
-    };
-
-    const teile = zerlege(training, katalog, rechner);
+  for (const { training, teile, ...heute } of trainings) {
+    const { datum } = training;
+    const { melde, meldeStufe, meldeEinmal } = melder(training.id, datum);
     const klimmzuege = teile.filter(({ uebung }) => uebung?.last?.art === 'klimmzug');
     const davor = { ...gesamt };
-    const heute = { wiederholungen: summe(teile, 'zahl'), kg: summe(teile, 'kg'), hoehe: summe(teile, 'hoehe') };
     gesamt.wiederholungen += heute.wiederholungen;
     gesamt.kg += heute.kg;
     gesamt.hoehe += heute.hoehe;
@@ -283,7 +310,7 @@ export function berechneFunde({ historie, katalog, ...messwerte }) {
       break;
     }
   }
-  return { treffer, gesamt };
+  return gesamt;
 }
 
 export const berechneTreffer = (daten) => berechneFunde(daten).treffer;

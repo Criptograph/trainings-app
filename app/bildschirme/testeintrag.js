@@ -5,6 +5,7 @@
 import { bild } from '../design.js';
 import { testentwuerfe } from '../entwurf.js';
 import { alsDatum, alsTag, sicher } from '../format.js';
+import { bereiteEreignisVor } from '../funddaten.js';
 import { schliesseMeldung, zeigeMeldung } from '../meldung.js';
 import { ladeProgramm } from '../programm.js';
 import { alle, loesche, speichere, speichereZusammen } from '../speicher.js';
@@ -12,7 +13,7 @@ import { letzterPausentag } from '../streak.js';
 import {
   beschreibeErgebnis, istZeit, liesErgebnis, nenneTest, neuerTest, ordneTests, pruefeTest, testPlaetze,
 } from '../testregeln.js';
-import { abschlussDurchTest } from '../zyklus.js';
+import { abschlussDurchTest, zyklusanker } from '../zyklus.js';
 
 export function zeige(ort, angabe) {
   const vorZyklus = Number(angabe);
@@ -133,6 +134,7 @@ function baueAuf(bereich, { programm, aufgaben, entwurf, id, vorZyklus, test }) 
       const neuer = neuerTest(vorZyklus, angaben.datum, { ...test?.ergebnisse, ...angaben.ergebnisse });
       const abschluss = abschlussDurchTest(programm, neuer, test);
       await speichereZusammen([['tests', neuer], ...abschluss], await ohneEntwurf());
+      if (abschluss.length > 0) bereiteEreignisVor(zyklusanker(vorZyklus - 1));
       const pausenende = abschluss.find(([name]) => name === 'zeitraeume')?.[1].ende;
       // Läuft schon der nächste Zyklus, ist die Pause vorbei.
       const inPause = !programm.begonnen || programm.zyklus < vorZyklus;

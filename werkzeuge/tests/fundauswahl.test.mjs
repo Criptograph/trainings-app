@@ -7,7 +7,7 @@ import { alsEintraege, beendeUebung, neuesTraining, starteUebung } from '../../a
 import { daten, training, verschiebe } from './fundhelfer.mjs';
 
 const TAG = '2026-06-10';
-const treffer = (fakt, mehr) => ({ fakt, fund: fakt, trainingId: 't', datum: TAG, zeigbar: true, satz: fakt, ...mehr });
+const treffer = (fakt, mehr) => ({ fakt, fund: fakt, anker: 't', datum: TAG, zeigbar: true, satz: fakt, ...mehr });
 const mitStufe = (fakt, stufe) => treffer(fakt, { stufe, fund: `${fakt}-${stufe}` });
 const waehle = (liste, mehr) => waehleFund(liste, { gezeigte: [], ausgeblendete: new Set(), ruecksicht: false, datum: TAG, ...mehr })?.fund;
 const vor = (tage, fund) => ({ fund, datum: verschiebe(TAG, -tage) });
@@ -21,6 +21,36 @@ test('Reihenfolge: Meilenstein, Rekord, Jahrestag, Zufallsfund', () => {
   assert.equal(waehle(alle.slice(0, 2)), 'F6');
   assert.equal(waehle([treffer('F19')], { datum: zufallstag }), 'F19');
   assert.equal(waehle([]), undefined);
+});
+
+test('Superwoche und Level-up kommen nach dem Jahrestag, dann Wetter, dann der Zufallsfund', () => {
+  const alle = [treffer('F19'), treffer('F52'), mitStufe('F39', 3), treffer('F32')];
+  assert.equal(waehle(alle, { datum: zufallstag }), 'F32');
+  assert.equal(waehle(alle.slice(0, 3), { datum: zufallstag }), 'F39-3');
+  assert.equal(waehle(alle.slice(0, 2), { datum: zufallstag }), 'F52');
+  assert.equal(waehle([mitStufe('F37', 2), treffer('F36')]), 'F36');
+});
+
+test('Wetter kommt höchstens zweimal je Jahreszeit, der Dezember gehört zum Winter danach', () => {
+  const am = (datum, ...gezeigte) => waehle([treffer('F52')], { datum, gezeigte: gezeigte.map(([tag, fund]) => ({ datum: tag, fund })) });
+  assert.equal(am('2027-02-28', ['2026-12-20', 'F53'], ['2026-12-01', 'F52']), undefined);
+  assert.equal(am('2027-02-28', ['2026-12-20', 'F53']), 'F52');
+  assert.equal(am('2027-02-28', ['2026-11-30', 'F54'], ['2026-12-20', 'F53']), 'F52', 'November ist Herbst');
+  assert.equal(am('2027-03-01', ['2026-12-20', 'F53'], ['2026-12-01', 'F52']), 'F52', 'März ist Frühling');
+  assert.equal(am('2026-12-25', ['2026-01-10', 'F53'], ['2026-02-10', 'F52']), 'F52', 'der Winter davor');
+});
+
+test('Einmal je Variante: dieselbe nie wieder, eine andere erst nach 60 Tagen', () => {
+  const variante = (name) => treffer('F41', { fund: `F41-${name}` });
+  assert.equal(waehle([variante('a')], { gezeigte: [vor(400, 'F41-a')] }), undefined);
+  assert.equal(waehle([variante('b')], { gezeigte: [vor(59, 'F41-a')] }), undefined);
+  assert.equal(waehle([variante('b')], { gezeigte: [vor(60, 'F41-a')] }), 'F41-b');
+});
+
+test('Schmerz im Test zählt wie Schmerz im Training', () => {
+  const heute = training(TAG, [['twist', [5]]]);
+  const pruefe = (tage) => brauchtRuecksicht(heute, [heute], [], [verschiebe(TAG, -tage)]);
+  assert.deepEqual([pruefe(0), pruefe(7), pruefe(8)], [true, true, false]);
 });
 
 test('Einmalige Meilensteine gehen vor Zählern', () => assert.equal(waehle([mitStufe('F9', 5), treffer('F11')]), 'F11'));
@@ -85,7 +115,7 @@ test('Die Sammlung zeigt jeden Fund einmal mit dem neuesten Satz, dazu die Zahl 
   ]);
   assert.deepEqual(eintraege.map(({ fund, satz, datum, zuerst }) => [fund, satz, datum, zuerst]),
     [['F7', 'neu', '2026-03-01', '2026-01-02'], ['F9-5', 'fünf', '2026-02-01', '2026-02-01'], ['F9-1', 'eins', '2026-01-01', '2026-01-01']]);
-  assert.equal(verborgen, 22);
+  assert.equal(verborgen, 56);
 });
 
 test('Neue Fun Facts eines Zeitraums: was dort zum ersten Mal erreicht wurde', () => {
@@ -102,7 +132,7 @@ test('In 50 simulierten Trainings nie zwei zugleich und nie derselbe innerhalb v
     for (let nummer = 0, tag = '2026-01-05'; nummer < 50; nummer += 1, tag = verschiebe(tag, 1 + zufall(4))) {
       trainings.push(training(tag, ['klimmzug', 'liegestuetz', 'kniebeuge', 'twist'].map((uebung) => [uebung, [5 + zufall(15), 5 + zufall(10), 3 + zufall(9)]])));
       const stand = daten(trainings);
-      const seine = berechneTreffer(stand).filter(({ trainingId }) => trainingId === trainings.at(-1).id);
+      const seine = berechneTreffer(stand).filter(({ anker }) => anker === trainings.at(-1).id);
       const fund = waehleFund(seine, { gezeigte, ausgeblendete: new Set(), ruecksicht: false, datum: tag });
       jeTraining.push([fund].flat().filter(Boolean).length);
       if (!fund) continue;

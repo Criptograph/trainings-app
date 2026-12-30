@@ -1,4 +1,4 @@
-// Seite „Fun Facts“ (Auftrag, Schritt A8): alles, was erreicht ist, und die Zahl der noch verborgenen.
+// Seite „Fun Facts“ (Auftrag, Schritte A8 und A9): alles, was erreicht ist, und die Zahl der noch verborgenen.
 // Gerechnet wird bei jedem Öffnen frisch aus den Trainings. So stehen auch alte und importierte Trainings gleich mit darin.
 import { alsDatum, sicher } from '../format.js';
 import { baueSammlung } from '../fundauswahl.js';
@@ -29,7 +29,7 @@ export function zeige(ort) {
 }
 
 function zeichne({ treffer, gesamt, historie, katalog, gewichte, ausgeblendete }) {
-  if (historie.length === 0) return noch(1, 'Training', 'Trainings', 'bis zu deinen ersten Fun Facts');
+  if (historie.length === 0 && treffer.length === 0) return noch(1, 'Training', 'Trainings', 'bis zu deinen ersten Fun Facts');
   const { eintraege, verborgen } = baueSammlung(treffer);
   return `
     <dl class="kacheln">
@@ -46,6 +46,7 @@ function zeichne({ treffer, gesamt, historie, katalog, gewichte, ausgeblendete }
     <details class="woche"><summary>So wird gerechnet</summary>
       <p>Höhenmeter: Wiederholungen mal der Weg, um den sich dein Körper dabei hebt. Tonnen: Wiederholungen mal der Teil deines Gewichts, den du bewegst, plus Zusatzgewicht. Beides sind übliche Werte, bis du selbst misst.</p>
       <p>Bei einseitigen Übungen zählen beide Seiten. Halteübungen zählen nicht mit.${gesamt.zirkel > 0 ? ' Zirkel laut Plan.' : ''}</p>
+      <p>Zu Fuß heißt 5 km in der Stunde, ein Schritt sind 70 cm, ein Atemzug dauert 4 Sekunden, und ein Handy lädt mit 54 kJ.</p>
       <p><a href="#/koerper">Deine Maße und Hub-Messungen</a></p>
     </details>`;
 }

@@ -1,11 +1,13 @@
-// Welcher Fun Fact nach einem Training kommt und was in der Sammlung steht (Auftrag, Anhang 3, Teil 5).
+// Welcher Fun Fact nach einem Training oder einem anderen Ereignis kommt und was in der Sammlung steht (Auftrag, Anhang 3, Teil 5).
 // Hier wird nur gerechnet, nichts gespeichert. treffer: siehe funfacts.js
 import { FAKTEN } from './funfacts.js';
 import { tageZwischen, verschiebeTag } from './kalender.js';
 
-const REIHENFOLGE = ['meilenstein', 'rekord', 'jahrestag', 'zufall'];
+// 'erfolg' ist eine Superwoche oder ein Level-up.
+const REIHENFOLGE = ['meilenstein', 'rekord', 'jahrestag', 'erfolg', 'wetter', 'zufall'];
 const ABSTAND_FAKT = 60; // Tage
 const ABSTAND_VERGLEICH = 30;
+const WETTER_JE_JAHRESZEIT = 2;
 const ZUFALL_JEDES = 4; // Etwa jedes vierte Training
 const SCHONTAGE = 7; // So lange nach einem Schmerzeintrag kommen keine Rekorde.
 
@@ -21,10 +23,14 @@ function streuwert(text) {
 }
 export const istZufallstag = (tag) => streuwert(tag) % ZUFALL_JEDES === 0;
 
-// zeitraeume: Krankheit und Urlaub. Eine offene Krankheit hat noch kein Ende.
-export function brauchtRuecksicht({ datum }, historie, zeitraeume) {
+// Der Winter von Dezember bis Februar ist eine Jahreszeit.
+const jahreszeitVon = (tag) => Math.floor((Number(tag.slice(0, 4)) * 12 + Number(tag.slice(5, 7))) / 3);
+
+// zeitraeume: Krankheit und Urlaub. Eine offene Krankheit hat noch kein Ende. testschmerzen: Tage mit Schmerz in einem Test
+export function brauchtRuecksicht({ datum }, historie, zeitraeume, testschmerzen = []) {
   const ab = verschiebeTag(datum, -SCHONTAGE);
-  return historie.some((training) => training.schmerz && training.datum >= ab && training.datum <= datum)
+  const schmerztage = [...historie.filter(({ schmerz }) => schmerz).map((training) => training.datum), ...testschmerzen];
+  return schmerztage.some((tag) => tag >= ab && tag <= datum)
     || zeitraeume.some(({ art, beginn, ende }) => art === 'krankheit' && beginn <= datum && (!ende || ende >= datum));
 }
 
@@ -34,9 +40,13 @@ export function waehleFund(treffer, { gezeigte, ausgeblendete, ruecksicht, datum
   const abstand = (passt) => Math.min(Infinity, ...gezeigte.filter(passt).map((anderer) => Math.abs(tageZwischen(anderer.datum, datum))));
   const seitFakt = (fakt) => abstand(({ fund }) => faktAus(fund) === fakt);
 
+  const wetterfunde = gezeigte.filter((anderer) =>
+    faktVon.get(faktAus(anderer.fund))?.anlass === 'wetter' && jahreszeitVon(anderer.datum) === jahreszeitVon(datum)).length;
+
   const erlaubte = treffer.filter(({ fakt, fund, stufe, zeigbar }) => {
     const { anlass, vergleich, einmalig } = faktVon.get(fakt);
     if (!zeigbar || ausgeblendete.has(fakt) || (ruecksicht && anlass === 'rekord')) return false;
+    if (anlass === 'wetter' && wetterfunde >= WETTER_JE_JAHRESZEIT) return false;
     // Dieselbe Stufe kommt nie wieder, eine neue darf ohne Abstand kommen.
     if (einmalig || stufe !== undefined) {
       if (gezeigte.some((anderer) => anderer.fund === fund)) return false;
