@@ -80,20 +80,25 @@ export const bereiteFundVor = (trainingId) => derReiheNach(async () => {
   if (!await legeBereit(stand, trainingId, training.datum, { trainingId })) await schliesseFund();
 });
 
-const hatOffenen = async () => (await liesEinstellung(OFFEN))?.tag === heute();
+// Der Treffer zur Karte, die heute noch offen ist, oder undefined. Fehlt inzwischen, was ihn ausgelöst hat, ist auch die Karte weg.
+async function offenerIn({ treffer }) {
+  const offen = await liesEinstellung(OFFEN);
+  return offen?.tag === heute() ? treffer.find(({ anker, fund }) => anker === offen.anker && fund === offen.fund) : undefined;
+}
 
 // Nach einer Bonusaktivität, einem Testtermin oder dem Ende eines Zyklus. Eine Karte, die noch offen ist, hat Vorrang.
 // anker: siehe funfacts.js. Klappt es nicht, ist der Eintrag trotzdem gespeichert, und es kommt nur keine Karte.
 export const bereiteEreignisVor = (anker) => derReiheNach(async () => {
-  if (!await hatOffenen()) await legeBereit(await ladeFunde(), anker, heute(), { anker });
+  const stand = await ladeFunde();
+  if (!await offenerIn(stand)) await legeBereit(stand, anker, heute(), { anker });
 }).catch(() => {});
 
 // Das Wetter kommt oft erst nach dem Training an. Hatte das letzte Training von heute noch keine Karte, bekommt es jetzt eine.
 const pruefeNachWetter = () => derReiheNach(async () => {
   const [training] = await ladeHistorie();
-  if (training?.datum !== heute() || training.nachgetragen || await hatOffenen()) return;
+  if (training?.datum !== heute() || training.nachgetragen) return;
   const stand = await ladeFunde();
-  if (!stand.funde.some(({ id }) => id === gezeigtId(training.id))) await legeBereit(stand, training.id, training.datum, { trainingId: training.id });
+  if (!stand.funde.some(({ id }) => id === gezeigtId(training.id)) && !await offenerIn(stand)) await legeBereit(stand, training.id, training.datum, { trainingId: training.id });
 }).catch(() => {});
 export const starteFunde = () => window.addEventListener(WETTER_GEAENDERT, pruefeNachWetter);
 
@@ -104,17 +109,15 @@ const bereiteJahrVor = () => derReiheNach(async () => {
   const anker = jahresanker(jahr);
   const [trainings, funde] = await Promise.all([alle('trainings'), alle('funde')]);
   const erledigt = funde.some(({ id }) => id === gezeigtId(anker) || id === ausgeblendetId('F57'));
-  if (erledigt || !trainings.some(({ datum }) => datum.startsWith(jahr)) || await hatOffenen()) return;
-  await legeBereit(await ladeFunde(), anker, letzterTagIn(jahr), { anker });
+  if (erledigt || !trainings.some(({ datum }) => datum.startsWith(jahr))) return;
+  const stand = await ladeFunde();
+  if (!await offenerIn(stand)) await legeBereit(stand, anker, letzterTagIn(jahr), { anker });
 });
 
 // Der Fun Fact für den Startbildschirm oder undefined. Am nächsten Tag ist die Karte von selbst weg.
 export async function offenerFund() {
-  if (!await hatOffenen()) await bereiteJahrVor();
-  const offen = await liesEinstellung(OFFEN);
-  if (offen?.tag !== heute()) return undefined;
-  const { treffer } = await ladeFunde();
-  return treffer.find(({ anker, fund }) => anker === offen.anker && fund === offen.fund);
+  await bereiteJahrVor();
+  return (await liesEinstellung(OFFEN))?.tag === heute() ? offenerIn(await ladeFunde()) : undefined;
 }
 
 export const schliesseFund = () => setzeEinstellung(OFFEN, undefined);
