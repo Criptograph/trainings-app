@@ -1,9 +1,12 @@
 // Gemeinsame Teile der Statistikseiten als HTML und Text.
 import { bild } from './design.js';
 import { sicher } from './format.js';
+import { beschreibeGruppen, INSGESAMT, JE_GRUPPE, vergleicheGruppen } from './gruppenvergleich.js';
 
 export const mehrzahl = (zahl, eins, viele) => `${zahl.toLocaleString('de-DE')} ${zahl === 1 ? eins : viele}`;
 export const prozent = (anteil) => `${Math.round(anteil * 100)}\u00a0%`;
+
+export const abschnitt = (titel, inhalt) => `<h2 class="abschnitt">${titel}</h2>${inhalt}`;
 
 // Steht unter allem, was die App nur beobachtet hat (Anhang 2, Art E).
 export const ENTDECKUNG = '<p class="leise">Entdeckung, kann Zufall sein.</p>';
@@ -35,6 +38,29 @@ export function zeichneListe(eintraege, neueste, zeichneZeile) {
 }
 
 export const angabe = (name, wert) => `<div><dt>${sicher(name)}</dt><dd>${sicher(wert)}</dd></div>`;
+
+// Alle Zahlen unter einem Bild, der neueste Abschnitt zuerst
+export const alsTabelle = (spalten, zeilen) => `
+  <details class="woche"><summary>Als Tabelle</summary>
+    <table class="tabelle"><thead><tr>${spalten.map((spalte) => `<th scope="col">${spalte}</th>`).join('')}</tr></thead>
+      <tbody>${zeilen.toReversed().map((zeile) => `<tr>${zeile.map((zelle) => `<td>${sicher(zelle)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+  </details>`;
+
+// Vergleich der Tagesform zwischen Gruppen, immer mit demselben Satz. gruppen: siehe vergleicheGruppen()
+// womit: was ein Training dafür braucht, zum Beispiel „mit Tagesform und Schlafdauer“
+export function zeichneVergleich(gruppen, womit) {
+  const vergleich = vergleicheGruppen(gruppen);
+  const nenne = (einige) => einige.map(({ wann, zahl }) => `${zahl}× ${wann}`).join(', ');
+  if (vergleich.fehlen > 0) {
+    return `
+      <p class="leer">Noch mindestens ${mehrzahl(vergleich.fehlen, 'Training', 'Trainings')} ${womit} bis zum Vergleich.</p>
+      ${vergleich.gruppen.some(({ zahl }) => zahl > 0) ? `<p class="leise">Bisher: ${sicher(nenne(vergleich.gruppen))}. Gebraucht werden ${JE_GRUPPE} je Gruppe und ${INSGESAMT} insgesamt.</p>` : ''}`;
+  }
+  const zuWenige = vergleich.gruppen.filter(({ genug }) => !genug);
+  return `
+    <p>${sicher(beschreibeGruppen(vergleich))}</p>
+    ${zuWenige.length > 0 ? `<p class="leise">Noch zu wenige Trainings: ${sicher(nenne(zuWenige))}. Gebraucht werden ${JE_GRUPPE}.</p>` : ''}${ENTDECKUNG}`;
+}
 
 // Punkte aus den Rechenregeln in der Form, die baueKurve() braucht
 export const alsWerte = (punkte, feld = 'wert') => punkte.map((punkt) => ({ zeit: Date.parse(punkt.beginn), datum: punkt.datum, wert: punkt[feld] }));

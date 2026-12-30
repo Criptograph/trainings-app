@@ -3,13 +3,20 @@ import { sicher } from './format.js';
 
 const ALLE_BESCHRIFTET = 12; // Mehr Säulen haben auf dem iPhone keinen Platz für Zahlen.
 
-// Waagerechte Balken zum Vergleichen. balken: [{ name, wert, text }]
-export function zeichneBalken(balken) {
-  const groesster = Math.max(...balken.map(({ wert }) => wert), 0) || 1;
+const groessterVon = (balken) => Math.max(...balken.map(({ wert }) => wert), 0) || 1;
+
+// Waagerechte Balken zum Vergleichen. balken: [{ name, wert, text }]. groesster: Wert, bei dem ein Balken ganz voll ist
+export function zeichneBalken(balken, groesster = groessterVon(balken)) {
   return `
     <dl class="balken">${balken.map(({ name, wert, text }) => `
       <div><dt>${sicher(name)}</dt><dd><span class="balken-spur"><span style="--anteil: ${wert / groesster}"></span></span><span class="balken-wert">${sicher(text)}</span></dd></div>`).join('')}
     </dl>`;
+}
+
+// Mehrere Gruppen von Balken mit derselben Skala, zum Beispiel je Block ein Balken für jeden Zyklus. gruppen: [{ name, balken }]
+export function zeichneBalkengruppen(gruppen) {
+  const groesster = groessterVon(gruppen.flatMap(({ balken }) => balken));
+  return gruppen.map(({ name, balken }) => `<h3 class="unterteilung">${sicher(name)}</h3>${zeichneBalken(balken, groesster)}`).join('');
 }
 
 // Senkrechte Säulen in einer Reihenfolge, zum Beispiel Wochen oder Stufen.

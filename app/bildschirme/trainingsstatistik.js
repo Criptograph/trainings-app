@@ -1,7 +1,7 @@
 // Statistik zum Training (Auftrag, Anhang 2, S2 bis S8, S15 und S16, dazu die Bonusaktivitäten).
 // Gerechnet wird in trainingsstatistik.js, bei jedem Öffnen frisch aus den Rohdaten.
 import { zeichneBalken, zeichneRaster, zeichneSaeulen } from '../balkenbild.js';
-import { alsKurzdatum, alsUhr, sicher } from '../format.js';
+import { alsKurzdatum, alsMonat, alsTagUndMonat, alsUhr, sicher } from '../format.js';
 import { ladeKatalog } from '../katalog.js';
 import { baueKurve } from '../kurvenbild.js';
 import { ladeHistorie } from '../laufend.js';
@@ -10,7 +10,7 @@ import { beiNeuemTag } from '../neuertag.js';
 import { beschreibeLeistungswert, zirkelreihen } from '../reihen.js';
 import { zeichneAuswahl } from '../skala.js';
 import { bonusZahlen } from '../statistik.js';
-import { alsWerte, angabe, ENTDECKUNG, noch, prozent, zeichneKopf } from '../statistikteile.js';
+import { abschnitt, alsTabelle, alsWerte, angabe, ENTDECKUNG, noch, prozent, zeichneKopf } from '../statistikteile.js';
 import {
   bereicheZuletzt, lieblingszeit, methodenmix, plantreue, rundenzeiten, TAGE_ZULETZT, trainingsJeWoche, wiederholungenJeMonat, zeitJe,
 } from '../trainingsstatistik.js';
@@ -23,9 +23,6 @@ const ZIRKEL_AB = 2;
 const WOCHENTAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 
 const zahl = (wert) => wert.toLocaleString('de-DE');
-const abschnitt = (titel, inhalt) => `<h2 class="abschnitt">${titel}</h2>${inhalt}`;
-const nenneMonat = (ab, laenge) => new Date(`${ab}T12:00:00`).toLocaleDateString('de-DE', { month: laenge, ...(laenge === 'long' && { year: 'numeric' }) });
-const kurzerTag = (tag) => `${Number(tag.slice(8))}.${Number(tag.slice(5, 7))}.`;
 
 export function zeige(ort) {
   ort.innerHTML = `${zeichneKopf('Training')}<div id="trainingsstatistik"></div>`;
@@ -60,13 +57,6 @@ export function zeige(ort) {
   };
 }
 
-// Alle Zahlen unter den Säulen, der neueste Abschnitt zuerst
-const alsTabelle = (spalten, zeilen) => `
-  <details class="woche"><summary>Als Tabelle</summary>
-    <table class="tabelle"><thead><tr>${spalten.map((spalte) => `<th scope="col">${spalte}</th>`).join('')}</tr></thead>
-      <tbody>${zeilen.toReversed().map((zeile) => `<tr>${zeile.map((zelle) => `<td>${sicher(zelle)}</td>`).join('')}</tr>`).join('')}</tbody></table>
-  </details>`;
-
 // S7
 function zeichnePlantreue(historie) {
   const treue = plantreue(historie);
@@ -81,11 +71,11 @@ function zeichnePlantreue(historie) {
 function zeichneZeit({ historie, heute }, art) {
   const abschnitte = zeitJe(art, historie, heute);
   const alsMinuten = (sekunden) => Math.round(sekunden / 60);
-  const nenne = (ab) => (art === 'woche' ? `Woche ab ${alsKurzdatum(ab)}` : nenneMonat(ab, 'long'));
+  const nenne = (ab) => (art === 'woche' ? `Woche ab ${alsKurzdatum(ab)}` : alsMonat(ab));
   return `
     ${zeichneAuswahl({ name: 'zeitraum', frage: 'Minuten je', optionen: [['woche', 'Woche'], ['monat', 'Monat']], gewaehlt: art })}
     ${zeichneSaeulen({ name: 'Übungszeit in Minuten', saeulen: abschnitte.slice(-SAEULEN[art]).map(({ ab, sekunden }) => ({
-      name: art === 'woche' ? kurzerTag(ab) : nenneMonat(ab, 'short'), langname: nenne(ab), text: zahl(alsMinuten(sekunden)), wert: sekunden,
+      name: art === 'woche' ? alsTagUndMonat(ab) : alsMonat(ab, 'short'), langname: nenne(ab), text: zahl(alsMinuten(sekunden)), wert: sekunden,
     })) })}
     ${alsTabelle([art === 'woche' ? 'Woche' : 'Monat', 'Minuten'], abschnitte.map(({ ab, sekunden }) => [nenne(ab), zahl(alsMinuten(sekunden))]))}`;
 }
@@ -97,14 +87,14 @@ function zeichneWiederholungen({ historie, katalog, heute }) {
   const [vorher, dieser] = monate.slice(-2);
   const mitZirkel = monate.some(({ zirkel }) => zirkel > 0);
   const satz = ({ ab, summe, zirkel }, zusatz = '') =>
-    angabe(`${nenneMonat(ab, 'long')}${zusatz}`, `${zahl(summe)}${zirkel > 0 ? `, davon ${zahl(zirkel)} im Zirkel laut Plan` : ''}`);
+    angabe(`${alsMonat(ab)}${zusatz}`, `${zahl(summe)}${zirkel > 0 ? `, davon ${zahl(zirkel)} im Zirkel laut Plan` : ''}`);
   return `
     <dl class="lage">${satz(dieser, ' bisher')}${satz(vorher)}</dl>
     ${zeichneSaeulen({ name: 'Wiederholungen je Monat', saeulen: monate.slice(-SAEULEN.monat).map(({ ab, summe, zirkel }) => ({
-      name: nenneMonat(ab, 'short'), langname: nenneMonat(ab, 'long'), text: zahl(summe), wert: summe, davon: zirkel,
+      name: alsMonat(ab, 'short'), langname: alsMonat(ab), text: zahl(summe), wert: summe, davon: zirkel,
     })) })}
     ${mitZirkel ? '<p class="leise">Blasser Teil: im Zirkel laut Plan, nicht einzeln gezählt.</p>' : ''}
-    ${alsTabelle(['Monat', 'Gesamt', 'Zirkel'], monate.map(({ ab, summe, zirkel }) => [nenneMonat(ab, 'long'), zahl(summe), zahl(zirkel)]))}`;
+    ${alsTabelle(['Monat', 'Gesamt', 'Zirkel'], monate.map(({ ab, summe, zirkel }) => [alsMonat(ab), zahl(summe), zahl(zirkel)]))}`;
 }
 
 // S6

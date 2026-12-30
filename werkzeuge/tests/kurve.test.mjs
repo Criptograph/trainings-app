@@ -143,3 +143,22 @@ test('Stufen haben Namen statt Tage', () => {
   assert.deepEqual(kurve(stufen).enden.map(({ name }) => name), ['Stufe 2', 'Stufe 4']);
   assert.match(beschreibeKurve('Zeit', stufen, (wert) => `${wert} s`), /^Zeit: 3 Werte von Stufe 2 bis Stufe 4\. /);
 });
+
+test('Die Mitte ist immer zu sehen, auch wenn alle Werte darüber oder darunter liegen', () => {
+  const { striche, mitte, rahmen } = kurve(werte([0, 0.6], [3, 1.4]), { mitte: 0 });
+  assert.ok(striche[0].wert <= 0);
+  assert.ok(mitte <= rahmen.unten && mitte >= rahmen.oben);
+  assert.ok(kurve(werte([0, -1.2], [3, -0.4]), { mitte: 0 }).striche.at(-1).wert >= 0);
+});
+
+test('Eine eigene Linie darf Lücken haben oder ganz fehlen', () => {
+  const punkte = werte([0, 30], [3, 40], [9, 35]);
+  assert.deepEqual(kurve(punkte, { linie: [{ ...punkte[0], neu: true }, { ...punkte[2], neu: true }] }).linie.map(({ neu }) => neu), [true, true]);
+  assert.deepEqual(kurve(punkte, { linie: [] }).linie, []);
+});
+
+test('Eine Skala mit festen Enden geht nicht über sie hinaus', () => {
+  const { striche, punkte, rahmen } = kurve(werte([0, 10], [3, 4]), { feste: [0, 5, 10] });
+  assert.deepEqual(striche.map(({ wert }) => wert), [0, 5, 10]);
+  assert.equal(punkte[0].y, rahmen.oben);
+});

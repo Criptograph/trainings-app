@@ -7,7 +7,7 @@ import { ladeHistorie } from '../laufend.js';
 import { beiNeuemTag } from '../neuertag.js';
 import { beschreibeLeistungswert, nenneReihe, trainingsreihen, zirkelreihen } from '../reihen.js';
 import { uebungenNachBereich } from '../statistik.js';
-import { ENTDECKUNG, linkzeile, mehrzahl, noch, textzeile, zeichneKopf, zeichneListe } from '../statistikteile.js';
+import { abschnitt, ENTDECKUNG, linkzeile, mehrzahl, noch, textzeile, zeichneKopf, zeichneListe } from '../statistikteile.js';
 import { langeNicht, lieblingsuebungen, platzwirkung, rekorde } from '../uebungsstatistik.js';
 
 const NEUESTE = 5; // So viele Einträge stehen gleich da, der Rest ist zugeklappt.
@@ -27,7 +27,6 @@ export function zeige(ort) {
   return beiNeuemTag(lade);
 }
 
-const abschnitt = (titel, inhalt) => `<h2 class="abschnitt">${titel}</h2>${inhalt}`;
 const uebungsadresse = (id) => `#/uebung/${encodeURIComponent(id)}`;
 
 // S9

@@ -166,8 +166,8 @@ export function beschreibeStand({ trainings, mitWetter, ort }) {
 }
 
 // „+ 0“ macht aus −0 eine 0.
-const ganze = (wert) => (Math.round(wert) + 0).toLocaleString('de-DE');
-const grad = (wert) => `${ganze(wert)}\u00a0°C`;
+export const ganze = (wert) => (Math.round(wert) + 0).toLocaleString('de-DE');
+export const grad = (wert) => `${ganze(wert)}\u00a0°C`;
 const alsStunden = (sekunden) => `${alsUhr(Math.round(sekunden / 60))}\u00a0h`;
 const alsUhrzeit = (zeit) => new Date(zeit).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 

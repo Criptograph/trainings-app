@@ -3,9 +3,12 @@ import { wechsleDesign, zeichneDesigns } from '../designauswahl.js';
 import { schliesseDialog } from '../dialoge.js';
 import { aendereBonusart, aendereEigeneUebung, legeArtAn, legeUebungAn, schliesseEintragMeldung } from '../eintraege.js';
 import { alsZeitpunkt, sicher } from '../format.js';
+import { datenpflege } from '../datenpflege.js';
 import { ladeKatalog } from '../katalog.js';
+import { ladeHistorie } from '../laufend.js';
 import { offlineStand } from '../offline.js';
 import { letzterImport, liesEinstellung, setzeEinstellung } from '../speicher.js';
+import { angabe, noch, prozent } from '../statistikteile.js';
 import { QUELLENANGABE } from '../wetter.js';
 import { nimmImportZurueck, sendeExport, sendenName, waehleImportDatei } from '../uebertragung.js';
 import { ladeWochen } from '../wochen.js';
@@ -47,6 +50,9 @@ export function zeige(ort) {
     <p>Zu jedem Training merkt sich die App das Wetter an deinem Ort.</p>
     <a class="knopf knopf-ruhig" href="#/wetter">Wetter und Ort öffnen</a>
     <p class="leise">${QUELLENANGABE}</p>
+
+    <h2 class="abschnitt">Datenpflege</h2>
+    <div id="datenpflege"></div>
 
     <h2 class="abschnitt">Gerät</h2>
     <a class="knopf knopf-ruhig" href="#/geraetetest">Gerätetest öffnen</a>
@@ -93,10 +99,24 @@ export function zeige(ort) {
 
   richteBonusartenEin(finde('#bonusarten'), finde('#neue-art'));
   richteUebungenEin(finde('#uebungen'), finde('#neue-uebung'));
+  zeigeDatenpflege(finde('#datenpflege'));
   return () => {
     schliesseDialog();
     schliesseEintragMeldung();
   };
+}
+
+// S54
+function zeigeDatenpflege(ort) {
+  ladeHistorie().then((historie) => {
+    const { fehlen, alles, energie, anstrengung, zahlen } = datenpflege(historie);
+    ort.innerHTML = fehlen > 0 ? noch(fehlen, 'live eingetragenes Training', 'live eingetragene Trainings', 'bis zur Übersicht') : `
+      <p><strong>${prozent(alles)}</strong> deiner live eingetragenen Trainings haben Energie, Anstrengung und alle Zahlen.</p>
+      <dl class="lage">${angabe('Energie', prozent(energie))}${angabe('Anstrengung', prozent(anstrengung))}${angabe('Alle Zahlen', prozent(zahlen))}</dl>
+      <p class="leise">Alle Angaben sind freiwillig. Nachgetragene Trainings zählen hier nicht mit.</p>`;
+  }).catch((fehler) => {
+    ort.textContent = `Die Datenpflege lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
+  });
 }
 
 function richteBonusartenEin(liste, neu) {

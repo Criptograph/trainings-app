@@ -34,12 +34,12 @@ export function trainingsJeWoche({ trainings, wochen, zeitraeume }) {
   };
 }
 
-// Abschnitte ohne Lücke von einem Tag bis heute. Antwort: ihre ersten Tage
+// Abschnitte ohne Lücke vom ersten Training bis heute, der älteste zuerst: [{ ab, …rechne(trainings) }]. art: 'woche' oder 'monat'
 const ABSCHNITTE = {
   woche: { beginn: montagVon, naechster: (ab) => verschiebeTag(ab, 7) },
   monat: { beginn: (tag) => `${tag.slice(0, 7)}-01`, naechster: (ab) => `${verschiebeTag(ab, 31).slice(0, 7)}-01` },
 };
-function teileEin(art, historie, heute, rechne) {
+export function teileEin(art, historie, heute, rechne) {
   if (historie.length === 0) return [];
   const { beginn, naechster } = ABSCHNITTE[art];
   const teile = Map.groupBy(historie, ({ datum }) => beginn(datum));
@@ -93,11 +93,13 @@ export function bereicheZuletzt(historie, { uebungVon }, heute) {
 // S7: Getauschte Übungen gelten als erledigt, zusätzliche machen es nicht mehr als voll.
 // Antwort: { letzte: { gemacht, geplant }, mittel, zahl } oder undefined. zahl: so viele Trainings stecken im Mittel
 const zaehleUebungen = (gruppen) => gruppen.filter(({ ausgelassen }) => !ausgelassen).reduce((summe, { uebungen }) => summe + uebungen.length, 0);
+// Für ein Training: { gemacht, geplant } oder undefined ohne Plan
+export function treueVon({ plan, tatsaechlich }) {
+  const geplant = zaehleUebungen(plan ?? []);
+  return geplant > 0 ? { gemacht: Math.min(geplant, zaehleUebungen(tatsaechlich)), geplant } : undefined;
+}
 export function plantreue(historie) {
-  const letzte = historie.map(({ plan, tatsaechlich }) => {
-    const geplant = zaehleUebungen(plan ?? []);
-    return { gemacht: Math.min(geplant, zaehleUebungen(tatsaechlich)), geplant };
-  }).filter(({ geplant }) => geplant > 0).slice(0, PLANTREUE_AUS);
+  const letzte = historie.map(treueVon).filter(Boolean).slice(0, PLANTREUE_AUS);
   if (letzte.length === 0) return undefined;
   return { letzte: letzte[0], mittel: mittelVon(letzte.map(({ gemacht, geplant }) => gemacht / geplant)), zahl: letzte.length };
 }

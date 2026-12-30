@@ -31,6 +31,9 @@ import * as vorhersageeintrag from './bildschirme/vorhersageeintrag.js';
 import * as wetter from './bildschirme/wetter.js';
 import * as trainingsstatistik from './bildschirme/trainingsstatistik.js';
 import * as uebungsstatistik from './bildschirme/uebungsstatistik.js';
+import * as tagesform from './bildschirme/tagesform.js';
+import * as langzeit from './bildschirme/langzeit.js';
+import * as rueckblick from './bildschirme/rueckblick.js';
 
 // Jeder Bildschirm hat eine Funktion zeige(ort, angabe). angabe ist der Teil der Adresse hinter dem Namen, sonst leer.
 // Sie darf eine Funktion zurückgeben, die beim Verlassen aufräumt.
@@ -39,6 +42,7 @@ const bildschirme = {
   anderes, planeinheit, nachtragen, bearbeiten, eintragen, bildvorschau, uebung, test, testeintrag, koerper,
   studie, sicherheit, testaufbau, testvorbereitung, testlauf, testtermin,
   kernwert, vorhersage, vorhersageeintrag, wetter, trainingsstatistik, uebungsstatistik,
+  tagesform, langzeit, rueckblick,
 };
 
 const reiter = [

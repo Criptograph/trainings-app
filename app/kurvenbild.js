@@ -14,6 +14,10 @@ function zeichneSvg({ rahmen, punkte, sichtbare, striche, enden, band, mitte, ba
   const { links, rechts, oben, unten } = rahmen;
   const gezeigte = einzeln ? punkte : sichtbare;
   const radius = gezeigte.length > sichtbare.length ? KLEIN : 4;
+  // Hinter einer eigenen Linie stehen die Punkte zart, sonst verdecken sie die Linie.
+  const zart = einzeln && linie.length > 0;
+  const kreise = gezeigte.map(({ x, y, leise }) =>
+    `<circle class="kurve-punkt ${leise ? 'kurve-punkt-leise' : ''} ${zart ? 'kurve-punkt-zart' : ''}" cx="${x}" cy="${y}" r="${radius}"/>`).join('');
   const anker = (stelle) => (enden.length === 1 ? 'middle' : ['start', 'end'][stelle]);
   return `
     <svg width="${breite}" height="${HOEHE}" viewBox="0 0 ${breite} ${HOEHE}" aria-hidden="true">
@@ -26,17 +30,20 @@ function zeichneSvg({ rahmen, punkte, sichtbare, striche, enden, band, mitte, ba
         `<text x="${ende.x}" y="${HOEHE - 6}" text-anchor="${anker(stelle)}">${sicher(nennePunkt(ende))}</text>`).join('')}
       ${mitte === undefined ? '' : `<line class="kurve-mitte" x1="${links}" x2="${rechts}" y1="${mitte}" y2="${mitte}"/>`}
       <line class="kurve-ablesen" y1="${oben}" y2="${unten}" hidden/>
-      <path class="kurve-linie" d="${linie.map(({ x, y }, stelle) => `${stelle === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')}"/>
-      ${gezeigte.map(({ x, y, leise }) => `<circle class="kurve-punkt ${leise ? 'kurve-punkt-leise' : ''}" cx="${x}" cy="${y}" r="${radius}"/>`).join('')}
+      ${zart ? kreise : ''}
+      <path class="kurve-linie" d="${linie.map(({ x, y, neu }, stelle) => `${stelle === 0 || neu ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}${neu ? 'h0' : ''}`).join('')}"/>
+      ${zart ? '' : kreise}
       <circle class="kurve-punkt kurve-gewaehlt" r="6"/>
     </svg>`;
 }
 
 // werte: [{ zeit, datum, wert }], der älteste zuerst, mindestens einer. beschreibe(wert): der Wert mit seiner Einheit
-// schritt: siehe berechneKurve(). Antwort: Funktion zum Aufräumen
+// schritt, feste: siehe berechneKurve(). Antwort: Funktion zum Aufräumen
 // ueberschrift: false, wenn der Name schon darüber steht. band, mitte, baender, zeitraum: siehe berechneKurve(). leise: true an einem Wert zeichnet ihn hohl
-// linie: { name, werte }, eigene Punkte für die Linie. Sie steht mit in der Tabelle. spalte: was statt der Tage dasteht
-export function baueKurve(ort, { name, werte, beschreibe, schritt, ueberschrift = true, band, mitte, baender, linie, zeitraum, spalte = 'Tag' }) {
+// linie: { name, werte }, eigene Punkte für die Linie. Sie steht mit in der Tabelle. Ohne werte gibt es nur die Punkte.
+// spalte: was statt der Tage dasteht
+export function baueKurve(ort, { name, werte, beschreibe, schritt, feste, ueberschrift = true, band, mitte, baender, linie, zeitraum, spalte = 'Tag' }) {
+  const linienspalte = linie?.werte.length > 0;
   const linienwert = new Map(linie?.werte.map(({ zeit, wert }) => [zeit, wert]));
   ort.innerHTML = `
     <figure class="kurve">
@@ -46,9 +53,9 @@ export function baueKurve(ort, { name, werte, beschreibe, schritt, ueberschrift 
       <details class="woche">
         <summary>Als Tabelle</summary>
         <table class="tabelle">
-          <thead><tr><th scope="col">${sicher(spalte)}</th><th scope="col">${sicher(name)}</th>${linie ? `<th scope="col">${sicher(linie.name)}</th>` : ''}</tr></thead>
+          <thead><tr><th scope="col">${sicher(spalte)}</th><th scope="col">${sicher(name)}</th>${linienspalte ? `<th scope="col">${sicher(linie.name)}</th>` : ''}</tr></thead>
           <tbody>${(werte[0].name === undefined ? werte.toReversed() : werte).map((punkt) => `
-            <tr><td>${sicher(nennePunkt(punkt))}</td><td>${sicher(beschreibe(punkt.wert))}</td>${linie ? `<td>${linienwert.has(punkt.zeit) ? sicher(beschreibe(linienwert.get(punkt.zeit))) : '–'}</td>` : ''}</tr>`).join('')}</tbody>
+            <tr><td>${sicher(nennePunkt(punkt))}</td><td>${sicher(beschreibe(punkt.wert))}</td>${linienspalte ? `<td>${linienwert.has(punkt.zeit) ? sicher(beschreibe(linienwert.get(punkt.zeit))) : '–'}</td>` : ''}</tr>`).join('')}</tbody>
         </table>
       </details>
     </figure>`;
@@ -76,7 +83,7 @@ export function baueKurve(ort, { name, werte, beschreibe, schritt, ueberschrift 
   const beobachter = new ResizeObserver(() => {
     if (bild.clientWidth === 0 || bild.clientWidth === breite) return;
     breite = bild.clientWidth;
-    const kurve = berechneKurve(werte, { breite, hoehe: HOEHE, schritt, band, mitte, baender, linie: linie?.werte, zeitraum });
+    const kurve = berechneKurve(werte, { breite, hoehe: HOEHE, schritt, feste, band, mitte, baender, linie: linie?.werte, zeitraum });
     ({ punkte } = kurve);
     bild.innerHTML = zeichneSvg(kurve, { breite, einzeln: Boolean(linie) });
     zumLetzten();

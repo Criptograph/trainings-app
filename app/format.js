@@ -21,6 +21,13 @@ export function alsKurzdatum(tag, monat = 'short') {
   return datum.toLocaleDateString('de-DE', { day: 'numeric', month: monat, ...jahr });
 }
 
+// „2026-12-01“ wird zu „Dezember 2026“, mit laenge: 'short' zu „Dez“
+export const alsMonat = (tag, laenge = 'long') =>
+  new Date(`${tag}T12:00:00`).toLocaleDateString('de-DE', { month: laenge, ...(laenge === 'long' && { year: 'numeric' }) });
+
+// „2026-12-01“ wird zu „1.12.“
+export const alsTagUndMonat = (tag) => `${Number(tag.slice(8))}.${Number(tag.slice(5, 7))}.`;
+
 // 450 wird zu „7:30“
 export const alsUhr = (sekunden) =>
   `${Math.floor(sekunden / 60)}:${String(sekunden % 60).padStart(2, '0')}`;

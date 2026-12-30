@@ -29,16 +29,17 @@ function baueSkala(werte, kleinster) {
 const alsZahl = (wert) => wert.toLocaleString('de-DE');
 
 // schritt: kleinster Abstand zwischen zwei Strichen, bei ganzen Zahlen 1
-// band: { von, bis }, der Bereich des üblichen Schwankens. mitte: der Startwert darin
+// feste: eigene Striche statt der berechneten, zum Beispiel [0, 5, 10], wenn es darüber und darunter nichts geben kann
+// band: { von, bis }, der Bereich des üblichen Schwankens. mitte: der Startwert darin oder eine andere Linie quer durch, immer sichtbar
 // baender: [{ ab, bisStelle, von, bis }] statt band, siehe bewerteReihe() in rauschband.js. Jedes reicht nur über seine Werte.
-// linie: eigene Punkte für die Linie, zum Beispiel der Stand. Ohne sie verbindet die Linie die Werte.
+// linie: eigene Punkte für die Linie, zum Beispiel der Stand. Ohne sie verbindet die Linie die Werte. neu: true beginnt sie neu
 // zeitraum: { von, bis } in Millisekunden, damit zwei Kurven genau übereinander stehen. Ohne ihn reicht die Kurve vom ersten bis zum letzten Wert.
 // Antwort: rahmen, punkte (die Werte mit x und y), sichtbare (Punkte, die gezeichnet werden),
 // striche [{ wert, text, y }], enden (der erste und der letzte Tag), linie, band { oben, unten } und mitte als Höhen,
 // baender [{ links, rechts, oben, unten }]
-export function berechneKurve(werte, { breite, hoehe, schritt = 0.5, band, mitte, baender = [], linie, zeitraum }) {
+export function berechneKurve(werte, { breite, hoehe, schritt = 0.5, feste, band, mitte, baender = [], linie, zeitraum }) {
   const raender = [...(band ? [band] : []), ...baender].flatMap(({ von, bis }) => [Math.max(0, von), bis]);
-  const skala = baueSkala([...werte.map(({ wert }) => wert), ...raender], schritt);
+  const skala = feste ?? baueSkala([...werte.map(({ wert }) => wert), ...raender, ...(mitte === undefined ? [] : [mitte])], schritt);
   const texte = skala.map(alsZahl);
   const rahmen = {
     links: Math.max(...texte.map(({ length }) => length)) * ZEICHENBREITE + 8,

@@ -4,6 +4,7 @@ import { mittelVon, streuungVon } from './messwerte.js';
 import { medianVon } from './reihen.js';
 
 const DAVOR = 5;
+export const FORM_AB = DAVOR + 1; // So viele Werte braucht eine Reihe bis zur ersten Tagesform.
 
 // Antwort je Punkt ab dem sechsten: { …punkt, form, anteil }
 // form: Abstand zum Median der fünf davor, gemessen an ihrer Streuung. anteil: derselbe Abstand als Teil des Medians
