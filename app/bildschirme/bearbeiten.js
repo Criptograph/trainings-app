@@ -216,7 +216,7 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
     bereich.innerHTML = `
       ${kopf('Zahlen und Dauer', 'weiter', 'Zurück zur Übersicht')}
       ${istPaar ? '' : `<h2 class="anzeige-uebung">${namen}</h2>`}
-      <section class="eingabe" id="eingabe"></section>
+      <section class="eingabe" id="eingabe" data-ruhig></section>
       <button class="knopf knopf-ruhig" type="button" data-aktion="dauer">Dauer ${alsUhr(training.dauern[offene])} ändern</button>
       <h2 class="abschnitt">${uebungen.length > 1 ? 'Übungen' : 'Übung'} ändern</h2>
       ${uebungen.map((uebung, stelle) => `

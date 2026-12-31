@@ -73,7 +73,7 @@ for (const design of fassungen) {
     const farben = farbenVon(design);
     const paare = [
       ...['text', 'text-leise', 'akzent', 'superwoche'].flatMap((rolle) => [[rolle, 'hintergrund'], [rolle, 'flaeche']]),
-      ['text-auf-akzent', 'akzent'], ['text-auf-zeit-um', 'zeit-um'],
+      ['text-auf-akzent', 'akzent'], ['text-auf-zeit-um', 'zeit-um'], ['text-auf-zeit-um', 'zeit-um-ruhig'],
     ];
     for (const [vorne, hinten] of paare) {
       const wert = kontrast(farben[vorne], farben[hinten]);
@@ -189,10 +189,22 @@ test('die dunkle Fassung ist wirklich dunkel und sagt das auch dem Browser', () 
   }
 });
 
-test('„Zeit um“ blinkt in der dunklen Fassung mit lesbarer Schrift', () => {
-  for (const { dunkel } of designs.filter((design) => design.dunkel)) {
-    const css = dunkel.map((pfad) => lies(`designs/${pfad}`)).join('');
-    assert.match(css, /@keyframes zeit-um \{\s*50% \{\s*background: var\(--text-auf-zeit-um\);\s*color: var\(--zeit-um\);/);
+test('„Zeit um“ leuchtet in 3 Sekunden genau dreimal auf, und die Schrift wechselt immer mit', () => {
+  const css = lies('designs/standard/animationen.css');
+  assert.match(css, /:root:has\(\.blinkt-ende\) \{\s*animation: zeit-um 3s [\w-]+;/);
+  const bilder = css.match(/@keyframes zeit-um \{([\s\S]*?)\n\}/)[1];
+  const [ruhe, rot] = [...bilder.matchAll(/([\d%,\s]+)\{([^}]*)\}/g)].map(([, stellen, regeln]) => ({ stellen: stellen.match(/\d+/g).map(Number), regeln }));
+  assert.match(ruhe.regeln, /--grund: var\(--hintergrund\);\s*--schrift-auf-grund: var\(--text\);/);
+  assert.match(rot.regeln, /--grund: var\(--zeit-um\);\s*--schrift-auf-grund: var\(--text-auf-zeit-um\);/);
+  const folge = [...ruhe.stellen.map((stelle) => [stelle, 'ruhe']), ...rot.stellen.map((stelle) => [stelle, 'rot'])].sort(([a], [b]) => a - b).map(([, art]) => art);
+  assert.equal(folge.filter((art, stelle) => art === 'rot' && folge[stelle - 1] === 'ruhe').length, 3);
+});
+
+test('„Zeit um“ kommt ohne Aufleuchten aus, wenn Bewegung reduziert ist, und kein Design ändert das Zeichen', () => {
+  const [, reduziert] = lies('designs/standard/animationen.css').split('@media (prefers-reduced-motion: reduce)');
+  assert.match(reduziert, /:root:has\(\.blinkt-ende\) \{\s*animation: none;/);
+  for (const pfad of designs.flatMap(({ stile = [], dunkel = [] }) => [...stile, ...dunkel]).filter((name) => !name.startsWith('standard/animationen'))) {
+    assert.doesNotMatch(lies(`designs/${pfad}`), /@keyframes zeit-um|blinkt-ende/, pfad);
   }
 });
 

@@ -23,8 +23,8 @@ export function zeichneStand({ wochen, streak, zeitraeume, heute }) {
     ${woche.superwoche ? `<p class="zaehler-super">${SUPERWOCHE()}</p>` : ''}
     <p class="leise">${beschreibeStand(woche, imUrlaub)}</p>
     ${krankheit ? `
-      <button class="knopf knopf-ruhig" type="button" data-aktion="gesund">Wieder gesund?</button>
-      <p class="leise">Krank eingetragen seit ${sicher(alsDatum(krankheit.beginn))}</p>` : ''}`;
+      <p class="leise">Krank eingetragen seit ${sicher(alsDatum(krankheit.beginn))}</p>
+      <button class="knopf knopf-ruhig" type="button" data-aktion="gesund">Wieder gesund?</button>` : ''}`;
 }
 
 // Für die Zusammenfassung. eintrag: das Training, das gleich gespeichert wird

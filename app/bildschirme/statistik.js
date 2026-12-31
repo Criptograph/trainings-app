@@ -1,7 +1,9 @@
-// Statistikseite (Konzept, Kapitel 7.3, und Auftrag, Schritt A6): Gesamtzahlen, Jahreskalender, letzter Rückblick und Wege zu den Unterseiten.
+// Statistikseite (Konzept, Kapitel 7.3, und Auftrag, Schritt A6): ein Satz zum Fortschritt, Gesamtzahlen, Jahreskalender, letzter Rückblick und Wege zu den Unterseiten.
 // Alles wird bei jedem Öffnen frisch aus den Rohdaten gerechnet.
+import { ladeLevelups } from '../archiv.js';
 import { teileInBereiche } from '../bereiche.js';
 import { alsKurzdatum, alsMonat } from '../format.js';
+import { beurteileFortschritt, formuliereFortschritt } from '../fortschrittssatz.js';
 import { baueKalender } from '../kalenderbild.js';
 import { ladeKatalog } from '../katalog.js';
 import { ladeHistorie } from '../laufend.js';
@@ -31,10 +33,11 @@ export function zeige(ort) {
   const bereich = ort.querySelector('#statistik');
   const gemerkt = {}; // Gewähltes Jahr und gewählter Tag im Kalender
 
-  const lade = () => Promise.all([ladeWochen(), ladeHistorie(), ladeProgramm(), ladeKatalog(), alle('tests')])
-    .then(([wochen, historie, programm, katalog, tests]) => {
+  const lade = () => Promise.all([ladeWochen(), ladeHistorie(), ladeProgramm(), ladeKatalog(), alle('tests'), ladeLevelups()])
+    .then(([wochen, historie, programm, katalog, tests, levelups]) => {
       if (!bereich.isConnected) return;
       bereich.innerHTML = `
+        ${zeichneSatz(beurteileFortschritt({ historie, katalog, zeitraeume: wochen.zeitraeume, levelups, heute: wochen.heute }))}
         ${zeichneZahlen(wochen, historie, katalog)}
         <section class="abschnitt" id="jahreskalender" aria-label="Jahreskalender"></section>
         <h2 class="abschnitt">Letzter Rückblick</h2>
@@ -53,6 +56,15 @@ export function zeige(ort) {
 
 const zahl = (wert) => wert.toLocaleString('de-DE');
 const kachel = (name, wert) => `<div><dt>${name}</dt><dd>${zahl(wert)}</dd></div>`;
+
+function zeichneSatz(fortschritt) {
+  const { satz, dazu } = formuliereFortschritt(fortschritt);
+  return `
+    <div class="aussage">
+      <p class="aussage-satz">${satz}</p>
+      <p class="leise">${dazu}</p>
+    </div>`;
+}
 
 function zeichneZahlen({ streak, rekord, superwochen }, historie, katalog) {
   const { trainings, wiederholungen, sekunden } = gesamtZahlen(historie, katalog.istEinseitig);

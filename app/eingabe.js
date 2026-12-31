@@ -8,8 +8,27 @@ import {
 } from './zahlen.js';
 
 // Hat der Nutzer einen Platz ausgewählt, auf dem schon eine Zahl steht?
-const aendertZahl = (training, gruppe, wahl) => Boolean(wahl) &&
+export const aendertZahl = (training, gruppe, wahl) => Boolean(wahl) &&
   reiheVon(training, gruppe, wahl.stelle).some((platz) => platz.nummer === wahl.nummer && !istLeer(platz));
+
+// Welche Übung ist mit ihrer Zahl als Nächstes dran? Nur dort ist die wahrscheinlichste Zahl gefüllt, siehe layout.css.
+// Antwort: { stelle, art }, undefined, wenn keine Zahl mehr fehlt.
+// art: 'gewaehlt' (der Nutzer hat einen Platz angetippt), 'fehlt' oder 'offen' (Stufen und Zirkelrunden haben kein festes Ende)
+export function werIstDran(training, gruppe, wahl) {
+  if (wahl) return { stelle: wahl.stelle, art: 'gewaehlt' };
+  const { methode, gruppen, saetze } = training;
+  const stellen = gruppen[gruppe].uebungen.map((_, stelle) => stelle);
+  const wartet = stellen.find((stelle) => wartenderPlatz(training, gruppe, stelle) !== undefined);
+  if (wartet !== undefined) return { stelle: wartet, art: 'fehlt' };
+  if (methode === 'zirkel') return { stelle: 0, art: 'offen' };
+  // Einen Nachbrenner macht man im Wechsel oder nacheinander. Deshalb gilt die Übung, für die zuletzt eine Zahl kam.
+  if (!methoden[methode].umfang) return { stelle: saetze.findLast((satz) => satz.gruppe === gruppe)?.stelle ?? 0, art: 'offen' };
+  const [erste] = stellen.flatMap((stelle) => {
+    const reihe = reiheVon(training, gruppe, stelle);
+    return reihe.some(istLeer) ? [{ stelle, nummer: offenerPlatz(training, gruppe, stelle) ?? 1 }] : [];
+  }).sort((a, b) => a.nummer - b.nummer);
+  return erste && { stelle: erste.stelle, art: 'fehlt' };
+}
 
 // Platz, für den die nächste Zahl gilt, undefined für alle Runden. Fehlt noch die Zahl für rechts, bleibt es bei ihrem Platz.
 const naechsterPlatz = (training, gruppe, stelle) =>
@@ -46,8 +65,15 @@ function zeichnePlaetze({ training, gruppe, wahl }, stelle) {
   return `<div class="plaetze">${knoepfe.join('')}</div>`;
 }
 
+const dranAngabe = ({ training, gruppe, wahl }, stelle) => {
+  const dran = werIstDran(training, gruppe, wahl);
+  return dran?.stelle === stelle ? `data-dran="${dran.art}"` : '';
+};
+
+const RECHTS = '<button type="button" id="ohne-rechts" data-aktion="ohneRechts">Rechts überspringen</button>';
+
 function zeichneReihe(angaben, stelle) {
-  const { training, gruppe, katalog, zuletzt, wahl } = angaben;
+  const { training, gruppe, katalog, zuletzt, wahl, mitLeiste } = angaben;
   const { methode, gruppen, saetze } = training;
   const { uebungen } = gruppen[gruppe];
   const { varianteId } = uebungen[stelle];
@@ -60,15 +86,17 @@ function zeichneReihe(angaben, stelle) {
   // Bei zwei Übungen steht der Name hier, damit klar ist, welche Zahlen zu welcher gehören. Dann ist neben den Plätzen
   // mehr Raum für die Summe, sonst neben dem Titel.
   const istPaar = uebungen.length > 1;
+  // Unter dem Timer steht „Rechts überspringen“ hier, solange die Zahl für rechts fehlt.
+  const ohneRechts = mitLeiste && !wahl && wartenderPlatz(training, gruppe, stelle) !== undefined;
   const titel = istPaar
     ? `<strong>${katalog.alsHtml(uebungen[stelle])}</strong>${seite ? `, ${seite}` : ''}`
     : nennePlatz(training, gruppe, stelle, wahl, einseitig);
   return `
-    <div class="reihe ${istPaar ? 'reihe-paar' : ''}">
+    <div class="reihe ${istPaar || ohneRechts ? 'reihe-paar' : ''}" ${dranAngabe(angaben, stelle)}>
       <p class="reihe-titel">${titel}${halteuebung ? ' <span class="leise">in Sekunden</span>' : ''}</p>
-      <p class="reihe-summe">${halteuebung
+      ${ohneRechts ? `<div class="reihe-summe">${RECHTS}</div>` : `<p class="reihe-summe">${halteuebung
     ? `Gehalten <strong>${alsUhr(haltezeitVon(methode, seine, katalog.istEinseitig))}</strong>`
-    : `Summe <strong>${summeVon(methode, seine, katalog.istEinseitig)}</strong>`}</p>
+    : `Summe <strong>${summeVon(methode, seine, katalog.istEinseitig)}</strong>`}</p>`}
       ${zeichnePlaetze(angaben, stelle)}
       <div class="zahlen">
         ${zahlen.map((zahl, ort) => `
@@ -87,7 +115,7 @@ function zeichneRunden(angaben) {
   const { training, gruppe, wahl } = angaben;
   const anzahl = reiheVon(training, gruppe, 0).length;
   return `
-    <div class="reihe">
+    <div class="reihe" ${dranAngabe(angaben, 0)}>
       <p class="reihe-titel">${wahl ? `Runde ${wahl.nummer} ausgewählt` : `Runde ${anzahl + 1}`}</p>
       <p class="reihe-summe">Fertig <strong>${anzahl}</strong></p>
       ${zeichnePlaetze(angaben, 0)}
@@ -98,17 +126,22 @@ function zeichneRunden(angaben) {
 // zuletzt: Funktion, die zu Variante und Stelle die Zahlen vom letzten Mal liefert
 // wahl: { stelle, nummer } des Platzes, den der Nutzer ändern will
 // nachbrenner: true, wenn sich gerade einer einbauen lässt
+// mitLeiste: true, wenn „Zurück“ und „Löschen“ schon in der Leiste unter dem Timer stehen
 export function zeichneEingabe(angaben) {
-  const { training, gruppe, wahl, nachbrenner } = angaben;
+  const { training, gruppe, wahl, nachbrenner, mitLeiste } = angaben;
   const { uebungen } = training.gruppen[gruppe];
+  const reihen = training.methode === 'zirkel' ? zeichneRunden(angaben) : uebungen.map((_, stelle) => zeichneReihe(angaben, stelle)).join('');
+  const nachbrennerKnopf = '<button type="button" id="nachbrenner" data-aktion="nachbrenner">Nachbrenner</button>';
+  if (mitLeiste) return `${reihen}${nachbrenner ? `<div class="eingabe-mehr">${nachbrennerKnopf}</div>` : ''}`;
+
   const aendert = aendertZahl(training, gruppe, wahl);
   const rechtsFehlt = !wahl && uebungen.some((_, stelle) => wartenderPlatz(training, gruppe, stelle) !== undefined);
   return `
-    ${training.methode === 'zirkel' ? zeichneRunden(angaben) : uebungen.map((_, stelle) => zeichneReihe(angaben, stelle)).join('')}
+    ${reihen}
     <div class="eingabe-mehr">
       <button type="button" id="zurueck" data-aktion="rueckgaengig" ${kannZurueck(training) ? '' : 'disabled'}>Rückgängig</button>
       ${aendert ? '<button type="button" id="loeschen" data-aktion="loeschen">Löschen</button>' : ''}
-      ${rechtsFehlt ? '<button type="button" id="ohne-rechts" data-aktion="ohneRechts">Rechts überspringen</button>' : ''}
-      ${nachbrenner && !aendert && !rechtsFehlt ? '<button type="button" id="nachbrenner" data-aktion="nachbrenner">Nachbrenner</button>' : ''}
+      ${rechtsFehlt ? RECHTS : ''}
+      ${nachbrenner && !aendert && !rechtsFehlt ? nachbrennerKnopf : ''}
     </div>`;
 }

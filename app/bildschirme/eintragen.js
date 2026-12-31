@@ -1,4 +1,5 @@
-// Bonus, Krankheit und Urlaub eintragen, erreichbar über den Plus-Knopf (Konzept, Kapitel 6.4 bis 6.6 und 9.1).
+// Alles hinter dem Plus-Knopf: Bonus, Krankheit und Urlaub eintragen (Konzept, Kapitel 6.4 bis 6.6 und 9.1) und der Weg zu einem
+// anderen Training. Läuft gerade eines, fehlt dieser Weg.
 // Ein Tipp auf eine Bonusaktivität speichert sie sofort für das gewählte Datum.
 import { teileInBereiche } from '../bereiche.js';
 import { bild } from '../design.js';
@@ -6,7 +7,9 @@ import { schliesseDialog } from '../dialoge.js';
 import { bearbeiteZeitraum, legeArtAn, schliesseEintragMeldung, trageBonusEin } from '../eintraege.js';
 import { alsDatum, alsTag, sicher } from '../format.js';
 import { beschreibeZeitraum } from '../kalender.js';
+import { laufendesTraining } from '../laufend.js';
 import { beiNeuemTag } from '../neuertag.js';
+import { ladeProgramm } from '../programm.js';
 import { ladeWochen } from '../wochen.js';
 import { pruefeTag, zeitraumArten } from '../zeitraum.js';
 
@@ -19,7 +22,11 @@ export function zeige(ort) {
       <h1>Eintragen</h1>
     </header>
     <div class="eintragen">
-      <h2>Bonusaktivität</h2>
+      <ul class="ergebnisse" id="anderes-training" hidden><li><a href="#/anderes">
+        <span class="karte-uebungen"><span>Anderes Training</span><small class="leise">Andere Einheit, freie Einheit oder Kurztraining</small></span>
+        <span class="karte-dauer"><small>Auswählen</small></span>
+      </a></li></ul>
+      <h2 class="abschnitt">Bonusaktivität</h2>
       <p>Zwei davon ersetzen für die Superwoche ein Training. Den Streak retten sie nicht.</p>
       <label class="feld">Datum <input type="date" name="datum"></label>
       <p id="tag" role="status"></p>
@@ -31,6 +38,9 @@ export function zeige(ort) {
   teileInBereiche(ort.querySelector('.eintragen'));
   const finde = (auswahl) => ort.querySelector(auswahl);
   const feld = finde('[name="datum"]');
+  const anderes = finde('#anderes-training');
+  Promise.all([laufendesTraining(), ladeProgramm()])
+    .then(([laufendes, { lage }]) => { anderes.hidden = Boolean(laufendes) || lage === 'ohne-plan'; }).catch(() => {});
   // Vorab merken: Der Bildschirm kann schon gewechselt haben, wenn die Antwort kommt.
   const orte = { tag: finde('#tag'), arten: finde('#arten'), zeitraeume: finde('#zeitraeume') };
 

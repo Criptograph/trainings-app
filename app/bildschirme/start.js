@@ -1,4 +1,5 @@
-// Startbildschirm: Streak, Woche, nächstes Training und der Plus-Knopf für Bonus, Krankheit und Urlaub (Konzept, Kapitel 9.2).
+// Startbildschirm (Konzept, Kapitel 9.2): Das Bild füllt den ganzen Bildschirm. Oben im Himmel steht, was als Nächstes kommt,
+// unten stehen Streak, Woche und die Knöpfe. Hinter dem Plus liegen „Anderes Training“, Bonus, Krankheit und Urlaub.
 import { mitZyklus } from '../bezeichnung.js';
 import { gehWeiter, verlaengere } from '../blockfragen.js';
 import { berechneBildstand } from '../bildstand.js';
@@ -31,20 +32,22 @@ import { schliesseZyklusAb } from '../zyklusfragen.js';
 
 export function zeige(ort) {
   ort.innerHTML = `
-    <header class="kopf">
-      <h1>Training</h1>
+    <div class="hauptbild" role="img"></div>
+    <header class="kopf start-kopf">
+      <div id="titel"></div>
       <a class="kopf-knopf" href="#/einstellungen" aria-label="Einstellungen">${bild('symbolEinstellungen')}</a>
     </header>
-    <div class="hauptbild" role="img"></div>
-    <section id="stand"></section>
-    <section id="fund"></section>
-    <section id="faellig"></section>
-    <section id="naechstes"></section>`;
+    <div class="start-unten">
+      <section id="fund"></section>
+      <section id="faellig"></section>
+      <section id="stand"></section>
+      <section id="naechstes"></section>
+    </div>`;
   const hauptbild = ort.querySelector('.hauptbild');
   const stand = ort.querySelector('#stand');
   const fund = ort.querySelector('#fund');
   const faellig = ort.querySelector('#faellig');
-  const bereich = ort.querySelector('#naechstes');
+  const orte = { titel: ort.querySelector('#titel'), knoepfe: ort.querySelector('#naechstes') };
 
   const zeichneFund = () => zeigeFund(fund).catch(() => { fund.innerHTML = ''; });
   const zeichne = () => {
@@ -54,8 +57,8 @@ export function zeige(ort) {
     zeichneFund();
     // Ohne die Karte bleibt der Startbildschirm vollständig, deshalb steht hier keine Fehlermeldung.
     zeigeFaelliges(faellig).catch(() => { faellig.innerHTML = ''; });
-    zeigeNaechstes(bereich, zeichne).catch((fehler) => {
-      bereich.textContent = `Dein nächstes Training lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
+    zeigeNaechstes(orte, zeichne).catch((fehler) => {
+      orte.knoepfe.textContent = `Dein nächstes Training lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
     });
   };
   zeichne();
@@ -72,13 +75,14 @@ export function zeige(ort) {
   };
 }
 
-const PLUS = () =>
-  `<a class="knopf plus-knopf" href="#/eintragen" aria-label="Bonus, Krankheit oder Urlaub eintragen">${bild('symbolPlus')}</a>`;
-const ANDERES = () => `
+// Der wichtigste Knopf steht immer an derselben Stelle: ganz unten, daneben das Plus.
+const mitPlus = (knopf) => `
   <div class="knopf-paar">
-    <a class="knopf knopf-ruhig" href="#/anderes">Anderes Training</a>
-    ${PLUS()}
+    ${knopf}
+    <a class="knopf knopf-ruhig plus-knopf" href="#/eintragen" aria-label="Anderes Training, Bonus, Krankheit oder Urlaub">${bild('symbolPlus')}</a>
   </div>`;
+
+const zeichneTitel = (titel, ...zeilen) => `<h1>${titel}</h1>${zeilen.filter(Boolean).map((zeile) => `<p>${zeile}</p>`).join('')}`;
 
 async function zeigeStand(hauptbild, bereich, zeichneNeu) {
   const [programm, wochen] = await Promise.all([ladeProgramm(), ladeWochen()]);
@@ -91,16 +95,19 @@ async function zeigeStand(hauptbild, bereich, zeichneNeu) {
 
 // Der Fun Fact nach einem Training, einem anderen Ereignis oder zum Jahreswechsel (Auftrag, Anhang 3).
 // Höchstens einer und nie, während ein Training läuft
-const zeichneFundlink = ({ fakt, stufe }) => (fakt === 'F57' ? `<a class="fund-aus" href="#/rueckblick/${stufe}">Zum Rückblick</a>` : '');
+// Zu sehen ist eine Zeile. Ein Tipp darauf zeigt den ganzen Satz und die Knöpfe dazu.
+const zeichneFundlink = ({ fakt, stufe }) => (fakt === 'F57' ? `<a href="#/rueckblick/${stufe}">Zum Rückblick</a>` : '');
 async function zeigeFund(bereich) {
   const fund = await laufendesTraining() ? undefined : await offenerFund();
   bereich.innerHTML = fund ? `
-    <div class="fund">
-      <div><p class="leise">Fun Fact</p><p>${sicher(fund.satz)}</p></div>
-      <button class="meldung-zu" type="button" data-aktion="zu" aria-label="Fun Fact schließen">${bild('symbolSchliessen')}</button>
-      ${zeichneFundlink(fund)}
-      <button class="fund-aus" type="button" data-aktion="aus">So etwas nicht mehr zeigen</button>
-    </div>` : '';
+    <details class="fund">
+      <summary><span class="fund-satz"><span class="leise">Fun Fact:</span> ${sicher(fund.satz)}</span>${bild('symbolZurueck')}</summary>
+      <div class="fund-knoepfe">
+        ${zeichneFundlink(fund)}
+        <button type="button" data-aktion="zu">Schließen</button>
+        <button type="button" data-aktion="aus">So etwas nicht mehr zeigen</button>
+      </div>
+    </details>` : '';
   const beiTipp = (aktion, tue) => bereich.querySelector(`[data-aktion="${aktion}"]`)?.addEventListener('click', async () => {
     bereich.innerHTML = '';
     await tue();
@@ -108,7 +115,7 @@ async function zeigeFund(bereich) {
   beiTipp('zu', schliesseFund);
   beiTipp('aus', async () => {
     await blendeAus(fund.fakt);
-    zeigeMeldung({ id: 'training-ende', text: 'Kommt nicht mehr als Karte. Ändern kannst du das unter „Statistik“, „Fun Facts“.' });
+    zeigeMeldung({ id: 'training-ende', text: 'Kommt nicht mehr auf den Startbildschirm. Ändern kannst du das unter „Statistik“, „Fun Facts“.' });
   });
 }
 
@@ -131,8 +138,7 @@ const beschreibeBlock = ({ zyklus, nummer, plaetze, offen }) =>
 // Zwischen zwei Zyklen: Was ist geschafft, und wie lange schützt die Zykluspause den Streak (Kapitel 3.4)?
 function beschreibePause({ zyklen, zyklus }) {
   const bis = letzterPausentag(zyklen.at(-2).abschluss.ende);
-  const geschuetzt = bis >= alsTag(Date.now()) ? ` Dein Streak ist bis ${alsDatum(bis)} geschützt.` : '';
-  return `<p class="start-angaben">Zyklus ${zyklus - 1} ist geschafft.${geschuetzt}</p>`;
+  return `Zyklus ${zyklus - 1} ist geschafft.${bis >= alsTag(Date.now()) ? ` Dein Streak ist bis ${alsDatum(bis)} geschützt.` : ''}`;
 }
 
 // Vor der ersten Einheit eines Zyklus erinnert der Startbildschirm an den Test, danach steht er nur noch in der Statistik.
@@ -142,18 +148,14 @@ function zeichneTestHinweis({ zyklus, zyklen }, { aufgaben, tests }) {
   return `<a class="knopf knopf-ruhig" href="#/testeintrag/${zyklus}">${zyklus === 1 ? 'Starttest' : 'Abschlusstest'} eintragen</a>`;
 }
 
-async function zeigeNaechstes(bereich, zeichneNeu) {
+async function zeigeNaechstes({ titel, knoepfe }, zeichneNeu) {
   const laufendes = await laufendesTraining();
   if (laufendes) {
     const { gruppen, methode, teiler } = laufendes;
     const fertig = istFertig(laufendes);
-    const lage = fertig ? 'Alle Übungen fertig, noch nicht gespeichert' : `Übung ${aktuelleNummer(laufendes) + 1} von ${gruppen.length}`;
-    bereich.innerHTML = `
-      <p class="leise start-titel">Dein ${teiler ? 'Schnelltest' : 'Training'} läuft</p>
-      <h2>${methoden[methode].name}</h2>
-      <p class="start-angaben">${lage}</p>
-      <a class="knopf" href="#/training">${fertig ? 'Zur Zusammenfassung' : 'Weiter trainieren'}</a>
-      ${PLUS()}`;
+    titel.innerHTML = zeichneTitel(methoden[methode].name, `Dein ${teiler ? 'Schnelltest' : 'Training'} läuft`,
+      fertig ? 'Alle Übungen fertig, noch nicht gespeichert' : `Übung ${aktuelleNummer(laufendes) + 1} von ${gruppen.length}`);
+    knoepfe.innerHTML = mitPlus(`<a class="knopf" href="#/training">${fertig ? 'Zur Zusammenfassung' : 'Weiter trainieren'}</a>`);
     return;
   }
 
@@ -161,28 +163,25 @@ async function zeigeNaechstes(bereich, zeichneNeu) {
   const { lage, aktuell, folgender, naechster, begonnen, zyklus } = programm;
   const geordnet = ordneTests(eintraege);
   if (lage === 'ohne-plan') {
-    bereich.innerHTML = `
+    titel.innerHTML = zeichneTitel('Training');
+    knoepfe.innerHTML = `
       <p>Auf diesem Gerät ist noch kein Plan. Importiere die Plan-Datei oder einen Export von deinem anderen Gerät.</p>
       <button class="knopf" type="button">Importieren</button>`;
-    bereich.querySelector('button').addEventListener('click', waehleImportDatei);
+    knoepfe.querySelector('button').addEventListener('click', waehleImportDatei);
     return;
   }
 
   if (lage === 'laeuft') {
     const { einheit, schluessel, runde } = naechster;
     const entwurf = await entwuerfe.lies(schluessel);
-    const dauer = alsMinuten(gesamtDauer(entwurf?.gruppen ?? einheit.gruppen));
-    bereich.innerHTML = `
-      ${begonnen ? '' : beschreibePause(programm)}
-      <p class="leise start-titel">${begonnen ? `Nächstes Training${runde > 1 ? ', Zusatz-Einheit' : ''}` : `Damit beginnt Zyklus ${zyklus}`}</p>
-      <h2>Block ${sicher(einheit.block)} · ${sicher(einheit.bereich)}</h2>
-      <p class="start-angaben">
-        ${methoden[einheit.methode].name}, ${dauer}${entwurf ? ', von dir angepasst' : ''}<br>
-        <span class="leise">${beschreibeBlock(aktuell)}</span>
-      </p>
-      <a class="knopf" href="#/vorschau/${sicher(schluessel)}">Training starten</a>
-      ${zeichneTestHinweis(programm, geordnet)}
-      ${ANDERES()}`;
+    const angaben = [
+      methoden[einheit.methode].name, alsMinuten(gesamtDauer(entwurf?.gruppen ?? einheit.gruppen)),
+      begonnen && runde > 1 && 'Zusatz-Einheit', entwurf && 'von dir angepasst',
+    ];
+    titel.innerHTML = zeichneTitel(sicher(einheit.bereich), angaben.filter(Boolean).join(', '), beschreibeBlock(aktuell),
+      !begonnen && `Damit beginnt Zyklus ${zyklus}. ${beschreibePause(programm)}`);
+    knoepfe.innerHTML = zeichneTestHinweis(programm, geordnet)
+      + mitPlus(`<a class="knopf" href="#/vorschau/${sicher(schluessel)}">Training starten</a>`);
     return;
   }
 
@@ -190,18 +189,24 @@ async function zeigeNaechstes(bereich, zeichneNeu) {
   // Nach dem letzten Block schließt der Abschlusstest den Zyklus ab, oder der Nutzer tut es ohne Test.
   const mitFrage = lage === 'blockende';
   const abschlusstest = geordnet.tests.find(({ vorZyklus }) => vorZyklus === zyklus + 1);
-  bereich.innerHTML = `
-    <p class="leise start-titel">${mitZyklus(mitFrage ? `Block ${sicher(aktuell.nummer)} geschafft` : 'Programm geschafft', zyklus)}</p>
-    <h2>${mitFrage ? 'Weiter oder verlängern?' : 'Du hast alle vier Blöcke hinter dir!'}</h2>
-    <p class="start-angaben">${mitFrage
-      ? `Alle ${aktuell.plaetze.length} Einheiten von „${sicher(aktuell.name)}“ sind erledigt.`
-      : `${abschlusstest ? 'Dein Abschlusstest ist eingetragen.' : 'Jetzt fehlt nur noch der Abschlusstest.'} Nach dem Abschluss ist dein Streak bis zu 14 Tage geschützt.`}</p>
-    ${mitFrage ? `<button class="knopf" type="button" data-aktion="weiter">Weiter mit Block ${sicher(folgender.nummer)}: ${sicher(folgender.name)}</button>` : ''}
-    ${mitFrage || abschlusstest ? '' : `<a class="knopf" href="#/testeintrag/${zyklus + 1}">Abschlusstest eintragen</a>`}
-    ${mitFrage ? '' : `<button class="knopf ${abschlusstest ? '' : 'knopf-ruhig'}" type="button" data-aktion="abschliessen">${abschlusstest ? 'Zyklus abschließen' : 'Ohne Test abschließen'}</button>`}
-    ${aktuell ? `<button class="knopf knopf-ruhig" type="button" data-aktion="verlaengern">Block ${sicher(aktuell.nummer)} verlängern</button>` : ''}
-    ${ANDERES()}`;
-  const beiTipp = (aktion, tue) => bereich.querySelector(`[data-aktion="${aktion}"]`)?.addEventListener('click', async () => {
+  titel.innerHTML = zeichneTitel(
+    mitZyklus(mitFrage ? `Block ${sicher(aktuell.nummer)} geschafft` : 'Programm geschafft', zyklus),
+    mitFrage ? `„${sicher(aktuell.name)}“: alle ${aktuell.plaetze.length} Einheiten erledigt`
+      : 'Du hast alle vier Blöcke hinter dir!',
+    mitFrage ? `Als Nächstes: Block ${sicher(folgender.nummer)}, ${sicher(folgender.name)}`
+      : abschlusstest ? 'Dein Abschlusstest ist eingetragen.' : 'Jetzt fehlt nur noch der Abschlusstest.',
+  );
+  const abschliessen = (ruhig) =>
+    `<button class="knopf ${ruhig ? 'knopf-ruhig' : ''}" type="button" data-aktion="abschliessen">${ruhig ? 'Ohne Test abschließen' : 'Zyklus abschließen'}</button>`;
+  const naechsterSchritt = () => (abschlusstest ? abschliessen(false) : `<a class="knopf" href="#/testeintrag/${zyklus + 1}">Abschlusstest eintragen</a>`);
+  knoepfe.innerHTML = `
+    ${mitFrage ? '' : '<p class="leise">Nach dem Abschluss ist dein Streak bis zu 14 Tage geschützt.</p>'}
+    <div class="knopf-paar">
+      ${aktuell ? `<button class="knopf knopf-ruhig" type="button" data-aktion="verlaengern">Block ${sicher(aktuell.nummer)} verlängern</button>` : ''}
+      ${mitFrage || abschlusstest ? '' : abschliessen(true)}
+    </div>
+    ${mitPlus(mitFrage ? `<button class="knopf" type="button" data-aktion="weiter">Weiter mit Block ${sicher(folgender.nummer)}</button>` : naechsterSchritt())}`;
+  const beiTipp = (aktion, tue) => knoepfe.querySelector(`[data-aktion="${aktion}"]`)?.addEventListener('click', async () => {
     schliesseMeldung('training-ende');
     if (await tue()) zeichneNeu();
   });

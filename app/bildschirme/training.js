@@ -32,7 +32,7 @@ import { frageUebung } from '../uebungswahl.js';
 import { bildschirmFrei } from '../wach.js';
 import { ladeWochen } from '../wochen.js';
 import { zeichneNachTraining } from '../wochenanzeige.js';
-import { baueNachbrennerEin, vergissSchritte } from '../zahlen.js';
+import { baueNachbrennerEin, kannZurueck, vergissSchritte } from '../zahlen.js';
 import { baueZahlenfeld } from '../zahlenfeld.js';
 import { zeichneErgebnisse, zeichneZusammenfassung } from '../zusammenfassung.js';
 
@@ -98,11 +98,17 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
   const istPaar = ({ uebungen }) => methode !== 'zirkel' && uebungen.length > 1;
   const namen = ({ uebungen }) => uebungen.map((uebung) => `<span>${katalog.alsHtml(uebung)}</span>`).join('');
 
-  const knoepfe = () => (training.timer ? `
-    <button class="knopf knopf-ruhig" type="button" id="anhalten"></button>
-    <button class="knopf" type="button" id="beenden" data-aktion="beenden">Beenden</button>` : `
-    <button class="knopf knopf-ruhig" type="button" data-aktion="auslassen">Auslassen</button>
-    <button class="knopf" type="button" data-aktion="starten">Übung starten</button>`);
+  // Welcher Knopf der Leiste gefüllt ist und was links steht, füllt beschrifteLeiste().
+  const leiste = () => (training.timer ? `
+    <div class="los-leiste knopf-paar knopf-drei">
+      <button class="knopf knopf-ruhig" type="button" id="zuletzt"></button>
+      <button class="knopf knopf-ruhig" type="button" id="anhalten"></button>
+      <button class="knopf knopf-ruhig" type="button" id="beenden" data-aktion="beenden">Beenden</button>
+    </div>` : `
+    <div class="los-leiste knopf-paar">
+      <button class="knopf knopf-ruhig" type="button" data-aktion="auslassen">Auslassen</button>
+      <button class="knopf" type="button" data-aktion="starten">Übung starten</button>
+    </div>`);
 
   function zeichneUebung() {
     const { zuletzt } = training;
@@ -118,7 +124,7 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
       ${training.timer ? '<section class="eingabe" id="eingabe"></section>' : ''}
       ${!training.timer && zuletzt !== undefined ? `<p class="leise">Zuletzt</p>${zeichneErgebnisse(training, [zuletzt], katalog)}` : ''}
       <p class="leise" id="wach-hinweis" hidden>Dein Bildschirm kann ausgehen. Der Timer läuft trotzdem richtig weiter.</p>
-      <div class="los-leiste knopf-paar">${knoepfe()}</div>`;
+      ${leiste()}`;
     if (!training.timer) {
       setze('.anzeige-uhr', alsUhr(geplant()));
       setze('.anzeige-lage', 'geplant');
@@ -190,6 +196,7 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
   }
 
   function zeichneZahlen() {
+    beschrifteLeiste();
     const eingabe = finde('#eingabe');
     const zustand = eingabeZustand();
     const { uebungen } = training.gruppen[gruppeDerEingabe()];
@@ -198,7 +205,34 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
       eingabe.innerHTML = '<p class="leise">Deine Zahl trägst du nach der letzten Runde ein.</p>';
       return;
     }
-    feld.zeichne(eingabe, methode === 'stufenintervall' && uebungen.length === 1 && bearbeitete === undefined && !teiler);
+    const mitLeiste = bearbeitete === undefined;
+    feld.zeichne(eingabe, { nachbrenner: methode === 'stufenintervall' && uebungen.length === 1 && mitLeiste && !teiler, mitLeiste });
+    if (mitLeiste) return;
+    // Nach dem Beenden ist „Weiter“ gefüllt, außer die Zahl des Hochintensitätssatzes fehlt noch.
+    const fehlt = methode === 'hochintensitaet' && Boolean(finde('#eingabe [data-dran="fehlt"]'));
+    eingabe.toggleAttribute('data-ruhig', !fehlt);
+    finde('.los-leiste .knopf').classList.toggle('knopf-ruhig', fehlt);
+  }
+
+  // Gefüllt ist immer nur der Knopf, der als Nächstes dran ist: „Fortsetzen“ beim Anhalten, sonst die vorgeschlagene Zahl.
+  // „Beenden“ ist es erst, wenn die Zeit um ist und keine Zahl mehr fehlt. Bei Stufen und Zirkelrunden genügt, dass die Zeit um ist.
+  function fuelleKnopf({ um, angehalten }) {
+    const dran = finde('#eingabe [data-dran]')?.dataset.dran;
+    const beenden = !angehalten && um && (!dran || dran === 'offen');
+    finde('#anhalten').classList.toggle('knopf-ruhig', !angehalten);
+    finde('#beenden').classList.toggle('knopf-ruhig', !beenden);
+    finde('#eingabe').toggleAttribute('data-ruhig', angehalten || beenden);
+  }
+
+  // Links steht „Zurück“. Hat der Nutzer eine Zahl zum Ändern ausgewählt, kann er sie dort löschen.
+  function beschrifteLeiste() {
+    const knopf = finde('#zuletzt');
+    if (!knopf) return;
+    const aendert = feld.aendert();
+    knopf.dataset.aktion = aendert ? 'loeschen' : 'rueckgaengig';
+    knopf.textContent = aendert ? 'Löschen' : 'Zurück';
+    knopf.setAttribute('aria-label', aendert ? 'Zahl löschen' : 'Letzte Eingabe zurücknehmen');
+    knopf.disabled = !aendert && !kannZurueck(training);
   }
 
   // Anzeige, zehnmal pro Sekunde
@@ -236,9 +270,10 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
     if (knopf.dataset.aktion !== aktion) {
       knopf.dataset.aktion = aktion;
       knopf.textContent = { zurueck: 'Doch noch nicht', fortsetzen: 'Fortsetzen', anhalten: 'Anhalten' }[aktion];
-      // Im Vorlauf gibt es nichts zu beenden. Der Platz bleibt frei, damit kein Knopf springt.
-      finde('#beenden').classList.toggle('unsichtbar', imVorlauf);
+      // Im Vorlauf gibt es nichts zu beenden und nichts zurückzunehmen. Der Platz bleibt frei, damit kein Knopf springt.
+      for (const nachbar of ['#zuletzt', '#beenden']) finde(nachbar).classList.toggle('unsichtbar', imVorlauf);
     }
+    fuelleKnopf({ um: stand.zustand === 'um', angehalten });
   }
 
   function pruefe() {

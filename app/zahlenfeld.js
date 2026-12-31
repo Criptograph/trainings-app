@@ -2,7 +2,7 @@
 // Aussehen: eingabe.js. Regeln: zahlen.js.
 import { letzteReihe } from './auswertung.js';
 import { frageZahl } from './dialoge.js';
-import { nennePlatz, zeichneEingabe } from './eingabe.js';
+import { aendertZahl, nennePlatz, zeichneEingabe } from './eingabe.js';
 import { waehle } from './skala.js';
 import { loescheZahl, nimmZurueck, trageEin, trageReserveEin, trageRundeEin, ueberspringeRechts, wartenderPlatz } from './zahlen.js';
 
@@ -13,11 +13,12 @@ import { loescheZahl, nimmZurueck, trageEin, trageReserveEin, trageRundeEin, ueb
 export function baueZahlenfeld({ katalog, historie, stand, uebernimm, zeichneNeu, jetzt }) {
   let wahl; // { stelle, nummer }: Zahl, die der Nutzer gerade ändert
 
-  function zeichne(ort, nachbrenner = false) {
+  // nachbrenner, mitLeiste: siehe zeichneEingabe() in eingabe.js
+  function zeichne(ort, { nachbrenner = false, mitLeiste = false } = {}) {
     const { training, gruppe } = stand();
     const fokus = ort.contains(document.activeElement) ? document.activeElement.id : undefined;
     ort.innerHTML = zeichneEingabe({
-      training, gruppe, katalog, wahl, nachbrenner,
+      training, gruppe, katalog, wahl, nachbrenner, mitLeiste,
       zuletzt: (varianteId, stelle) => letzteReihe(historie, { methode: training.methode, varianteId, stelle }),
     });
     // Lange Reihen zeigen die neueste Zahl oder die, die gerade geändert wird.
@@ -74,5 +75,8 @@ export function baueZahlenfeld({ katalog, historie, stand, uebernimm, zeichneNeu
     rueckgaengig: () => uebernimm(nimmZurueck(stand().training)),
   };
 
-  return { zeichne, aktionen, vergissWahl: () => { wahl = undefined; } };
+  // Hat der Nutzer gerade eine Zahl zum Ändern ausgewählt?
+  const aendert = () => aendertZahl(stand().training, stand().gruppe, wahl);
+
+  return { zeichne, aktionen, aendert, vergissWahl: () => { wahl = undefined; } };
 }

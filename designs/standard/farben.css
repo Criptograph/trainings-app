@@ -15,6 +15,7 @@
 
   /* Feste Bedeutungen: nur für „Zeit um“ und nur für „Superwoche“ verwenden. */
   --zeit-um: #C62828;
+  --zeit-um-ruhig: #8E2323; /* so bleibt der Bildschirm nach dem Aufleuchten */
   --text-auf-zeit-um: #FFFFFF;
   --superwoche: #8A6100;
 

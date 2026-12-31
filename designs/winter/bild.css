@@ -1,9 +1,10 @@
 /* Anordnung des Winterbildes. --u ist die Länge einer Bildeinheit, das Bild ist 390 breit und 240 hoch.
    Auf kleinen iPhones bleiben nur 130 Pixel Höhe. Dann sind mindestens 178 Einheiten zu sehen, die Ränder laufen aus. */
+/* Auf dem Startbildschirm füllt der Himmel den ganzen Bildschirm, das Tal liegt im freien Teil über den Knöpfen. */
 .winterbild {
   container-type: size;
-  position: relative;
-  height: 100%;
+  position: absolute;
+  inset: var(--bild-oben, 0px) 0 var(--bild-unten, 0px);
   overflow: hidden;
 }
 

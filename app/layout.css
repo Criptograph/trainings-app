@@ -5,8 +5,26 @@
   box-sizing: border-box;
 }
 
+/* Der Grund, auf dem alles steht. Rot wird er nur bei „Zeit um“, siehe unten. */
+@property --grund {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --schrift-auf-grund {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+:root {
+  --grund: var(--hintergrund);
+  --schrift-auf-grund: var(--text);
+}
+
 html {
-  background: var(--hintergrund);
+  background: var(--grund);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -29,7 +47,7 @@ body::before {
   z-index: 1;
   inset: 0 0 auto;
   height: env(safe-area-inset-top);
-  background: var(--hintergrund);
+  background: var(--grund);
 }
 
 /* Was das Design hinter alle Bildschirme legt, zum Beispiel Schneefall. Darauf lässt sich nicht tippen.
@@ -210,61 +228,116 @@ p {
   margin: 0;
 }
 
-/* Startbildschirm */
-/* Das Bild nimmt den Platz, der übrig bleibt. So sind alle Knöpfe ohne Scrollen zu sehen. */
+/* Startbildschirm: oben der Titel, unten die Knöpfe, dahinter das Bild */
 .hauptbild {
-  height: clamp(130px, calc(100dvh - 528px - var(--platz-karte, 0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 46vh);
+  height: clamp(130px, calc(100dvh - 528px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 46vh);
   margin: 0 -20px;
 }
 
-/* Ist ein Test dran, macht das Bild Platz für seine Karte. So bleiben die Knöpfe ohne Scrollen sichtbar. */
-#inhalt:has(#faellig li) {
-  --platz-karte: 82px;
+[data-bildschirm='start'] .inhalt {
+  display: flex;
+  flex-direction: column;
 }
 
-/* Fun Fact nach dem Training. Auch er nimmt sich den Platz vom Bild. */
-#inhalt:has(.fund) {
-  --platz-karte: 150px;
+.start-kopf {
+  align-items: flex-start;
 }
 
-#inhalt:has(.fund):has(#faellig li) {
-  --platz-karte: 232px;
+.start-kopf #titel {
+  flex: 1;
+  min-width: 0;
 }
 
-.fund {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: start;
-  margin: 12px 0 0;
-  padding: 6px 4px 0 18px;
-  background: var(--flaeche);
-  border-radius: var(--rundung-flaeche);
+.start-kopf h1 {
+  font-size: clamp(28px, 9vw, 36px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
-.fund p {
+.start-kopf p {
   margin: 4px 0 0;
 }
 
-.fund p + p {
-  font-weight: 600;
+.start-kopf p + p {
+  color: var(--text-leise);
 }
 
-.fund-aus {
+.start-unten {
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.start-unten .knopf {
+  margin: 12px 0 0;
+}
+
+/* Fun Fact: eine Zeile, die sich beim Antippen öffnet. Sie wächst nach oben, die Knöpfe darunter bleiben stehen. */
+.fund {
+  margin-bottom: 12px;
+  background: var(--flaeche);
+  border-radius: var(--rundung-knopf);
+}
+
+.fund summary {
   display: flex;
-  grid-column: 1 / -1;
   align-items: center;
-  justify-self: start;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 14px 10px 16px;
+  list-style: none;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.fund summary::-webkit-details-marker {
+  display: none;
+}
+
+.fund-satz {
+  flex: 1;
+  min-width: 0;
+}
+
+.fund:not([open]) .fund-satz {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fund summary svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--akzent);
+  transform: rotate(-90deg);
+}
+
+.fund[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.fund-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  padding: 0 16px 4px;
+}
+
+.fund-knoepfe :is(a, button) {
+  display: flex;
+  align-items: center;
   min-height: 48px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--akzent);
   font: inherit;
+  text-decoration: none;
   cursor: pointer;
 }
 
 #faellig .ergebnisse {
-  margin: 12px 0 0;
+  margin: 0 0 12px;
 }
 
 .hauptbild > svg {
@@ -273,16 +346,12 @@ p {
   height: 100%;
 }
 
-#naechstes {
-  margin-top: 20px;
-}
-
 /* Streak und Woche */
 .zaehler {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  margin: 12px 0 0;
+  margin: 0;
 }
 
 .zaehler div {
@@ -297,7 +366,7 @@ p {
 
 .zaehler dd {
   margin: 0;
-  font: 700 32px/1.1 var(--schrift-titel);
+  font: 700 24px/1.2 var(--schrift-titel);
   font-variant-numeric: tabular-nums;
 }
 
@@ -327,14 +396,6 @@ p {
 .plus-knopf svg {
   width: 28px;
   height: 28px;
-}
-
-.start-titel {
-  margin: 0;
-}
-
-.start-angaben {
-  margin: 4px 0 16px;
 }
 
 .leer,
@@ -525,7 +586,7 @@ input[type='range'] {
   position: sticky;
   bottom: calc(env(safe-area-inset-bottom) + var(--leiste));
   padding: 8px 0;
-  background: var(--hintergrund);
+  background: var(--grund);
 }
 
 .los-leiste .knopf {
@@ -782,14 +843,46 @@ input[type='range'] {
   font-size: clamp(44px, 45cqh, 110px);
 }
 
-/* Rot heißt „Zeit um“ und kommt sonst nirgends vor. */
-.anzeige[data-zustand='um'] {
-  background: var(--zeit-um);
-  color: var(--text-auf-zeit-um);
+/* Rot heißt „Zeit um“ und kommt sonst nirgends vor. Der ganze Bildschirm ist rot, die Knöpfe bleiben deckend davor. */
+:root:has(.anzeige[data-zustand='um']) {
+  --grund: var(--zeit-um-ruhig);
+  --schrift-auf-grund: var(--text-auf-zeit-um);
+}
+
+.anzeige[data-zustand='um'],
+:root:has(.anzeige[data-zustand='um']) .inhalt :is(h1, h2, .stelle, .kopf-knopf, .leise, .reihe-titel, .reihe-summe, .skala-frage) {
+  background: transparent;
+  color: var(--schrift-auf-grund);
+}
+
+.anzeige[data-zustand='um'] .anzeige-lage {
+  font-size: 36px;
+  line-height: 1.15;
 }
 
 :is([data-bildschirm='training'], [data-bildschirm='testlauf']) .los-leiste .knopf {
   min-height: 64px;
+}
+
+:is([data-bildschirm='training'], [data-bildschirm='testlauf']) .los-leiste .knopf-ruhig {
+  background: var(--hintergrund);
+}
+
+/* „Zurück“, „Anhalten“ und „Beenden“ in einer Reihe */
+.knopf-drei {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.knopf-drei .knopf {
+  padding-inline: 4px;
+  font-size: clamp(15px, 4.4vw, 18px);
+}
+
+/* „Doch noch nicht“ steht im Vorlauf allein in der Mitte und darf breiter sein. */
+.knopf-drei [data-aktion='zurueck'] {
+  margin-inline: -24px;
 }
 
 .unsichtbar {
@@ -890,11 +983,12 @@ input[type='range'] {
 }
 
 .zahlen button,
+.reihe-summe button,
 .eingabe-mehr button {
   padding: 4px;
-  border: 2px solid var(--akzent);
+  border: 2px solid var(--linie);
   border-radius: var(--rundung-knopf);
-  background: transparent;
+  background: var(--flaeche);
   color: var(--akzent);
   touch-action: manipulation;
   cursor: pointer;
@@ -910,6 +1004,11 @@ input[type='range'] {
 }
 
 .zahlen .wahrscheinlich {
+  border-color: var(--akzent);
+}
+
+/* Gefüllt ist die wahrscheinlichste Zahl nur in der Reihe, die dran ist, und nur, solange kein anderer Knopf dran ist. */
+.eingabe:not([data-ruhig]) [data-dran] .wahrscheinlich {
   background: var(--akzent);
   color: var(--text-auf-akzent);
 }
@@ -921,6 +1020,11 @@ input[type='range'] {
   font-size: 24px;
 }
 
+.eingabe[data-ruhig] .runde-fertig {
+  background: var(--hintergrund);
+  color: var(--akzent);
+}
+
 .eingabe-mehr {
   display: flex;
   gap: 8px;
@@ -929,7 +1033,13 @@ input[type='range'] {
 .eingabe-mehr button {
   flex: 1;
   height: 48px;
-  border-color: var(--linie);
+  font: 600 16px/1.2 var(--schrift-titel);
+}
+
+/* „Rechts überspringen“ steht, wo sonst die Summe steht. So springt nichts. */
+.reihe-summe button {
+  height: 44px;
+  padding-inline: 12px;
   font: 600 16px/1.2 var(--schrift-titel);
 }
 
@@ -1468,6 +1578,21 @@ h2.abschnitt {
 }
 
 /* Statistik */
+/* Statistik: erst der Satz, dann die Zahlen */
+.aussage {
+  margin-bottom: 24px;
+}
+
+.aussage p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.aussage .aussage-satz {
+  margin-bottom: 6px;
+  font: 700 28px/1.2 var(--schrift-titel);
+}
+
 .kacheln {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -2134,6 +2259,59 @@ button.tag {
   font-weight: 600;
 }
 
+/* iPhone: Das Bild liegt über den ganzen Bildschirm hinter Titel und Knöpfen und ist immer gleich groß, egal was davor steht.
+   Was wächst, zeigt ein Design im freien Teil zwischen --bild-oben und --bild-unten. */
+@media (max-width: 999.98px) {
+  [data-bildschirm='start'] {
+    --bild-oben: calc(env(safe-area-inset-top) + 116px);
+    --bild-unten: calc(env(safe-area-inset-bottom) + var(--leiste) + 176px);
+  }
+
+  [data-bildschirm='start']::before {
+    display: none;
+  }
+
+  [data-bildschirm='start'] .hauptbild {
+    position: fixed;
+    z-index: -2;
+    inset: 0;
+    height: 100vh;
+    height: 100lvh;
+    margin: 0;
+  }
+
+  [data-bildschirm='start'] .hauptbild > svg {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--bild-oben) 20px var(--bild-unten);
+  }
+
+  /* Schleier, damit die Schrift auf jedem Bild lesbar bleibt. Unten wächst er mit dem, was dort steht. */
+  :is(.start-kopf, .start-unten) {
+    position: relative;
+  }
+
+  :is(.start-kopf, .start-unten)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    right: -20px;
+    left: -20px;
+  }
+
+  .start-kopf::before {
+    top: calc(-12px - env(safe-area-inset-top));
+    bottom: -28px;
+    background: linear-gradient(color-mix(in srgb, var(--hintergrund) 85%, transparent) 60%, transparent);
+  }
+
+  .start-unten::before {
+    top: -16px;
+    bottom: calc(-24px - var(--leiste) - env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, color-mix(in srgb, var(--hintergrund) 88%, transparent) 40px);
+  }
+}
+
 /* MacBook: Navigation links, Inhalt rechts, Bereiche nebeneinander (Konzept, Kapitel 9.7).
    Ab 1000 Pixeln, damit ein quer gehaltenes iPhone seine Anordnung behält. Bis hierher gilt alles für beide Geräte. */
 @media (min-width: 1000px) {
@@ -2278,7 +2456,7 @@ button.tag {
   /* Start: das Bild links, daneben alles zum nächsten Training */
   [data-bildschirm='start'] .inhalt {
     display: grid;
-    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     align-items: start;
     column-gap: 48px;
@@ -2288,16 +2466,16 @@ button.tag {
     grid-column: 2;
   }
 
-  [data-bildschirm='start'] .kopf {
-    grid-column: 1 / -1;
-  }
-
   [data-bildschirm='start'] .hauptbild {
-    grid-row: 2 / -1;
+    grid-row: 1 / -1;
     grid-column: 1;
     max-width: none;
-    height: min(480px, calc(100dvh - 120px));
+    height: min(560px, calc(100dvh - 60px));
     margin: 0;
+  }
+
+  .start-unten {
+    margin-top: 0;
   }
 
   /* Verlauf: Wochen in Reihen, damit die Zeitfolge klar bleibt */
