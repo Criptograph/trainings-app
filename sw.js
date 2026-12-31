@@ -2,7 +2,7 @@
 
 // Der folgende Abschnitt wird von werkzeuge/vor-dem-hochladen.sh geschrieben. Nicht von Hand ändern.
 // ANFANG DATEILISTE
-const VERSION = '509b95f';
+const VERSION = 'f6b609a';
 const DATEIEN = [
   'app/abgleich.js',
   'app/angaben.js',
@@ -164,6 +164,34 @@ const DATEIEN = [
   'app/zyklus.js',
   'app/zyklusfragen.js',
   'designs/index.js',
+  'designs/oelgemaelde/ablauf.js',
+  'designs/oelgemaelde/animationen.css',
+  'designs/oelgemaelde/bild.css',
+  'designs/oelgemaelde/bilder.js',
+  'designs/oelgemaelde/bilder/flamme.avif',
+  'designs/oelgemaelde/bilder/gemaelde.avif',
+  'designs/oelgemaelde/bilder/gipfel.avif',
+  'designs/oelgemaelde/bilder/klimmzug.avif',
+  'designs/oelgemaelde/bilder/mond.avif',
+  'designs/oelgemaelde/bilder/nacht.avif',
+  'designs/oelgemaelde/bilder/pinsel.avif',
+  'designs/oelgemaelde/bilder/schnee-fern.svg',
+  'designs/oelgemaelde/bilder/schnee-mittel.svg',
+  'designs/oelgemaelde/bilder/schnee-nah.svg',
+  'designs/oelgemaelde/bilder/schritte.png',
+  'designs/oelgemaelde/buehne.js',
+  'designs/oelgemaelde/design.js',
+  'designs/oelgemaelde/farben.css',
+  'designs/oelgemaelde/flaechen.css',
+  'designs/oelgemaelde/gemaelde.js',
+  'designs/oelgemaelde/licht.js',
+  'designs/oelgemaelde/orte.js',
+  'designs/oelgemaelde/schriften/alegreya-sans-400.woff2',
+  'designs/oelgemaelde/schriften/alegreya-sans-700.woff2',
+  'designs/oelgemaelde/schriften/vollkorn-600.woff2',
+  'designs/oelgemaelde/texte.js',
+  'designs/oelgemaelde/toene.js',
+  'designs/oelgemaelde/webgl.js',
   'designs/standard/animationen.css',
   'designs/standard/bilder.js',
   'designs/standard/design.js',

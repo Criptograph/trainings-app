@@ -262,7 +262,11 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
     setze('.anzeige-lage', lage);
     setze('.anzeige-rest', rest);
     const zustand = stand.zustand === 'laeuft' && !angehalten ? stand.abschnitt?.art ?? 'laeuft' : stand.zustand;
-    if (finde('.anzeige').dataset.zustand !== zustand) finde('.anzeige').dataset.zustand = zustand;
+    const anzeige = finde('.anzeige');
+    if (anzeige.dataset.zustand !== zustand) anzeige.dataset.zustand = zustand;
+    // Der vergangene Anteil der geplanten Zeit von 0 bis 1. Ein Design kann daraus ein Bild machen.
+    const anteil = Math.min(1, Math.max(0, jetzigerStand() / 1000 / geplant())).toFixed(3);
+    if (anzeige.style.getPropertyValue('--anteil') !== anteil) anzeige.style.setProperty('--anteil', anteil);
     if (finde('#eingabe').dataset.zustand !== eingabeZustand()) zeichneZahlen();
 
     const knopf = finde('#anhalten');

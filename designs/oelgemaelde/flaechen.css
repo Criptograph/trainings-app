@@ -1,0 +1,85 @@
+/* Karten, Knöpfe und Anzeigen. Position und Größe bleiben, wie die App sie vorgibt. */
+
+/* Durch die Karten schimmert der Schnee ganz schwach. */
+.karte:not(.angehoben),
+.ergebnisse,
+.auswahl ul,
+.gesamt,
+.einheit,
+.test,
+.fund {
+  background: color-mix(in srgb, var(--flaeche) 90%, transparent);
+  box-shadow: inset 0 0 0 1px var(--linie-fein);
+}
+
+:is(.ergebnisse, .auswahl) li + li,
+.aendern-uebung + .aendern-uebung {
+  border-top-color: var(--linie-fein);
+}
+
+.navigation {
+  background: none;
+  border-color: transparent;
+}
+
+.meldung {
+  border-top-color: var(--linie-fein);
+}
+
+.knopf {
+  border-width: 1.5px;
+  font-family: var(--schrift);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.knopf-ruhig {
+  border-color: var(--linie);
+  background: color-mix(in srgb, var(--flaeche) 86%, transparent);
+}
+
+:is(.knopf-drei, .knopf-paar) .knopf {
+  font-size: clamp(16px, 4.7vw, 20px);
+}
+
+:is(.zahlen, .reihe-summe, .eingabe-mehr, .regler, .skala-werte) button,
+.wahl span {
+  border-width: 1.5px;
+}
+
+:is(.reihe-summe, .eingabe-mehr) button,
+.zahlen .eigene {
+  font-family: var(--schrift);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* Training: Das Gemälde liegt hinter der Uhr. Beim Hochintensitätssatz wird die Fläche beim Trainieren deutlich heller und blau. */
+.anzeige:not([data-zustand='um']) {
+  background: none;
+  text-shadow: 0 0 4px var(--hintergrund), 0 0 12px var(--hintergrund), 0 0 26px var(--hintergrund);
+}
+
+.anzeige[data-zustand='training'] {
+  background: color-mix(in srgb, var(--arbeit) 88%, transparent);
+  color: var(--text);
+  text-shadow: none;
+}
+
+.anzeige-uhr {
+  font-weight: 600;
+}
+
+:is([data-bildschirm='training'], [data-bildschirm='testlauf']) .inhalt > .leise {
+  color: var(--text);
+}
+
+.feier h2 {
+  color: var(--text);
+}
+
+@media (min-width: 1000px) {
+  .navigation {
+    border-right-color: var(--linie-fein);
+  }
+}

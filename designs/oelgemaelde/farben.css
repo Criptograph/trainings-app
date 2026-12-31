@@ -1,0 +1,63 @@
+/* Farben, Schriften und Formen des Ölgemäldes. */
+
+/* Vollkorn: Copyright 2018 The Vollkorn Project Authors. Alegreya Sans: Copyright 2013 The Alegreya Sans Project Authors.
+   Beide stehen unter der SIL Open Font License, Version 1.1. */
+@font-face {
+  font-family: 'Vollkorn';
+  src: url('schriften/vollkorn-600.woff2') format('woff2');
+  font-weight: 500 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('schriften/alegreya-sans-400.woff2') format('woff2');
+  font-weight: 100 450;
+  font-display: swap;
+  size-adjust: 107%; /* Die Schrift ist zierlich. So wirkt sie so groß wie die bisherige. */
+}
+
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('schriften/alegreya-sans-700.woff2') format('woff2');
+  font-weight: 500 900;
+  font-display: swap;
+  size-adjust: 107%;
+}
+
+:root {
+  color-scheme: dark;
+
+  --hintergrund: #0A121D;
+  --flaeche: #111D2D;
+  --text: #EFF4FA;
+  --text-leise: #B9C8DA;
+  --linie: #587391;
+  --akzent: #C9DCF0;
+  --text-auf-akzent: #0C1826;
+  --abdunklung: #03060C;
+  --schatten: #04080E;
+  --kurve: #A9C7E6;
+
+  /* Feste Bedeutungen: nur für „Zeit um“ und nur für „Superwoche“ verwenden. */
+  --zeit-um: #C62828;
+  --text-auf-zeit-um: #FFFFFF;
+  --superwoche: #F5C542;
+
+  --schrift: 'Alegreya Sans', system-ui, sans-serif;
+  --schrift-titel: 'Vollkorn', Georgia, serif;
+
+  --rundung-knopf: 16px;
+  --rundung-flaeche: 18px;
+
+  /* Nur in diesem Design: feine Trennlinien und die Fläche, wenn beim Hochintensitätssatz trainiert wird */
+  --linie-fein: #26364A;
+  --arbeit: #24435F;
+}
+
+/* Beide Schriften haben von Haus aus Ziffern mit Ober- und Unterlängen. Hier sollen alle gleich hoch sein. */
+*,
+*::before,
+*::after {
+  font-feature-settings: 'lnum' !important;
+}

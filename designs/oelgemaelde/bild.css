@@ -1,0 +1,215 @@
+/* Wo das Gemälde, das Licht und der Schnee liegen. Von hinten nach vorne:
+   Gemälde, Schleier, Schnee, Inhalt, Licht, Knöpfe des Startbildschirms, Navigation und Meldungen. */
+
+/* Das Gemälde füllt den Bildschirm. Auf dem Startbildschirm und in der Bildvorschau liegt es im Feld der App. */
+.oel-bild {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--hintergrund);
+}
+
+.oel-bild canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+oel-gemaelde {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.hauptbild {
+  position: relative;
+}
+
+/* Außerhalb des Startbildschirms tritt das Gemälde zurück, damit alles gut lesbar bleibt. */
+.oel-schleier {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(color-mix(in srgb, var(--hintergrund) 70%, transparent), color-mix(in srgb, var(--hintergrund) 94%, transparent) 220px);
+}
+
+[data-bildschirm='start'] .oel-schleier,
+[data-bildschirm='bildvorschau'] .oel-schleier,
+dialog .oel-schleier {
+  display: none;
+}
+
+[data-bildschirm='bildvorschau'] .kulisse {
+  z-index: -2;
+}
+
+:is([data-bildschirm='training'], [data-bildschirm='testlauf']):has(.anzeige) .oel-schleier {
+  background: linear-gradient(
+    color-mix(in srgb, var(--hintergrund) 74%, transparent),
+    color-mix(in srgb, var(--hintergrund) 66%, transparent) 46%,
+    color-mix(in srgb, var(--hintergrund) 30%, transparent) 56%,
+    color-mix(in srgb, var(--hintergrund) 92%, transparent) 78%
+  );
+}
+
+/* Rot heißt „Zeit um“ und füllt den ganzen Bildschirm wie in jedem Design. Dann ist das Gemälde nicht zu sehen. */
+:root:has(.anzeige[data-zustand='um']) #kulisse {
+  visibility: hidden;
+}
+
+/* In der Bildvorschau läuft das Gemälde oben und unten weich aus. */
+[data-bildschirm='bildvorschau'] .oel-bild {
+  -webkit-mask-image: linear-gradient(transparent, #000 9%, #000 88%, transparent);
+  mask-image: linear-gradient(transparent, #000 9%, #000 88%, transparent);
+}
+
+/* Licht. Es liegt über dem Inhalt, aber hinter den Knöpfen des Startbildschirms und der Navigation. */
+.oel-licht {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Unter der Navigation läuft Text durch, deshalb ist sie dicht. */
+.oel-licht::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(env(safe-area-inset-bottom) + var(--leiste) + 14px);
+  background: linear-gradient(transparent, var(--hintergrund) 14px);
+}
+
+:is([data-bildschirm='training'], [data-bildschirm='testlauf']) .oel-licht::before {
+  display: none;
+}
+
+.oel-licht canvas {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+}
+
+/* Sagt nach dem Training, welcher Teil des Gemäldes neu ist. */
+.oel-neu {
+  position: absolute;
+  right: 0;
+  left: 0;
+  width: fit-content;
+  max-width: calc(100% - 40px);
+  margin: 0 auto 4px;
+  padding: 7px 18px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--hintergrund) 78%, transparent);
+  font: 600 20px/1.25 var(--schrift-titel);
+  text-align: center;
+}
+
+.navigation,
+.meldungen,
+body::before {
+  z-index: 2;
+}
+
+[data-bildschirm='start'] :is(.start-kopf, .start-unten) > *,
+:is([data-bildschirm='training'], [data-bildschirm='testlauf']) .inhalt > :not(.los-leiste) {
+  position: relative;
+  z-index: 1;
+}
+
+.los-leiste {
+  z-index: 1;
+}
+
+.oel-steigt .los-leiste {
+  background: none;
+}
+
+/* Oben läuft Text unter der Uhrzeit des iPhones durch. Der Streifen dahinter endet weich, sonst schneidet er das Gemälde ab. */
+body::before {
+  height: calc(env(safe-area-inset-top) + 8px);
+  -webkit-mask-image: linear-gradient(#000 40%, transparent);
+  mask-image: linear-gradient(#000 40%, transparent);
+}
+
+@media (max-width: 999.98px) {
+  /* Schleier hinter Titel und Knöpfen: Rechts neben dem Titel bleiben Mond und Gipfel frei. */
+  .start-kopf::before {
+    bottom: -46px;
+    background: linear-gradient(97deg, color-mix(in srgb, var(--hintergrund) 82%, transparent) 48%, transparent 84%);
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 56px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 56px), transparent);
+  }
+
+  .start-kopf #titel {
+    text-shadow: 0 0 3px var(--hintergrund), 0 0 7px var(--hintergrund), 0 0 14px var(--hintergrund), 0 0 26px var(--hintergrund);
+  }
+
+  .start-unten::before {
+    top: -20px;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--hintergrund) 90%, transparent) 46px, var(--hintergrund) 120px);
+  }
+}
+
+@media (min-width: 1000px) {
+  .oel-licht::before {
+    display: none;
+  }
+
+  [data-bildschirm='start'] .hauptbild {
+    height: calc(100dvh - 60px);
+  }
+
+  [data-bildschirm='bildvorschau'] .hauptbild {
+    margin-right: 0;
+    margin-left: 0;
+  }
+}
+
+/* Schnee: Drei Flächen aus gleichen Kacheln rutschen um genau eine Kachel weiter, dazu schwankt der Wind.
+   Bewegt werden nur fertige Flächen, das schont den Akku. Hinter Schrift ist er schwächer. */
+.oel-wind {
+  position: absolute;
+  inset: 0 -20px;
+  opacity: 0.8;
+  transition: opacity 3s;
+  animation: wind 16s ease-in-out infinite alternate;
+}
+
+[data-bildschirm]:not([data-bildschirm='start']) .oel-wind {
+  opacity: 0.45;
+}
+
+.oel-ruht .oel-wind {
+  opacity: 0;
+}
+
+.oel-schnee {
+  position: absolute;
+  inset: calc(-1 * var(--h)) calc(-1 * var(--b)) 0 0;
+  background-size: var(--b) var(--h);
+  will-change: transform;
+  animation: schneien linear infinite;
+}
+
+.oel-schnee-fern {
+  --b: 210px;
+  --h: 330px;
+  background-image: url('bilder/schnee-fern.svg');
+  animation-duration: 21s;
+}
+
+.oel-schnee-mittel {
+  --b: 290px;
+  --h: 410px;
+  background-image: url('bilder/schnee-mittel.svg');
+  animation-duration: 15s;
+}
+
+.oel-schnee-nah {
+  --b: 390px;
+  --h: 520px;
+  background-image: url('bilder/schnee-nah.svg');
+  animation-duration: 12s;
+}
