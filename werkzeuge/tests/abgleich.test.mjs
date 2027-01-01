@@ -27,7 +27,7 @@ test('jede Export-Datei trägt eine Versionsnummer', () => {
 });
 
 test('eine fremde Datei wird abgelehnt', () => {
-  assert.throws(() => liesDatei('{"hallo": 1}'), /gehört nicht zur Trainings-App/);
+  assert.throws(() => liesDatei('{"hallo": 1}'), /gehört nicht zu CaliWoods/);
 });
 
 test('eine kaputte Datei wird abgelehnt', () => {

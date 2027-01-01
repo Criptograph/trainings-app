@@ -1,6 +1,7 @@
 // Startbildschirm (Konzept, Kapitel 9.2): Das Bild füllt den ganzen Bildschirm. Oben im Himmel steht, was als Nächstes kommt,
 // unten stehen Streak, Woche und die Knöpfe. Hinter dem Plus liegen „Anderes Training“, Bonus, Krankheit und Urlaub.
 import { mitZyklus } from '../bezeichnung.js';
+import { feiereBlock } from '../blockfeier.js';
 import { gehWeiter, verlaengere } from '../blockfragen.js';
 import { berechneBildstand } from '../bildstand.js';
 import { bild } from '../design.js';
@@ -61,11 +62,16 @@ export function zeige(ort) {
       orte.knoepfe.textContent = `Dein nächstes Training lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
     });
   };
-  zeichne();
+  // Nach einem Block kommt zuerst das Feuerwerk, danach wächst das Bild. Ohne Feuerwerk geht es genauso weiter.
+  let verlassen = false;
+  feiereBlock().catch(() => undefined).then(() => {
+    if (!verlassen) zeichne();
+  });
   const raeumeTagAuf = beiNeuemTag(zeichne);
   window.addEventListener(FUND_GEAENDERT, zeichneFund);
 
   return () => {
+    verlassen = true;
     raeumeTagAuf();
     window.removeEventListener(FUND_GEAENDERT, zeichneFund);
     schliesseDialog();

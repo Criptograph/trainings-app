@@ -52,11 +52,6 @@ dialog .oel-schleier {
   );
 }
 
-/* Rot heißt „Zeit um“ und füllt den ganzen Bildschirm wie in jedem Design. Dann ist das Gemälde nicht zu sehen. */
-:root:has(.anzeige[data-zustand='um']) #kulisse {
-  visibility: hidden;
-}
-
 /* In der Bildvorschau läuft das Gemälde oben und unten weich aus. */
 [data-bildschirm='bildvorschau'] .oel-bild {
   -webkit-mask-image: linear-gradient(transparent, #000 9%, #000 88%, transparent);

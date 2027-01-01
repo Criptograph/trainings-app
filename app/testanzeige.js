@@ -5,6 +5,10 @@ import { aktuelleStation, alsEintraege, felderDer, hatAusgelassen, hatSchmerz, m
 import { feldname } from './testfragen.js';
 import { MESSARTEN, MESSGROESSEN, nenneTestMitStufe, RUHIGES, stationVon, TESTS } from './testkatalog.js';
 import { beschreibeErgebnis, beschreibeVersuch, ergebnisseVon } from './testwertung.js';
+import { zeichneMitte } from './uhrbild.js';
+
+// Uhr und Licht der Tests, siehe methoden.js
+export const TEST_UHR = { uhr: 'ziffern', licht: 'rand' };
 
 export const nenneStation = ({ name, stufe }) => (Object.hasOwn(TESTS, name) ? nenneTestMitStufe(name, stufe) : RUHIGES[name].name);
 
@@ -91,10 +95,7 @@ export function zeichneLauf(termin) {
   return `
     <section class="anzeige" data-zustand="bereit">
       <h2 class="anzeige-uebung"><span>${sicher(nenneStation(aktuelleStation(termin)))}</span>${platz?.seite ? `<span>${platz.seite}</span>` : ''}</h2>
-      <p class="anzeige-uhr" role="timer"></p>
-      ${takt ? `<p class="takt" aria-hidden="true">${takt.worte.map((wort) => `<span>${wort}</span>`).join('')}</p>` : ''}
-      <p class="anzeige-lage"></p>
-      <p class="anzeige-rest"></p>
+      ${zeichneMitte(TEST_UHR.uhr, takt ? `<p class="takt" aria-hidden="true">${takt.worte.map((wort) => `<span>${wort}</span>`).join('')}</p>` : '')}
     </section>
     ${takt ? '<p class="hinweis" id="ton-hinweis" hidden>Kein Ton? Tipp einmal auf den Bildschirm.</p>' : ''}
     <p class="leise" id="wach-hinweis" hidden>Dein Bildschirm kann ausgehen. Tipp zwischendurch darauf, damit er an bleibt.</p>
@@ -114,6 +115,13 @@ const zeichnePuls = (termin) => `
   </form>`;
 
 export const zeichnePulsFertig = (termin) => `<h2>Stufentest</h2>${zeichnePuls(termin)}${zurueckKnopf(termin)}`;
+
+// Wie weit die Zahl gefüllt ist, von 0 bis 1. Ohne festes Ende ist sie immer ganz gefüllt.
+export function anteilVon(termin, sekunden) {
+  const { takt, dauer, hoechstens } = stationVon(aktuelleStation(termin).name);
+  const ganz = takt?.dauer ?? dauer ?? hoechstens;
+  return ganz ? Math.min(1, Math.max(0, sekunden / ganz)) : 1;
+}
 
 // Antwort: { uhr, lage, rest, zustand, puls } für die Anzeige, zehnmal pro Sekunde. sekunden seit 0:00, im Vorlauf negativ
 export function beschreibeLauf(termin, sekunden) {

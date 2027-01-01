@@ -122,11 +122,9 @@ class Buehne extends HTMLElement {
   horche() {
     this.ende = new AbortController();
     const { signal } = this.ende;
-    document.addEventListener('pointerdown', ({ target }) => {
+    document.addEventListener('pointerdown', () => {
       this.letzterTipp = jetzt();
       document.body.classList.remove('oel-ruht');
-      const knopf = target.closest?.('#navigation a');
-      if (knopf) this.druecke(knopf);
     }, { signal, passive: true });
     // Beim Einfangen steht der Knopf noch da. Danach zeichnet die App die Zahlen neu.
     document.addEventListener('click', ({ target }) => this.beimTipp(target), { signal, capture: true });
@@ -230,10 +228,8 @@ class Buehne extends HTMLElement {
   beimTipp(ziel) {
     if (ziel.closest?.('[data-aktion="los"]')) this.losGetippt = jetzt();
     if (ziel.closest?.('.feier [data-antwort]')) this.gefeiertAb = jetzt();
-    const reiter = ziel.closest?.('#navigation a');
-    if (reiter && jetzt() - this.druck.ab > 1) this.druecke(reiter); // mit der Tastatur
     const zahl = ziel.closest?.('.zahlen [data-aktion="zahl"], #runde');
-    if (!zahl || document.querySelector('.anzeige[data-zustand="um"]')) return; // Bei „Zeit um“ leuchtet nur Rot.
+    if (!zahl || document.querySelector('.anzeige[data-zustand="um"]')) return; // Bei „Zeit um“ leuchtet nur das Licht von Rot bis Violett.
     this.druecke(zahl, Math.min(zahl.offsetWidth, 100) + 12);
     if (this.seite === 'training') this.zugAb = jetzt();
   }
@@ -253,7 +249,7 @@ class Buehne extends HTMLElement {
     this.frische(); // Der Mond zieht weiter.
   }
 
-  // Eine Welle bis zur Mitte des Nachbarn. weite: Reichweite in Pixeln
+  // Eine Welle um eine Zahl. weite: Reichweite in Pixeln. Die Welle an der Leiste kommt aus dem Standard-Design.
   druecke(knopf, weite) {
     if (this.ruhe.matches) return;
     const { left, top, width, height } = knopf.getBoundingClientRect();
@@ -262,7 +258,7 @@ class Buehne extends HTMLElement {
       ab: jetzt(),
       x: (left + width / 2) / einheit,
       y: (innerHeight - top - height / 2) / einheit,
-      weite: (weite ?? Math.min(width, height * 1.5)) / einheit,
+      weite: weite / einheit,
     };
     this.frische();
   }

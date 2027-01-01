@@ -29,6 +29,8 @@ import {
   starteUebung, zeitplanVon,
 } from '../training.js';
 import { frageUebung } from '../uebungswahl.js';
+import { baueUhr, zeichneMitte } from '../uhrbild.js';
+import { innenVon, stueckeVon } from '../uhrform.js';
 import { bildschirmFrei } from '../wach.js';
 import { ladeWochen } from '../wochen.js';
 import { zeichneNachTraining } from '../wochenanzeige.js';
@@ -68,6 +70,7 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
   let bisher = jetzigerStand(); // Stand der letzten Prüfung in Millisekunden, damit jeder Ton nur einmal kommt
 
   const { methode, teiler } = training;
+  const uhr = baueUhr(ort, methoden[methode]);
   const geplant = (gruppe) => zeitplanVon(training, gruppe).dauer;
   const finde = (auswahl) => ort.querySelector(auswahl);
   const setze = (auswahl, wert) => {
@@ -117,9 +120,7 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
       ${uebungsKopf()}
       <section class="anzeige ${mitPaar ? 'anzeige-paar' : ''}" data-zustand="bereit">
         ${mitPaar ? '' : `<h2 class="anzeige-uebung">${namen(aktuelleGruppe(training))}</h2>`}
-        <p class="anzeige-uhr" role="timer"></p>
-        <p class="anzeige-lage"></p>
-        <p class="anzeige-rest"></p>
+        ${zeichneMitte(methoden[methode].uhr)}
       </section>
       ${training.timer ? '<section class="eingabe" id="eingabe"></section>' : ''}
       ${!training.timer && zuletzt !== undefined ? `<p class="leise">Zuletzt</p>${zeichneErgebnisse(training, [zuletzt], katalog)}` : ''}
@@ -178,6 +179,8 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
       zeichneUebung();
       aktualisiere();
     }
+    uhr.miss();
+    zeigeUhr();
     // Für die Bedienung mit der Tastatur
     finde('.los-leiste .knopf:last-child').focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -280,12 +283,29 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
     fuelleKnopf({ um: stand.zustand === 'um', angehalten });
   }
 
+  // Die Uhr als Bild und das Licht. Vor dem Start ist sie noch leer.
+  function zeigeUhr() {
+    if (bearbeitete !== undefined || istFertig(training)) {
+      uhr.zeige({ zustand: 'aus' });
+      return;
+    }
+    const plan = zeitplanVon(training);
+    const sekunden = training.timer ? jetzigerStand() / 1000 : 0;
+    uhr.zeige({
+      zustand: training.timer ? finde('.anzeige').dataset.zustand : 'bereit',
+      start: training.timer?.start, dauer: plan.dauer, steht: training.timer?.angehalten !== undefined,
+      anteil: Math.min(1, Math.max(0, sekunden / plan.dauer)), stuecke: stueckeVon(plan),
+      innen: methoden[methode].uhr === 'doppelring' ? innenVon(plan, sekunden) : undefined,
+    });
+  }
+
   function pruefe() {
     if (!training.timer) return;
     const jetzt = jetzigerStand();
     const ton = signal(zeitplanVon(training), bisher, jetzt);
     bisher = jetzt;
     aktualisiere();
+    zeigeUhr();
     if (!ton) return;
 
     spieleTon(ton);
@@ -508,11 +528,12 @@ function baueAuf(ort, geladenes, katalog, historie, wochen) {
 
   ort.addEventListener('click', beimTippen);
   document.addEventListener('visibilitychange', beiRueckkehr);
-  const uhr = setInterval(pruefe, PRUEFUNG_MS);
+  const takt = setInterval(pruefe, PRUEFUNG_MS);
   zeichne();
 
   return () => {
-    clearInterval(uhr);
+    clearInterval(takt);
+    uhr.raeumeAuf();
     ort.removeEventListener('click', beimTippen);
     document.removeEventListener('visibilitychange', beiRueckkehr);
     schliesseAuswahl();

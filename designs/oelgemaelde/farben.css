@@ -35,9 +35,15 @@
   --linie: #587391;
   --akzent: #C9DCF0;
   --text-auf-akzent: #0C1826;
+  --spur: #24364B;
+  --verlauf-1: #DCE9F7;
+  --verlauf-2: #A9C7E6;
+  --verlauf-3: #7FA6CF;
   --abdunklung: #03060C;
   --schatten: #04080E;
   --kurve: #A9C7E6;
+  --arbeit: #24435F;
+  --text-auf-arbeit: #EFF4FA;
 
   /* Feste Bedeutungen: nur für „Zeit um“ und nur für „Superwoche“ verwenden. */
   --zeit-um: #C62828;
@@ -50,9 +56,8 @@
   --rundung-knopf: 16px;
   --rundung-flaeche: 18px;
 
-  /* Nur in diesem Design: feine Trennlinien und die Fläche, wenn beim Hochintensitätssatz trainiert wird */
+  /* Nur in diesem Design: feine Trennlinien */
   --linie-fein: #26364A;
-  --arbeit: #24435F;
 }
 
 /* Beide Schriften haben von Haus aus Ziffern mit Ober- und Unterlängen. Hier sollen alle gleich hoch sein. */

@@ -1,10 +1,10 @@
-// Statistikseite (Konzept, Kapitel 7.3, und Auftrag, Schritt A6): ein Satz zum Fortschritt, Gesamtzahlen, Jahreskalender, letzter Rückblick und Wege zu den Unterseiten.
+// Statistikseite (Konzept, Kapitel 7.3, und Auftrag, Schritt A6): ein Satz zum Fortschritt, Gesamtzahlen, Jahreskalender mit weiteren Ansichten, letzter Rückblick und Wege zu den Unterseiten.
 // Alles wird bei jedem Öffnen frisch aus den Rohdaten gerechnet.
 import { ladeLevelups } from '../archiv.js';
 import { teileInBereiche } from '../bereiche.js';
 import { alsKurzdatum, alsMonat } from '../format.js';
 import { beurteileFortschritt, formuliereFortschritt } from '../fortschrittssatz.js';
-import { baueKalender } from '../kalenderbild.js';
+import { baueJahresansicht } from '../jahresansicht.js';
 import { ladeKatalog } from '../katalog.js';
 import { ladeHistorie } from '../laufend.js';
 import { beiNeuemTag } from '../neuertag.js';
@@ -31,7 +31,7 @@ const SEITEN = [
 export function zeige(ort) {
   ort.innerHTML = '<header class="kopf"><h1>Statistik</h1></header><div id="statistik"></div>';
   const bereich = ort.querySelector('#statistik');
-  const gemerkt = {}; // Gewähltes Jahr und gewählter Tag im Kalender
+  const gemerkt = {}; // Gewähltes Jahr, gewählter Tag und gewählte Ansicht
 
   const lade = () => Promise.all([ladeWochen(), ladeHistorie(), ladeProgramm(), ladeKatalog(), alle('tests'), ladeLevelups()])
     .then(([wochen, historie, programm, katalog, tests, levelups]) => {
@@ -39,14 +39,14 @@ export function zeige(ort) {
       bereich.innerHTML = `
         ${zeichneSatz(beurteileFortschritt({ historie, katalog, zeitraeume: wochen.zeitraeume, levelups, heute: wochen.heute }))}
         ${zeichneZahlen(wochen, historie, katalog)}
-        <section class="abschnitt" id="jahreskalender" aria-label="Jahreskalender"></section>
+        <section class="abschnitt" id="jahreskalender" aria-label="Dein Jahr"></section>
         <h2 class="abschnitt">Letzter Rückblick</h2>
         ${zeichneRueckblick(historie, wochen.heute, katalog)}
         <h2 class="abschnitt">Mehr dazu</h2>
         <ul class="ergebnisse">${SEITEN.map(([ziel, name, zusatz]) => linkzeile(ziel, name, zusatz, 'Öffnen')).join('')}</ul>
         ${zeichneTest(programm, ordneTests(tests))}`;
       teileInBereiche(bereich);
-      baueKalender(bereich.querySelector('#jahreskalender'), wochen, programm.plan, gemerkt);
+      baueJahresansicht(bereich.querySelector('#jahreskalender'), wochen, programm.plan, gemerkt);
     }).catch((fehler) => {
       bereich.textContent = `Die Statistik lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
     });

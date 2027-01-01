@@ -15,9 +15,9 @@
   transition: transform 150ms ease-out;
 }
 
-/* Zeit um: Der Bildschirm leuchtet in 3 Sekunden dreimal rot auf und bleibt danach ruhig rot. Die Schrift wechselt mit.
-   Höchstens 3 Wechsel pro Sekunde, schnelleres Blinken kann Anfälle auslösen. */
-:root:has(.blinkt-ende) {
+/* Zeit um, wenn das Gerät kein Licht zeigen kann (sonst siehe zeitlicht.js): Der Bildschirm leuchtet in 3 Sekunden dreimal rot auf
+   und bleibt danach ruhig rot. Die Schrift wechselt mit. Höchstens 3 Wechsel pro Sekunde, schnelleres Blinken kann Anfälle auslösen. */
+:root[data-licht-fehlt]:has(.blinkt-ende) {
   animation: zeit-um 3s ease-out;
 }
 
@@ -76,14 +76,73 @@
   }
 }
 
+/* Monat und Jahr: Die Teile erscheinen nacheinander, wenn eine Ansicht dran ist. */
+.erscheint {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.erscheint-seitlich {
+  transform-origin: 0 50%;
+}
+
+.erscheint-von-unten {
+  transform-origin: 50% 100%;
+}
+
+.neu .erscheint {
+  animation: teil-erscheint 500ms cubic-bezier(0.3, 1.3, 0.5, 1) calc(var(--stelle, 0) * 18ms) backwards;
+}
+
+.erscheint-gedreht {
+  transform-origin: var(--mitte);
+}
+
+.neu .erscheint-gedreht {
+  animation: bahn-erscheint 1s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--stelle, 0) * 70ms) backwards;
+}
+
+@keyframes teil-erscheint {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+
+@keyframes bahn-erscheint {
+  from {
+    opacity: 0;
+    transform: rotate(-70deg);
+  }
+}
+
+/* Feuerwerk: Die Schrift kommt mit den ersten Raketen, die Knöpfe danach. */
+.feuerwerk:not(.fertig) .feuer-text {
+  animation: erscheint 500ms ease-out 1100ms backwards;
+}
+
+.feuer-knoepfe {
+  animation: erscheint 500ms ease-out;
+}
+
+@keyframes erscheint {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* Ohne Aufleuchten wird der Bildschirm mit einem Wechsel rot. */
-  :root:has(.blinkt-ende) {
+  :root[data-licht-fehlt]:has(.blinkt-ende) {
     animation: none;
   }
 
   .levelup-stufe,
-  .levelup-pfeil {
+  .levelup-pfeil,
+  .neu .erscheint,
+  .neu .erscheint-gedreht,
+  .feuerwerk:not(.fertig) .feuer-text,
+  .feuer-knoepfe {
     animation: none;
   }
 

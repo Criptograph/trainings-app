@@ -10,13 +10,26 @@
   --akzent: #1D5470;
   --text-auf-akzent: #FFFFFF;
   --kurve: var(--akzent); /* Linien in der Statistik. Ohne eigenen Wert gilt der Akzent des gewählten Designs. */
+  --spur: #C3CED6; /* der leere Teil der Uhr */
+  --arbeit: var(--akzent); /* Fläche, wenn beim Hochintensitätssatz trainiert wird */
+  --text-auf-arbeit: var(--text-auf-akzent);
+
+  /* Verlauf für Uhr, Monat und Jahr: von Rosé über Violett zu Blau. Nie Rot und nie Gold. */
+  --verlauf-1: #C93B86;
+  --verlauf-2: #6A45E0;
+  --verlauf-3: #2F6FDB;
   --abdunklung: #17252E; /* hinter Rückfragen */
   --schatten: #BCC8D0;
 
   /* Feste Bedeutungen: nur für „Zeit um“ und nur für „Superwoche“ verwenden. */
   --zeit-um: #C62828;
-  --zeit-um-ruhig: #8E2323; /* so bleibt der Bildschirm nach dem Aufleuchten */
+  --zeit-um-ruhig: #8E2323; /* so bleibt der Bildschirm nach dem Aufleuchten, wenn das Gerät kein Licht zeigen kann */
   --text-auf-zeit-um: #FFFFFF;
+
+  /* Grund hinter Countdown, „Zeit um“ und Feuerwerk, in jedem Design gleich */
+  --licht-grund: #0B0B10;
+  --text-auf-licht: #FFFFFF;
+  --superwoche-auf-licht: #F5C542;
   --superwoche: #8A6100;
 
   --schrift: system-ui, -apple-system, sans-serif;

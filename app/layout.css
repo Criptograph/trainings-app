@@ -30,6 +30,7 @@ html {
 
 body {
   --leiste: 64px;
+  --huegel: 20px;
   margin: 0;
   color: var(--text);
   font: 17px/1.45 var(--schrift);
@@ -50,6 +51,11 @@ body::before {
   background: var(--grund);
 }
 
+/* Im Training reichen Uhr und Licht bis ganz nach oben. */
+:root:has(.anzeige) body::before {
+  background: none;
+}
+
 /* Was das Design hinter alle Bildschirme legt, zum Beispiel Schneefall. Darauf lässt sich nicht tippen.
    Die Übungsauswahl verdeckt alles und hat deshalb eine eigene. */
 .kulisse {
@@ -58,6 +64,25 @@ body::before {
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+}
+
+/* Uhr und Licht hinter Training und Test, über der Kulisse. Der Innenabstand sagt uhrbild.js, was das iPhone am Rand braucht. */
+.uhrbild {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  pointer-events: none;
+}
+
+.uhrbild > *,
+.uhrbild svg,
+.uhrbild canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 :focus-visible {
@@ -134,18 +159,49 @@ p {
   height: 26px;
 }
 
-/* Navigation unten */
+/* Navigation unten: Die Leiste wölbt sich unter dem gewählten Reiter wie ein Hügel und hebt sein Symbol an.
+   Der Hügel ragt --huegel weit über die Leiste hinaus. Ohne gewählten Reiter ist sie flach. */
 .navigation {
   position: fixed;
   inset: auto 0 0;
   display: flex;
   justify-content: center;
   padding: 0 8px env(safe-area-inset-bottom);
+  isolation: isolate;
+}
+
+.leiste-form {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--huegel) - 2px) 0 0;
+  overflow: hidden;
+  filter: drop-shadow(0 -1px 0 var(--linie));
+}
+
+.leiste-form::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--huegel) + 8px) 0 0;
   background: var(--flaeche);
-  border-top: 1px solid var(--linie);
+}
+
+.leiste-form svg {
+  position: absolute;
+  top: 2px;
+  left: -110px;
+  width: 220px;
+  height: 32px;
+  fill: var(--flaeche);
+  transform: translate(var(--hier, 50vw), 34px);
+  transition: transform 420ms cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+
+.navigation:has([aria-current]) .leiste-form svg {
+  transform: translateX(var(--hier, 50vw));
 }
 
 .navigation a {
+  position: relative;
   display: grid;
   flex: 1;
   place-items: center;
@@ -159,13 +215,39 @@ p {
 }
 
 .navigation a[aria-current] {
-  color: var(--akzent);
+  color: var(--text);
   font-weight: 700;
 }
 
-.navigation svg {
-  width: 24px;
-  height: 24px;
+.navigation a[aria-current] svg {
+  color: var(--akzent);
+  transform: translateY(-12px) scale(1.28);
+}
+
+.navigation a svg {
+  width: 26px;
+  height: 26px;
+  overflow: visible;
+  transition: transform 420ms cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+
+/* Die Welle aus Licht beim Antippen. Sie liegt über den Reitern und lässt jeden Tipp durch. */
+.navigation > :last-child:not(a) {
+  position: absolute;
+  inset: -60px 0 0;
+  pointer-events: none;
+}
+
+.navigation canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigation svg {
+    transition: none;
+  }
 }
 
 /* Knöpfe: groß genug für schwitzige Finger */
@@ -784,8 +866,37 @@ input[type='range'] {
   min-height: 190px;
   margin: 0 -20px 12px;
   padding: 12px 20px;
-  background: var(--flaeche);
   text-align: center;
+}
+
+.anzeige-mitte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+}
+
+/* Bogen und Doppelring: Uhrzeit und Lage stehen im Kreis, der den freien Platz füllt. */
+.anzeige-mitte[data-ring] {
+  flex: 1;
+  justify-content: center;
+  min-height: 170px;
+  max-height: 336px;
+}
+
+/* --radius misst uhrbild.js */
+.anzeige-mitte[data-ring] .anzeige-uhr {
+  margin: 0 0 4px;
+  font-size: clamp(44px, var(--radius, 150px) * 0.56, 84px);
+}
+
+.anzeige-mitte[data-ring] .anzeige-lage {
+  max-width: calc(var(--radius, 150px) * 1.6);
+  font-size: clamp(17px, var(--radius, 150px) * 0.145, 22px);
+}
+
+.anzeige-mitte[data-ring] .anzeige-rest {
+  max-width: calc(var(--radius, 150px) * 1.5);
 }
 
 .anzeige .leise {
@@ -821,9 +932,29 @@ input[type='range'] {
   margin: 4px 0 0;
 }
 
-.anzeige[data-zustand='training'] {
-  background: var(--akzent);
-  color: var(--text-auf-akzent);
+/* Jetzt anstrengen: Das ist auch von Weitem zu sehen. Beim Doppelring füllt uhrform.js die Mitte. */
+.anzeige[data-zustand='training']:not(:has([data-ring])) {
+  background: var(--arbeit);
+  color: var(--text-auf-arbeit);
+}
+
+.anzeige[data-zustand='training'] [data-ring] {
+  color: var(--text-auf-arbeit);
+}
+
+/* Ziffern: Die Zahl füllt sich von unten, --anteil kommt aus dem Bildschirm. */
+.anzeige-ziffern {
+  --voll: calc(14% + var(--anteil, 0) * 72%);
+  margin: 12px 0 8px;
+  font-size: clamp(76px, 27vw, 130px);
+}
+
+.anzeige:is([data-zustand='bereit'], [data-zustand='laeuft']) .anzeige-ziffern {
+  background: linear-gradient(to top, var(--verlauf-3), var(--verlauf-2) calc(var(--voll) * 0.6), var(--verlauf-1) var(--voll), color-mix(in srgb, var(--text) 52%, var(--hintergrund)) var(--voll));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
 }
 
 /* Übungspaar: Zwei Zahlenreihen brauchen Platz, die Uhr füllt den Rest. */
@@ -843,16 +974,33 @@ input[type='range'] {
   font-size: clamp(44px, 45cqh, 110px);
 }
 
-/* Rot heißt „Zeit um“ und kommt sonst nirgends vor. Der ganze Bildschirm ist rot, die Knöpfe bleiben deckend davor. */
-:root:has(.anzeige[data-zustand='um']) {
+/* Im Countdown und bei „Zeit um“ pulsiert das Licht hinter allem, in jedem Design auf fast schwarzem Grund. Die Knöpfe bleiben deckend davor.
+   Rot heißt „Zeit um“ und kommt sonst nirgends vor. */
+:root:has(.anzeige:is([data-zustand='um'], [data-zustand='vorlauf'])) {
+  --grund: var(--licht-grund);
+  --schrift-auf-grund: var(--text-auf-licht);
+}
+
+/* Kann das Gerät kein Licht zeigen, wird der Bildschirm rot, siehe animationen.css. */
+:root[data-licht-fehlt]:has(.anzeige[data-zustand='um']) {
   --grund: var(--zeit-um-ruhig);
   --schrift-auf-grund: var(--text-auf-zeit-um);
 }
 
-.anzeige[data-zustand='um'],
-:root:has(.anzeige[data-zustand='um']) .inhalt :is(h1, h2, .stelle, .kopf-knopf, .leise, .reihe-titel, .reihe-summe, .skala-frage) {
+:root:has(.anzeige:is([data-zustand='um'], [data-zustand='vorlauf'])) .kulisse {
+  visibility: hidden;
+}
+
+.anzeige:is([data-zustand='um'], [data-zustand='vorlauf']),
+:root:has(.anzeige:is([data-zustand='um'], [data-zustand='vorlauf'])) .inhalt :is(h1, h2, .stelle, .kopf-knopf, .leise, .reihe-titel, .reihe-summe, .skala-frage) {
   background: transparent;
   color: var(--schrift-auf-grund);
+  text-shadow: 0 0 10px var(--grund), 0 0 4px var(--grund);
+}
+
+/* Der Countdown ist die größte Zahl der App. */
+.anzeige[data-zustand='vorlauf'] .anzeige-uhr.anzeige-uhr {
+  font-size: clamp(90px, 40vw, 170px);
 }
 
 .anzeige[data-zustand='um'] .anzeige-lage {
@@ -866,6 +1014,13 @@ input[type='range'] {
 
 :is([data-bildschirm='training'], [data-bildschirm='testlauf']) .los-leiste .knopf-ruhig {
   background: var(--hintergrund);
+}
+
+/* Uhr und Licht reichen bis zum unteren Rand, deshalb ist die Leiste hier durchsichtig. Auf sehr kleinen Bildschirmen liegt sie über den Zahlen. */
+@media (min-height: 640px) {
+  .anzeige ~ .los-leiste {
+    background: none;
+  }
 }
 
 /* „Zurück“, „Anhalten“ und „Beenden“ in einer Reihe */
@@ -1392,6 +1547,99 @@ main p a {
   margin-top: auto;
 }
 
+/* Feuerwerk nach einem Block, auf demselben dunklen Grund wie das Licht im Training */
+.feuerwerk {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: var(--licht-grund);
+  color: var(--text-auf-licht);
+  text-align: center;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.feuer,
+.feuer > * {
+  position: absolute;
+  inset: 0;
+}
+
+.feuer canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.feuer-text,
+.feuer-knoepfe {
+  position: absolute;
+  left: max(20px, calc(50% - 220px));
+  right: max(20px, calc(50% - 220px));
+}
+
+.feuer-text {
+  top: min(46%, calc(100% - 400px));
+  text-shadow: 0 0 12px var(--licht-grund), 0 0 4px var(--licht-grund);
+}
+
+.feuer-text h2 {
+  margin: 0 0 6px;
+  font-size: 38px;
+  line-height: 1.1;
+}
+
+.feuer-text p {
+  margin: 0 0 4px;
+  font-size: 19px;
+}
+
+.feuerwerk .leise {
+  color: inherit;
+  opacity: 0.86;
+}
+
+.feuer-knoepfe {
+  display: grid;
+  gap: 10px;
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+}
+
+.feuer-knoepfe p {
+  margin: 0;
+}
+
+.feuer-knoepfe .knopf,
+.frage .feuer-knoepfe .knopf:last-of-type {
+  min-height: 56px;
+  margin: 0;
+  border: 2px solid var(--text-auf-licht);
+  background: var(--text-auf-licht);
+  color: var(--licht-grund);
+}
+
+.feuer-knoepfe .knopf-ruhig,
+.frage .feuer-knoepfe .knopf-ruhig:last-of-type {
+  background: var(--licht-grund);
+  color: var(--text-auf-licht);
+}
+
+.feuer-spaeter {
+  min-height: 48px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 17px/1.3 var(--schrift);
+}
+
+.feuerwerk:not(.fertig) .feuer-knoepfe {
+  display: none;
+}
+
 .dauer-felder {
   display: flex;
   flex-wrap: wrap;
@@ -1455,7 +1703,27 @@ main p a {
 [data-bildschirm]:not([data-bildschirm='training'], [data-bildschirm='testlauf']) .meldungen:not(:empty) ~ .inhalt::after {
   content: '';
   display: block;
-  height: 132px;
+  height: 154px;
+}
+
+/* iPhone: Über der Leiste bleibt Platz für ihren Hügel. Im Training gibt es keine Leiste.
+   Neben dem Hügel beginnt sie 6 Pixel tiefer. Die Schatten füllen diesen Streifen, damit dort nichts durchscheint. */
+@media (max-width: 999.98px) {
+  [data-bildschirm]:not([data-bildschirm='training'], [data-bildschirm='testlauf']) .inhalt .los-leiste {
+    box-shadow: 0 6px var(--grund);
+  }
+
+  [data-bildschirm]:not([data-bildschirm='training'], [data-bildschirm='testlauf']) .meldung:last-child {
+    box-shadow: 0 6px var(--flaeche);
+  }
+
+  .meldungen:has(~ .navigation [aria-current]) .meldung:last-child {
+    padding-bottom: calc(var(--huegel) + 14px);
+  }
+
+  .meldungen:not(:empty) ~ .navigation {
+    z-index: 1;
+  }
 }
 
 /* Hinweis, während eine Datei ins Fenster gezogen wird */
@@ -1917,6 +2185,150 @@ h2.abschnitt {
   opacity: calc(var(--staerke) * 0.45);
 }
 
+/* Ansichten zum Durchwischen, mit Punkten darunter */
+.seiten {
+  display: flex;
+  margin: 0 -20px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.seiten::-webkit-scrollbar {
+  display: none;
+}
+
+.seite {
+  display: grid;
+  flex: none;
+  align-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 20px;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  touch-action: manipulation;
+}
+
+.seite[data-seite='kalender'] {
+  align-content: start;
+}
+
+.seite > svg {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  font-family: var(--schrift);
+}
+
+.punkte {
+  display: flex;
+  justify-content: center;
+}
+
+.punkte button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.punkte button::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--text-leise);
+  opacity: 0.55;
+}
+
+.punkte button[aria-pressed='true']::before {
+  width: 22px;
+  background: var(--akzent);
+  opacity: 1;
+}
+
+#monat .tag-inhalt {
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+#monat .tag-inhalt p {
+  margin: 0 0 4px;
+}
+
+#monat .tag-inhalt .ergebnisse {
+  text-align: left;
+}
+
+#monat .kopf-knopf:disabled {
+  visibility: hidden;
+}
+
+/* Jahresrückblick: Karten, in jedem Design dunkel mit heller Schrift */
+.jahreskarte {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  height: 460px;
+  margin: 0 auto;
+  padding: 20px 24px 26px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--oben) 48%, var(--licht-grund)), color-mix(in srgb, var(--unten) 48%, var(--licht-grund)));
+  color: var(--text-auf-licht);
+}
+
+.jahreskarte svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+
+.jahreskarte p {
+  position: relative;
+  margin: 10px 0 0;
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.jahreskarte .jahreskarte-zahl,
+.jahreskarte .jahreskarte-wort {
+  font: 700 96px/0.95 var(--schrift-titel);
+  font-variant-numeric: tabular-nums;
+}
+
+.jahreskarte .jahreskarte-wort {
+  font-size: clamp(40px, 13vw, 56px);
+}
+
+.jahreskarte-stand {
+  display: flex;
+  gap: 5px;
+  margin-bottom: auto;
+}
+
+.jahreskarte-stand i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.3;
+}
+
+.jahreskarte-stand [data-da] {
+  opacity: 1;
+}
+
 /* Jahreskalender */
 .jahr-kopf {
   display: flex;
@@ -2264,7 +2676,11 @@ button.tag {
 @media (max-width: 999.98px) {
   [data-bildschirm='start'] {
     --bild-oben: calc(env(safe-area-inset-top) + 116px);
-    --bild-unten: calc(env(safe-area-inset-bottom) + var(--leiste) + 176px);
+    --bild-unten: calc(env(safe-area-inset-bottom) + var(--leiste) + 186px);
+  }
+
+  [data-bildschirm='start'] .inhalt {
+    padding-bottom: calc(env(safe-area-inset-bottom) + var(--leiste) + var(--huegel) + 14px);
   }
 
   [data-bildschirm='start']::before {
@@ -2307,7 +2723,7 @@ button.tag {
 
   .start-unten::before {
     top: -16px;
-    bottom: calc(-24px - var(--leiste) - env(safe-area-inset-bottom));
+    bottom: calc(-14px - var(--huegel) - var(--leiste) - env(safe-area-inset-bottom));
     background: linear-gradient(transparent, color-mix(in srgb, var(--hintergrund) 88%, transparent) 40px);
   }
 }
@@ -2328,8 +2744,16 @@ button.tag {
     gap: 4px;
     width: var(--seite);
     padding: 20px 12px;
-    border-top: 0;
+    background: var(--flaeche);
     border-right: 1px solid var(--linie);
+  }
+
+  .leiste-form {
+    display: none;
+  }
+
+  .navigation > :last-child:not(a) {
+    inset: 0;
   }
 
   .navigation a {
@@ -2346,6 +2770,10 @@ button.tag {
 
   .navigation a[aria-current] {
     background: var(--hintergrund);
+  }
+
+  .navigation a[aria-current] svg {
+    transform: none;
   }
 
   .inhalt {
@@ -2482,6 +2910,26 @@ button.tag {
   #verlauf {
     grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
     column-gap: 28px;
+  }
+
+  /* Der Monat links, daneben, was am gewählten Tag war */
+  #monat {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 480px) minmax(0, 420px);
+    column-gap: 48px;
+    margin-bottom: 20px;
+  }
+
+  #monat > * {
+    grid-column: 1;
+  }
+
+  #monat .tag-inhalt {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+    align-self: center;
+    text-align: left;
   }
 
   /* Fun Facts: Die Liste ist lang, deshalb läuft sie selbst in zwei Spalten. */

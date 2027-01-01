@@ -1,6 +1,6 @@
 // Licht aus kleinen Sternen: Die Farbe wandert von Rosé über Violett zu Eisblau, bei einer Superwoche ist sie golden.
 // Beim Öffnen steigt es hinter dem Startknopf bis zur Mitte des Bildschirms auf. Nach 2,5 Sekunden ist es still.
-// Beim Drücken läuft eine Welle vom Knopf bis zur Mitte des Nachbarn. Nach 0,7 Sekunden ist sie vorbei.
+// Beim Eintragen einer Zahl läuft eine Welle um den Knopf. Nach 0,7 Sekunden ist sie vorbei.
 import { baueMaler } from './webgl.js';
 
 export const AUFSTIEG_SEKUNDEN = 2.65;

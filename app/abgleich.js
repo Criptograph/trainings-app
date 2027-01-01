@@ -47,7 +47,7 @@ export function liesDatei(text) {
   } catch {
     throw new Error('Die Datei ist beschädigt. Es wurde nichts übernommen.');
   }
-  if (datei?.app !== APP) throw new Error('Diese Datei gehört nicht zur Trainings-App.');
+  if (datei?.app !== APP) throw new Error('Diese Datei gehört nicht zu CaliWoods.');
   if (datei.format > FORMAT) {
     throw new Error('Diese Datei stammt aus einer neueren Version. Aktualisiere zuerst die App auf diesem Gerät.');
   }

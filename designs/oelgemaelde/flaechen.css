@@ -17,11 +17,6 @@
   border-top-color: var(--linie-fein);
 }
 
-.navigation {
-  background: none;
-  border-color: transparent;
-}
-
 .meldung {
   border-top-color: var(--linie-fein);
 }
@@ -54,15 +49,13 @@
   font-weight: 700;
 }
 
-/* Training: Das Gemälde liegt hinter der Uhr. Beim Hochintensitätssatz wird die Fläche beim Trainieren deutlich heller und blau. */
-.anzeige:not([data-zustand='um']) {
-  background: none;
+/* Training: Das Gemälde liegt hinter der Uhr. */
+.anzeige:not([data-zustand='um'], [data-zustand='vorlauf']) {
   text-shadow: 0 0 4px var(--hintergrund), 0 0 12px var(--hintergrund), 0 0 26px var(--hintergrund);
 }
 
-.anzeige[data-zustand='training'] {
-  background: color-mix(in srgb, var(--arbeit) 88%, transparent);
-  color: var(--text);
+.anzeige[data-zustand='training'],
+.takt [data-an] {
   text-shadow: none;
 }
 
@@ -78,8 +71,3 @@
   color: var(--text);
 }
 
-@media (min-width: 1000px) {
-  .navigation {
-    border-right-color: var(--linie-fein);
-  }
-}

@@ -1,4 +1,5 @@
-// Alle Kalenderwochen mit Trainings, Bonus, Krankheit und Urlaub (Konzept, Kapitel 9.1 und 9.6). Antippen öffnet zum Ändern.
+// Dein Monat als Bild, darunter alle Kalenderwochen mit Trainings, Bonus, Krankheit und Urlaub (Konzept, Kapitel 9.1 und 9.6).
+// Antippen öffnet zum Ändern. Hinter der Adresse kann ein Monat stehen: „#/verlauf/2026-12“
 import { ladeLevelups } from '../archiv.js';
 import { trainierteSekunden } from '../auswertung.js';
 import { teileInBereiche } from '../bereiche.js';
@@ -12,9 +13,11 @@ import { ladeKatalog } from '../katalog.js';
 import { ladeHistorie } from '../laufend.js';
 import { schliesseMeldung } from '../meldung.js';
 import { methoden } from '../methoden.js';
+import { baueMonatsansicht, ZULETZT } from '../monatsansicht.js';
 import { beiNeuemTag } from '../neuertag.js';
 import { ladeProgramm } from '../programm.js';
 import { stelleRueckblickZusammen } from '../rueckblick.js';
+import { liesEinstellung } from '../speicher.js';
 import { ueberTageslimit, zaehltVoll } from '../streak.js';
 import { ladeWochen } from '../wochen.js';
 import { SUPERWOCHE } from '../wochenanzeige.js';
@@ -22,17 +25,23 @@ import { beschreibeErgebnis } from '../wochentext.js';
 import { zeitraumArten } from '../zeitraum.js';
 import { beschreibeMenge } from '../zusammenfassung.js';
 
-export function zeige(ort) {
+export function zeige(ort, angabe) {
   ort.innerHTML = '<header class="kopf"><h1>Verlauf</h1></header><div id="verlauf"></div>';
   const bereich = ort.querySelector('#verlauf');
   let stand;
+  const gemerkt = { monat: angabe }; // Gewählter Monat, Tag und gewählte Ansicht
 
-  const lade = () => Promise.all([ladeWochen(), ladeHistorie(), ladeProgramm(), ladeKatalog(), bearbeitungen.alle(), ladeLevelups()])
-    .then(([wochen, ...angaben]) => {
-      stand = wochen;
-      bereich.innerHTML = zeichne(wochen, ...angaben);
-      teileInBereiche(bereich);
-    })
+  const lade = () => Promise.all([
+    liesEinstellung(ZULETZT), ladeWochen(), ladeHistorie(), ladeProgramm(), ladeKatalog(), bearbeitungen.alle(), ladeLevelups(),
+  ]).then(([ansicht, wochen, ...angaben]) => {
+    if (!bereich.isConnected) return;
+    stand = wochen;
+    gemerkt.ansicht ??= ansicht;
+    bereich.innerHTML = zeichne(wochen, ...angaben);
+    teileInBereiche(bereich);
+    const monat = bereich.querySelector('#monat');
+    if (monat) baueMonatsansicht(monat, wochen, angaben[1].plan, gemerkt);
+  })
     .catch((fehler) => {
       bereich.textContent = `Der Verlauf lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
     });
@@ -108,6 +117,7 @@ function zeichne(stand, historie, { lage, plan, wiederholungen }, katalog, offen
   const liste = (zeilen) => (zeilen.length > 0 ? `<ul class="ergebnisse">${zeilen.join('')}</ul>` : '');
 
   return `
+    ${historie.length + alleBonus.length > 0 ? '<section id="monat" aria-label="Dein Monat"></section>' : ''}
     ${lage === 'ohne-plan' ? '' : '<a class="knopf knopf-ruhig" href="#/nachtragen">Training nachtragen</a>'}
     ${nachtraege.length > 0 ? `
       <h2 class="block">Noch nicht gespeichert</h2>

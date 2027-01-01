@@ -4,7 +4,7 @@
 // Deshalb stimmt er auch, wenn das iPhone gesperrt oder die App geschlossen war.
 import { methoden } from './methoden.js';
 
-const VORLAUF_SEKUNDEN = 5;
+export const VORLAUF_SEKUNDEN = 5;
 const TAKT_FRIST_MS = 1000; // Ältere Takte werden nicht nachgeholt.
 
 // start: Uhrzeit, zu der 0:00 war. Im Vorlauf liegt sie in der Zukunft.

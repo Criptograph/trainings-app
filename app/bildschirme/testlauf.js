@@ -14,7 +14,7 @@ import {
   versucheDer, weiter, zeichenImStufentest, zurueck,
 } from '../testablauf.js';
 import {
-  beschreibeLauf, zeichneAbschluss, zeichneBereit, zeichneEingabe, zeichneFeldstation, zeichneFertig, zeichneLauf, zeichnePulsFertig,
+  anteilVon, beschreibeLauf, TEST_UHR, zeichneAbschluss, zeichneBereit, zeichneEingabe, zeichneFeldstation, zeichneFertig, zeichneLauf, zeichnePulsFertig,
 } from '../testanzeige.js';
 import { frageTestabbruch, frageUngueltig, frageVersuch } from '../testfragen.js';
 import { bereiteEreignisVor } from '../funddaten.js';
@@ -22,6 +22,7 @@ import { MESSGROESSEN, nenneTermin, stationVon } from '../testkatalog.js';
 import { laufenderTermin, merkeTermin, schliesseTerminAb } from '../testlaufend.js';
 import { signal, vergangen } from '../timer.js';
 import { spieleTon, tonkontext, weckeTon } from '../ton.js';
+import { baueUhr } from '../uhrbild.js';
 import { bildschirmFrei } from '../wach.js';
 
 const PRUEFUNG_MS = 100;
@@ -53,6 +54,7 @@ function baueAuf(ort, geladener, stammdaten) {
   const jetzigerStand = () => termin.timer && vergangen(termin.timer, Date.now());
   let bisher = jetzigerStand(); // Stand der letzten Prüfung in Millisekunden, damit jeder Ton nur einmal kommt
 
+  const bildUhr = baueUhr(ort, TEST_UHR);
   const finde = (auswahl) => ort.querySelector(auswahl);
   const setze = (auswahl, wert) => {
     const element = finde(auswahl);
@@ -96,6 +98,8 @@ function baueAuf(ort, geladener, stammdaten) {
     ort.innerHTML = kopf() + inhalte[lage]();
     schalteMetronom();
     aktualisiere();
+    bildUhr.miss();
+    zeigeLicht();
     window.scrollTo(0, 0);
   }
 
@@ -137,6 +141,7 @@ function baueAuf(ort, geladener, stammdaten) {
       setze('.anzeige-lage', text);
       setze('.anzeige-rest', rest);
       if (finde('.anzeige').dataset.zustand !== zustand) finde('.anzeige').dataset.zustand = zustand;
+      finde('.anzeige').style.setProperty('--anteil', anteilVon(termin, jetzigerStand() / 1000).toFixed(3));
       verstecke('#ton-hinweis', !angaben().takt || tonkontext()?.state === 'running');
       if (angaben().art === 'stufentest' && zustand !== 'vorlauf') {
         verstecke('#puls', !puls);
@@ -163,8 +168,14 @@ function baueAuf(ort, geladener, stammdaten) {
     return { dauer: hoechstens ?? Infinity, takte: [] };
   }
 
+  function zeigeLicht() {
+    const laeuft = lageVon(termin) === 'laeuft';
+    bildUhr.zeige(laeuft ? { zustand: finde('.anzeige').dataset.zustand, start: termin.timer.start, dauer: angaben().dauer } : { zustand: 'aus' });
+  }
+
   function pruefe() {
     aktualisiere();
+    zeigeLicht();
     if (lageVon(termin) !== 'laeuft') return;
     const jetzt = jetzigerStand();
     const ton = signal(zeichen(), bisher, jetzt);
@@ -334,6 +345,7 @@ function baueAuf(ort, geladener, stammdaten) {
 
   return () => {
     clearInterval(uhr);
+    bildUhr.raeumeAuf();
     metronom?.halte();
     metronom = undefined;
     ort.removeEventListener('click', beimTippen);

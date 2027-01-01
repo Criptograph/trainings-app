@@ -66,12 +66,22 @@ function markiereReiter(id) {
     if (link.dataset.id === id) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
+  rueckeHuegel();
 }
 
+// Der Hügel der Leiste steht unter dem gewählten Reiter. Ohne gewählten Reiter bleibt er, wo er war, und sinkt ein.
+function rueckeHuegel() {
+  const gewaehlter = document.querySelector('#navigation [aria-current]');
+  if (!gewaehlter?.offsetWidth) return; // Im Training ist die Navigation ausgeblendet.
+  document.querySelector('.leiste-form').style.setProperty('--hier', `${gewaehlter.offsetLeft + gewaehlter.offsetWidth / 2}px`);
+}
+
+const LEISTE = '<span class="leiste-form" aria-hidden="true"><svg viewBox="0 0 220 32"><path d="M0 26C52 26 58 0 110 0S168 26 220 26V32H0z"/></svg></span>';
+
 function zeichneReiter() {
-  document.getElementById('navigation').innerHTML = reiter
+  document.getElementById('navigation').innerHTML = LEISTE + reiter
     .map(({ id, name, symbol }) => `<a href="#/${id}" data-id="${id}">${bild(symbol)}<span>${name}</span></a>`)
-    .join('');
+    .join('') + bild('leistenlicht');
   markiereReiter(liesAdresse().id);
 }
 
@@ -88,6 +98,7 @@ function zeigeBildschirm() {
 
 export function starteNavigation() {
   zeichneReiter();
+  new ResizeObserver(rueckeHuegel).observe(document.getElementById('navigation'));
   window.addEventListener('design-gewechselt', zeichneReiter);
   window.addEventListener('hashchange', () => {
     zeigeBildschirm();

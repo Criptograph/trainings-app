@@ -70,13 +70,13 @@ for (const design of fassungen) {
   });
 
   test(`${design.name}: Text ist überall gut lesbar, mindestens 4,5 : 1`, () => {
-    const farben = farbenVon(design);
     const paare = [
       ...['text', 'text-leise', 'akzent', 'superwoche'].flatMap((rolle) => [[rolle, 'hintergrund'], [rolle, 'flaeche']]),
       ['text-auf-akzent', 'akzent'], ['text-auf-zeit-um', 'zeit-um'], ['text-auf-zeit-um', 'zeit-um-ruhig'],
+      ['text-auf-arbeit', 'arbeit'], ['text-auf-licht', 'licht-grund'], ['superwoche-auf-licht', 'licht-grund'],
     ];
     for (const [vorne, hinten] of paare) {
-      const wert = kontrast(farben[vorne], farben[hinten]);
+      const wert = kontrast(farbeFuer(design, vorne), farbeFuer(design, hinten));
       assert.ok(wert >= 4.5, `${vorne} auf ${hinten}: ${wert.toFixed(2)}`);
     }
   });
@@ -91,10 +91,12 @@ for (const design of fassungen) {
     const farben = Object.entries(farbenVon(design));
     for (const rolle of ['zeit-um', 'superwoche']) {
       const wert = farbenVon(design)[rolle];
-      assert.deepEqual(farben.filter(([, anderer]) => anderer === wert).map(([name]) => name), [rolle]);
+      // Auf dem dunklen Grund des Rückblicks ist Gold in jedem Design gleich hell, auch im hellen.
+      const eigene = (name) => name === rolle || name === `${rolle}-auf-licht`;
+      assert.deepEqual(farben.filter(([name, anderer]) => anderer === wert && !eigene(name)), []);
       const ordner = new URL(`designs/${design.id}/`, ORDNER);
       const treffer = readdirSync(ordner).filter((name) => /\.(js|css)$/.test(name))
-        .flatMap((name) => readFileSync(new URL(name, ordner), 'utf8').toUpperCase().split(wert).slice(1));
+        .flatMap((name) => readFileSync(new URL(name, ordner), 'utf8').replace(/--superwoche-auf-licht: .*/, '').toUpperCase().split(wert).slice(1));
       assert.ok(treffer.length <= 1, `${wert} steht mehrfach im Design, statt über die Rolle zu kommen`);
     }
   });
@@ -189,9 +191,9 @@ test('die dunkle Fassung ist wirklich dunkel und sagt das auch dem Browser', () 
   }
 });
 
-test('„Zeit um“ leuchtet in 3 Sekunden genau dreimal auf, und die Schrift wechselt immer mit', () => {
+test('Ohne Licht leuchtet „Zeit um“ in 3 Sekunden genau dreimal rot auf, und die Schrift wechselt immer mit', () => {
   const css = lies('designs/standard/animationen.css');
-  assert.match(css, /:root:has\(\.blinkt-ende\) \{\s*animation: zeit-um 3s [\w-]+;/);
+  assert.match(css, /:root\[data-licht-fehlt\]:has\(\.blinkt-ende\) \{\s*animation: zeit-um 3s [\w-]+;/);
   const bilder = css.match(/@keyframes zeit-um \{([\s\S]*?)\n\}/)[1];
   const [ruhe, rot] = [...bilder.matchAll(/([\d%,\s]+)\{([^}]*)\}/g)].map(([, stellen, regeln]) => ({ stellen: stellen.match(/\d+/g).map(Number), regeln }));
   assert.match(ruhe.regeln, /--grund: var\(--hintergrund\);\s*--schrift-auf-grund: var\(--text\);/);
@@ -200,9 +202,16 @@ test('„Zeit um“ leuchtet in 3 Sekunden genau dreimal auf, und die Schrift we
   assert.equal(folge.filter((art, stelle) => art === 'rot' && folge[stelle - 1] === 'ruhe').length, 3);
 });
 
+// Schnelleres Blinken kann Anfälle auslösen (Konzept, Kapitel 8.2).
+test('das Licht wird höchstens dreimal pro Sekunde hell, und jedes Licht steht still, wenn Bewegung reduziert ist', () => {
+  const schlag = Number(lies('designs/standard/zeitlicht.js').match(/const float SCHLAG = ([\d.]+);/)[1]);
+  assert.ok(3 / schlag <= 3, `${3 / schlag} Schläge pro Sekunde`); // Der Herzschlag hat zwei, das Echo drei helle Stellen je Schlag.
+  assert.match(lies('designs/standard/leuchte.js'), /prefers-reduced-motion: reduce/);
+});
+
 test('„Zeit um“ kommt ohne Aufleuchten aus, wenn Bewegung reduziert ist, und kein Design ändert das Zeichen', () => {
   const [, reduziert] = lies('designs/standard/animationen.css').split('@media (prefers-reduced-motion: reduce)');
-  assert.match(reduziert, /:root:has\(\.blinkt-ende\) \{\s*animation: none;/);
+  assert.match(reduziert, /:root\[data-licht-fehlt\]:has\(\.blinkt-ende\) \{\s*animation: none;/);
   for (const pfad of designs.flatMap(({ stile = [], dunkel = [] }) => [...stile, ...dunkel]).filter((name) => !name.startsWith('standard/animationen'))) {
     assert.doesNotMatch(lies(`designs/${pfad}`), /@keyframes zeit-um|blinkt-ende/, pfad);
   }
