@@ -62,8 +62,7 @@
 .auswahl ul,
 .gesamt,
 .einheit,
-.test,
-.anzeige:not([data-zustand='training'], [data-zustand='um']) {
+.test {
   background: color-mix(in srgb, var(--flaeche) 80%, transparent);
 }
 

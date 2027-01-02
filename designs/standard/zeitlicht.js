@@ -133,9 +133,13 @@ class Zeitlicht extends Leuchte {
     this.frische();
   }
 
-  // Ohne Grafikkarte leuchtet der Bildschirm rot wie früher, siehe animationen.css.
+  // Ohne Grafikkarte oder ohne Grafikspeicher leuchtet der Bildschirm rot wie früher, siehe animationen.css.
   fehlt() {
     document.documentElement.dataset.lichtFehlt = '';
+  }
+
+  geht() {
+    delete document.documentElement.dataset.lichtFehlt;
   }
 
   werte(ruhig) {

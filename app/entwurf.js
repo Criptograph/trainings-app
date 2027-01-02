@@ -47,5 +47,11 @@ export const bearbeitungen = entwurfsliste('bearbeitungen');
 // Tests, die gerade eingetragen werden: { datum, felder }, siehe bildschirme/testeintrag.js. Kennung: id des Tests
 export const testentwuerfe = entwurfsliste('testentwuerfe');
 
+// Einheiten, die gerade im persönlichen Plan geändert werden: { gruppen }, siehe bildschirme/planeinheit.js. Kennung: id der Einheit
+export const planentwuerfe = entwurfsliste('planentwuerfe');
+
+// Der Testaufbau, der gerade eingerichtet wird: { version, felder, stufen }, siehe bildschirme/testaufbau.js. Kennung: „aufbau“
+export const aufbauentwuerfe = entwurfsliste('aufbauentwuerfe');
+
 // Vorhersagen, die gerade geschrieben werden: { Feldname: Text }, siehe bildschirme/vorhersageeintrag.js. Kennung: „zyklus-2“
 export const vorhersageentwuerfe = entwurfsliste('vorhersageentwuerfe');

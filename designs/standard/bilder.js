@@ -62,8 +62,14 @@ const kurve = () => zweifarbig(
 const gehirn = () => zweifarbig(`${halbesHirn()}<g transform="matrix(-1 0 0 1 24 0)" opacity=".46">${halbesHirn()}</g>`);
 
 // Lichter aus kleinen Sternen. Jedes ist ein eigenes Element, das seine Datei erst lädt, wenn die App es zeigt.
-function leuchte(name, datei, angaben = {}) {
-  if (globalThis.customElements) import(`./${datei}`).catch((fehler) => console.warn('Ein Licht fehlt.', fehler));
+// fehlt: was geschieht, wenn sie sich nicht laden lässt
+function leuchte(name, datei, angaben = {}, fehlt = () => {}) {
+  if (globalThis.customElements) {
+    import(`./${datei}`).catch((fehler) => {
+      console.warn('Ein Licht fehlt.', fehler);
+      fehlt();
+    });
+  }
   return `<${name}${Object.entries(angaben).map(([art, wert]) => ` ${art}="${wert}"`).join('')}></${name}>`;
 }
 
@@ -77,7 +83,8 @@ export const bilder = {
   // Welle aus Licht, wenn der Nutzer einen Reiter der Leiste antippt
   leistenlicht: () => leuchte('leisten-licht', 'leistenlicht.js'),
   // Licht im Countdown und bei „Zeit um“. Was es gerade zeigt, steht in seinen Angaben, siehe app/uhrbild.js.
-  zeitlicht: () => leuchte('zeit-licht', 'zeitlicht.js'),
+  // Ohne seine Datei wird der Bildschirm bei „Zeit um“ rot, siehe animationen.css.
+  zeitlicht: () => leuchte('zeit-licht', 'zeitlicht.js', {}, () => { document.documentElement.dataset.lichtFehlt = ''; }),
   // Feuerwerk nach einem Block. block: 1 bis 4
   feuerwerk: ({ block }) => leuchte('block-feuerwerk', 'feuerwerk.js', { block }),
   symbolStart: turnringe,

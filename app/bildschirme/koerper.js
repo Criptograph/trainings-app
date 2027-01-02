@@ -12,7 +12,7 @@ import { gewichtsmittel, massreihen, monatsvergleich } from '../koerperstatistik
 import { baueKurve } from '../kurvenbild.js';
 import { ladeHistorie } from '../laufend.js';
 import {
-  beschreibeKoerpermass, beschreibeStammwert, beschreibeTageswert, MESSPUNKTE, STAMMFELDER, stammwertVon,
+  beschreibeKoerpermass, beschreibeStammwert, beschreibeTageswert, freierTag, MESSPUNKTE, STAMMFELDER, stammwertVon,
 } from '../messwerte.js';
 import {
   bearbeiteHubmessung, bearbeiteKoerpermass, bearbeiteRuhepuls, bearbeiteStammwert, bearbeiteTageswert,
@@ -60,7 +60,7 @@ export function zeige(ort) {
   const aktionen = {
     koerpergewicht: (id) => bearbeiteGewicht(finde('koerpergewicht', id), daten.koerpergewicht.toReversed(), heute, lade),
     stammdaten: (name) => bearbeiteStammwert(STAMMFELDER.find((feld) => feld.name === name), daten.stammdaten[0], lade),
-    tageswerte: (id) => bearbeiteTageswert(finde('tageswerte', id) ?? { datum: heute }, daten.tageswerte, heute, lade),
+    tageswerte: (id) => (id ? bearbeiteTageswert(finde('tageswerte', id), daten.tageswerte, heute, lade) : neuerTageswert()),
     ruhepuls: (id) => bearbeiteRuhepuls(finde('ruhepuls', id), daten.ruhepuls, heute, lade),
     koerpermasse: (id) => bearbeiteKoerpermass(finde('koerpermasse', id), heute, lade),
     hubmessungen: async (id) => {
@@ -69,6 +69,13 @@ export function zeige(ort) {
       if (uebung) await bearbeiteHubmessung(eintrag, { ...uebung, name: nenneUebung(uebung, katalog) }, heute, lade);
     },
   };
+
+  // Steht für heute schon etwas da, geht es um einen anderen Tag. Sonst würde der Eintrag von heute verschoben statt ein neuer angelegt.
+  function neuerTageswert() {
+    const datum = freierTag(daten.tageswerte, heute);
+    const hinweis = datum === heute ? undefined : 'Für heute steht schon etwas da. Ändern kannst du es in der Liste.';
+    return bearbeiteTageswert({ datum }, daten.tageswerte, heute, lade, hinweis);
+  }
 
   // Ohne Bausteine gilt die Messung für die ganze Übung, sonst nur für diese Variante.
   async function waehleUebung() {

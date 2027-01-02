@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   aendereDauer, aendereVariante, aendereWiederholungen, beschreibeAbweichung, beschreibeUmfang, entferneNachbrenner, entferneUebung, ergaenzeUebung,
-  fuegeGruppeHinzu, gesamtDauer, naechsteNachbrennerDauer, ordneAuswahl, tauscheUebung, verschiebeGruppe, verstelleDauer, weichtAb,
+  fuegeGruppeHinzu, gesamtDauer, gingeVerloren, naechsteNachbrennerDauer, ordneAuswahl, tauscheUebung, verschiebeGruppe, verstelleDauer, weichtAb,
 } from '../../app/einheit.js';
 
 const stufen = () => [
@@ -266,4 +266,14 @@ test('zurück auf die Bausteine aus dem Plan ist keine Abweichung mehr', () => {
   const geaendert = aendereVariante(stufen(), 0, 0, 'a-5kg');
   assert.equal(weichtAb(stufen(), geaendert), true);
   assert.equal(weichtAb(stufen(), aendereVariante(geaendert, 0, 0, 'a')), false);
+});
+
+test('eine angefangene freie Einheit geht nur verloren, wenn wirklich etwas anderes kommt', () => {
+  const eine = { methode: 'intervallsatz', gruppen: [{ dauerSekunden: 540, uebungen: [{ varianteId: 'a' }] }] };
+  const andere = { methode: 'intervallsatz', gruppen: [{ dauerSekunden: 540, uebungen: [{ varianteId: 'b' }] }] };
+  assert.equal(gingeVerloren(undefined, andere), false);
+  assert.equal(gingeVerloren({ methode: 'zirkel', gruppen: [] }, andere), false, 'ohne Übungen');
+  assert.equal(gingeVerloren(eine, structuredClone(eine)), false, 'dieselbe Einheit');
+  assert.equal(gingeVerloren(eine, andere), true);
+  assert.equal(gingeVerloren({ ...eine, methode: 'supersatz' }, eine), true, 'andere Methode');
 });

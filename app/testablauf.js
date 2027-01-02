@@ -195,6 +195,11 @@ export function phaseImStufentest(sekunden) {
   return phase ? { name: phase.name, messgroesse: phase.messgroesse, rest: Math.ceil(phase.bis - sekunden) } : { name: 'fertig', rest: 0 };
 }
 
+// Geht es mit „Weiter“ zur nächsten Station? Vorher wäre die Uhr weg und der zweite Puls nicht mehr zu messen.
+// sekunden seit 0:00. Wer die zweite Zahl schon eingetragen hat, muss das Ende nicht abwarten.
+export const pulsIstDa = (termin, sekunden) => phaseImStufentest(sekunden).name === 'fertig'
+  || felderDer(termin).some(({ messgroesse, zellen }) => messgroesse === 'pulsNach60' && zellen[0].text.trim() !== '');
+
 // Zeitpunkte für die Töne. Wer eine Uhr abliest, muss nicht zählen.
 export const zeichenImStufentest = (messart) => ({
   dauer: ENDE,

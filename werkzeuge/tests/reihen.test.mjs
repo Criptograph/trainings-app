@@ -97,6 +97,16 @@ test('Zirkel mit gleichem Inhalt und gleicher Dauer bilden eine Reihe aus Runden
   assert.deepEqual(zirkelreihen([training(1, 'intervallsatz', [[['a/1', 5]]])]), []);
 });
 
+test('Zirkel zählen nach ihrer geplanten Dauer, ein paar Sekunden mehr trennen sie nicht', () => {
+  const zirkel = (nummer, geplant, trainiert) => {
+    const eines = training(nummer, 'zirkel', [[['a/1', 10, 10, 10]]]);
+    eines.tatsaechlich[0] = { dauerSekunden: geplant, trainiertSekunden: trainiert, uebungen: [{ varianteId: 'a/1', wiederholungen: 10 }] };
+    return eines;
+  };
+  const reihen = zirkelreihen([zirkel(4, 600, 1200), zirkel(3, 1200, 1201), zirkel(2, 1200, 1206), zirkel(1, 1200, 1202)]);
+  assert.deepEqual(reihen.map(({ sekunden, punkte }) => [sekunden, punkte.length]), [[1200, 3], [600, 1]]);
+});
+
 test('beim Hochintensitätssatz ist es eine Zahl für alle Runden, eine Wiederholung mehr hebt den Wert um eins', () => {
   const [{ punkte: [punkt] }] = trainingsreihen([training(1, 'hochintensitaet', [[['a/1', 9, 9, 9, 9, 9, 9, 9, 9]]])], katalog);
   assert.deepEqual([punkt.wert, punkt.wiederholung], [9, 1]);

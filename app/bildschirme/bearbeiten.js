@@ -166,6 +166,7 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
     return namen.length > 0 ? `Level-up: ${namen.join(' · ')}` : '';
   }
 
+  // „Speichern“ steht fest unter den Feldern statt in der mitlaufenden Leiste (Fehler in Safari, siehe testeintrag.js).
   function zeichneUebersicht() {
     bereich.innerHTML = `
       ${kopf(gespeichert ? 'Training' : 'Nachtragen', 'zurueck', 'Zurück zum Verlauf')}
@@ -196,12 +197,10 @@ function baueAuf(ort, { gespeichert, entwurf, programm, katalog, historie, gewic
             <p class="feld-breit" id="zuordnung-hinweis"></p>
             <label class="feld feld-breit">Notiz <textarea name="notiz" rows="3" maxlength="1000">${sicher(training.notiz)}</textarea></label>
           </div>
+          <p id="hindernis"></p>
+          <button class="knopf" type="button" id="speichern" data-aktion="speichern">Speichern</button>
           <button class="knopf knopf-ruhig" type="button" data-aktion="${gespeichert ? 'loeschen-training' : 'verwerfen'}">${gespeichert ? 'Training löschen' : 'Nachtrag verwerfen'}</button>
         </div>
-      </div>
-      <div class="los-leiste">
-        <p id="hindernis"></p>
-        <button class="knopf" type="button" id="speichern" data-aktion="speichern">Speichern</button>
       </div>`;
     aktualisiere();
   }

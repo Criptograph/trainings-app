@@ -54,6 +54,16 @@ export async function frageVerwerfen() {
   return antwort === 'verwerfen';
 }
 
+// umfang: Methode und Dauer der angefangenen Einheit. Antwort: true oder false
+export async function frageErsetzen(umfang) {
+  const antwort = await frage(`
+    <h2 id="frage-titel">Angefangene freie Einheit ersetzen?</h2>
+    <p>Du hast schon eine freie Einheit zusammengestellt (${sicher(umfang)}). Es gibt immer nur eine.</p>
+    <button class="knopf" type="button" data-antwort="">Behalten</button>
+    <button class="knopf knopf-ruhig" type="button" data-antwort="ersetzen">Ersetzen</button>`);
+  return antwort === 'ersetzen';
+}
+
 // Weicht das Training vom Plan ab (Konzept, Kapitel 3.3)? aenderungen: siehe beschreibeAbweichung() in einheit.js
 // Antwort: 'heute', 'immer' oder undefined
 export const frageNurHeute = ({ einheit, aenderungen }) => frage(`
@@ -115,13 +125,14 @@ export async function frageSpeichern({ moeglich = true } = {}) {
   return antwort === 'weiter' ? undefined : antwort;
 }
 
+// Die Überschrift ist ausgewählt, nicht das Feld: Wählt Safari es selbst aus, geht beim Antippen keine Tastatur mehr auf.
 // titel: wofür die Zahl gilt. Antwort: ganze Zahl oder undefined
 export async function frageZahl(titel, einheit = 'Wiederholungen') {
   const antwort = await frage(`
-    <h2 id="frage-titel">${sicher(titel)}</h2>
+    <h2 id="frage-titel" tabindex="-1" autofocus>${sicher(titel)}</h2>
     <form>
       <div class="dauer-felder">
-        <label><input name="zahl" type="number" inputmode="numeric" min="0" max="999" required autofocus> ${einheit}</label>
+        <label><input name="zahl" type="number" inputmode="numeric" min="0" max="999" required> ${einheit}</label>
       </div>
       <button class="knopf" type="submit">Eintragen</button>
       <button class="knopf knopf-ruhig" type="button" data-antwort="">Abbrechen</button>

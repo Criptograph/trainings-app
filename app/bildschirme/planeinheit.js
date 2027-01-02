@@ -1,4 +1,5 @@
 // Eine Einheit im persönlichen Plan ändern (Konzept, Kapitel 3.3 und 9.1). Der Buchplan bleibt als Original erhalten.
+// Bis zum Speichern liegt die Änderung als Entwurf auf dem Gerät, auch beim Wechsel zu einem anderen Reiter.
 import { schliesseAuswahl } from '../auswahl.js';
 import { nenneEinheit } from '../bezeichnung.js';
 import { bild } from '../design.js';
@@ -6,6 +7,7 @@ import { frageSpeichern, schliesseDialog } from '../dialoge.js';
 import { baueEditor } from '../editor.js';
 import { schliesseEintragMeldung } from '../eintraege.js';
 import { gesamtDauer, weichtAb } from '../einheit.js';
+import { planentwuerfe } from '../entwurf.js';
 import { alsMinuten, sicher } from '../format.js';
 import { planAenderung } from '../fortschritt.js';
 import { ladeKatalog } from '../katalog.js';
@@ -27,10 +29,11 @@ export function zeige(ort, einheitId) {
   let zurueck = verlasse;
   ort.querySelector('#zurueck').addEventListener('click', () => zurueck());
 
-  Promise.all([ladeProgramm(), ladeKatalog(), ladeHistorie()]).then(([{ plan }, katalog, historie]) => {
+  Promise.all([ladeProgramm(), ladeKatalog(), ladeHistorie(), planentwuerfe.lies(einheitId)]).then(([{ plan }, katalog, historie, entwurf]) => {
     const einheit = plan.find(({ id }) => id === einheitId);
-    if (einheit) zurueck = baueAuf(bereich, einheit, { katalog, historie, verlasse });
-    else if (bereich.isConnected) verlasse();
+    if (!bereich.isConnected) return;
+    if (einheit) zurueck = baueAuf(bereich, einheit, { katalog, historie, entwurf, verlasse });
+    else verlasse();
   }).catch((fehler) => {
     bereich.textContent = `Die Einheit lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
   });
@@ -44,17 +47,32 @@ export function zeige(ort, einheitId) {
 }
 
 // Antwort: Funktion für den Zurück-Knopf
-function baueAuf(bereich, einheit, { katalog, historie, verlasse }) {
+function baueAuf(bereich, einheit, { katalog, historie, entwurf, verlasse }) {
   const { methode, planwoche, tag, buchGruppen, ausgangsGruppen } = einheit;
-  let gruppen = einheit.gruppen;
+  let gruppen = entwurf?.gruppen ?? einheit.gruppen;
+
+  function merke(neue) {
+    gruppen = neue;
+    planentwuerfe.merke(einheit.id, weichtAb(einheit.gruppen, neue) ? { gruppen: neue } : undefined).catch((fehler) => zeigeMeldung({
+      id: 'planeinheit', text: `Deine Änderung konnte nicht gesichert werden (${fehler?.name}). Speichere, bevor du die App schließt.`,
+    }));
+  }
 
   async function speichere() {
     try {
-      const aenderungen = planAenderung(einheit, gruppen);
-      if (aenderungen.length > 0) await speichereZusammen(aenderungen);
+      await speichereZusammen(planAenderung(einheit, gruppen), { [planentwuerfe.name]: await planentwuerfe.ohne(einheit.id) });
       verlasse();
     } catch (fehler) {
       zeigeMeldung({ id: 'planeinheit', text: `Der Plan konnte nicht gespeichert werden (${fehler?.name}). Versuche es noch einmal.` });
+    }
+  }
+
+  async function verwirf() {
+    try {
+      await planentwuerfe.merke(einheit.id, undefined);
+      verlasse();
+    } catch (fehler) {
+      zeigeMeldung({ id: 'planeinheit', text: `Das Verwerfen hat nicht geklappt (${fehler?.name}). Versuche es noch einmal.` });
     }
   }
 
@@ -73,7 +91,7 @@ function baueAuf(bereich, einheit, { katalog, historie, verlasse }) {
         <button class="knopf knopf-ruhig" type="button" data-aktion="buchplan">Buchplan wiederherstellen</button>` : ''}
       <div class="los-leiste"><button class="knopf" type="button" data-aktion="speichern"
         ${neue.length === 0 || !weichtAb(einheit.gruppen, neue) ? 'disabled' : ''}>Im Plan speichern</button></div>`,
-    beiAenderung: (neue) => { gruppen = neue; },
+    beiAenderung: merke,
     aktionen: {
       buchplan: () => editor.uebernimm(buchGruppen),
       speichern: speichere,
@@ -87,6 +105,6 @@ function baueAuf(bereich, einheit, { katalog, historie, verlasse }) {
     }
     const antwort = await frageSpeichern({ moeglich: gruppen.length > 0 });
     if (antwort === 'speichern') speichere();
-    if (antwort === 'verwerfen') verlasse();
+    if (antwort === 'verwerfen') verwirf();
   };
 }

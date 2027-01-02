@@ -56,7 +56,7 @@ test('der Februar im Schaltjahr und ein Monat mit sechs Wochen gehen auf', () =>
   assert.equal(baueMonat(stand([], [], [], '2026-09-01'), '2026-08').wochen.length, 6);
 });
 
-test('es sind die sechs Monatsbilder, die Sascha ausgesucht hat, in dieser Reihenfolge', () => {
+test('es sind die sechs ausgesuchten Monatsbilder, in dieser Reihenfolge', () => {
   assert.deepEqual(MONATSBILDER.map(({ name }) => name), ['Bogen', 'Zweig', 'Umlauf', 'Sterne', 'Wald', 'Nordlicht']);
 });
 
@@ -103,7 +103,7 @@ test('jede Woche gehört zu genau einem Jahr', () => {
   assert.equal(new Set([...montage(2025), ...montage(2026), ...montage(2027)]).size, montage(2025).length + montage(2026).length + montage(2027).length);
 });
 
-test('hinter dem Jahreskalender stehen die Ansichten in Saschas Reihenfolge', () => {
+test('hinter dem Jahreskalender stehen die Ansichten in der ausgesuchten Reihenfolge', () => {
   assert.deepEqual(JAHRESBILDER.map(({ name }) => name), ['Zwölf Bögen', 'Ein Bogen', 'Baum', 'Rückblick']);
 });
 

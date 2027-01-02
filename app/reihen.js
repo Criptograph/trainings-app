@@ -2,7 +2,7 @@
 // Das Rauschband steht in rauschband.js, die Tagesform in tagesform.js.
 //
 // historie: gespeicherte Trainings mit ihren Sätzen, das neueste zuerst. katalog: siehe katalog.js
-import { istNachbrenner, trainierteSekunden, zaehltDoppelt } from './auswertung.js';
+import { istNachbrenner, zaehltDoppelt } from './auswertung.js';
 import { leistungenIn } from './bestwerte.js';
 import { methoden } from './methoden.js';
 import { HALTE_SCHRITT } from './zahlen.js';
@@ -70,7 +70,8 @@ export function trainingsreihen(historie, { varianteVon, istEinseitig }, uebungI
   return [...reihen.values()];
 }
 
-// Zirkel mit gleichem Inhalt und gleicher Dauer (S16). Hier zählt nur die Zahl der Runden.
+// Zirkel mit gleichem Inhalt und gleicher geplanter Dauer (S16). Hier zählt nur die Zahl der Runden.
+// Die trainierte Zeit weicht fast immer um ein paar Sekunden ab, sie würde gleiche Zirkel trennen.
 // Antwort: [{ schluessel, gruppen, sekunden, punkte: [{ id, datum, beginn, wert, wiederholung }] }]
 export function zirkelreihen(historie) {
   const reihen = new Map();
@@ -80,9 +81,10 @@ export function zirkelreihen(historie) {
     const runden = [...Map.groupBy(training.methode === 'zirkel' ? leistungenIn(training, () => false) : [], ({ gruppe }) => gruppe).values()]
       .reduce((summe, einige) => summe + Math.max(...einige.map(({ leistung }) => leistung.runden)), 0);
     if (runden === 0) continue;
-    const schluessel = JSON.stringify(gruppen.map(({ trainiertSekunden, uebungen }) =>
-      [trainiertSekunden, uebungen.map(({ varianteId, wiederholungen }) => [varianteId, wiederholungen])]));
-    const reihe = reihen.get(schluessel) ?? { schluessel, gruppen, sekunden: trainierteSekunden(gruppen), punkte: [] };
+    const dauern = gruppen.map(({ dauerSekunden, trainiertSekunden }) => dauerSekunden ?? trainiertSekunden);
+    const schluessel = JSON.stringify(gruppen.map(({ uebungen }, gruppe) =>
+      [dauern[gruppe], uebungen.map(({ varianteId, wiederholungen }) => [varianteId, wiederholungen])]));
+    const reihe = reihen.get(schluessel) ?? { schluessel, gruppen, sekunden: dauern.reduce((summe, dauer) => summe + dauer, 0), punkte: [] };
     reihe.punkte.push({ ...kernVon(training), wert: runden, wiederholung: 1 });
     reihen.set(schluessel, reihe);
   }

@@ -43,12 +43,13 @@ async function speichereTag(bereich, eintrag, angaben, eintraege, danach) {
   mitRueckgaengig(`Für ${alsDatum(angaben.datum)} stand schon etwas da. Es ist jetzt ersetzt.`, () => speichereZusammen(bisherige), danach);
 }
 
-// eintrag: ein gespeicherter oder { datum } für einen neuen. Gibt es für den Tag schon einen, geht der auf.
-export async function bearbeiteTageswert(vorhandener, eintraege, heute, danach) {
+// vorhandener: ein gespeicherter oder { datum } für einen neuen. Gibt es für den Tag schon einen, geht der auf.
+// hinweis: ein Satz, der nur für diesen Eintrag gilt, oder undefined
+export async function bearbeiteTageswert(vorhandener, eintraege, heute, danach, hinweis) {
   const eintrag = vorhandener.id ? vorhandener : eintraege.find(({ datum }) => datum === vorhandener.datum) ?? vorhandener;
   const antwort = await frageMesswert({
     ueberschrift: `Tageswert ${eintrag.id ? 'ändern' : 'eintragen'}`,
-    hinweise: ['Trag ein, was du weißt. Der Schlaf zählt zu dem Tag, an dem du aufgewacht bist.'],
+    hinweise: [hinweis, 'Trag ein, was du weißt. Der Schlaf zählt zu dem Tag, an dem du aufgewacht bist.'],
     felder: [
       tag(eintrag.datum, heute),
       { art: 'zahl', name: 'schlafStunden', titel: 'Schlafdauer in Stunden', wert: eintrag.schlafStunden },

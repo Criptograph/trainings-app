@@ -116,6 +116,10 @@ export function weichtAb(plan, gruppen) {
   return kern(plan) !== kern(gruppen);
 }
 
+// Ginge eine angefangene Einheit verloren, wenn diese neue an ihre Stelle kommt? Beide: { methode, gruppen }
+export const gingeVerloren = (angefangene, neue) => Boolean(angefangene?.gruppen.length)
+  && (angefangene.methode !== neue.methode || weichtAb(angefangene.gruppen, neue.gruppen));
+
 // Was ist anders als im Plan? Eine Zeile je Unterschied, für die Frage „Nur heute oder ab jetzt immer?“
 // nenneMenge: siehe katalog.js
 export function beschreibeAbweichung(plan, gruppen, nameVon, nenneMenge = (_, zahl) => `${zahl} ×`) {

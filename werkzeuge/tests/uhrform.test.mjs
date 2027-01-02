@@ -15,7 +15,7 @@ const male = (uhr, anteil, flaeche = FLAECHEN[1]) => zeichneUhr(uhr, {
   flaeche, rand: { oben: 47, unten: 34 }, ring: { x: 195, y: 400, radius: 140 }, anteil, stuecke: stueckeVon(PLAN), innen: innenVon(PLAN, anteil * PLAN.dauer),
 });
 
-test('jede Methode hat die Uhr und das Licht, die Sascha ausgesucht hat', () => {
+test('jede Methode hat die Uhr und das Licht, die für sie ausgesucht wurden', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(methoden).map(([id, { uhr, licht }]) => [id, [uhr, licht]])), {
     stufenintervall: ['fuellstand', 'atem'], intervallsatz: ['bogen', 'echo'], supersatz: ['rahmen', 'umlauf'],
     hochintensitaet: ['doppelring', 'herz'], zirkel: ['rahmen', 'strahlen'],

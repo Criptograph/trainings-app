@@ -259,7 +259,8 @@ function grundfunde(trainings, melder) {
     }
     meldeStufe('F16', tonnenstufe, davor.kg / TONNE, gesamt.kg / TONNE, (stufe) => {
       let bisher = davor.kg;
-      const volle = teile.find(({ kg = 0 }) => { bisher += kg; return erreicht(bisher, stufe * TONNE); });
+      const volle = teile.find(({ kg = 0 }) => { bisher += kg; return erreicht(bisher, stufe * TONNE); })
+        ?? teile.findLast(({ kg = 0 }) => kg > 0); // Kommazahlen: Einzeln addiert kann am Ende ein Hauch fehlen.
       return `Deine ${stufe}. Tonne ist voll, geschafft mit „${volle.uebung.name}“.`;
     });
 

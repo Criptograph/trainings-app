@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   aendereVersuch, aktuelleStation, alsEintraege, brichMessungAb, felderDer, geaenderterEintrag, gemesseneSekunden, hatAusgelassen, hatSchmerz, hatWerte, holeNach, lageVon, markiere, merkeMessart, naechsterPlatz,
-  neuerTermin, nimmWiederAuf, pausenlage, phaseImStufentest, pruefeFelder, setzeFeld, starteMessung, stoppeMessung, trageVersuchEin, ueberspringe,
+  neuerTermin, nimmWiederAuf, pausenlage, phaseImStufentest, pruefeFelder, pulsIstDa, setzeFeld, starteMessung, stoppeMessung, trageVersuchEin, ueberspringe,
   unterbrich, versucheDer, weiter, zurueck,
 } from '../../app/testablauf.js';
 import { SCHMERZ } from '../../app/testkatalog.js';
@@ -233,6 +233,16 @@ test('nach dem Stufentest führt der Weg zurück wieder zu den Pulswerten', () =
   termin = setzeFeld(termin, felderDer(termin)[0].zellen[0].schluessel, { text: '136' });
   assert.equal(lageVon(termin), 'laeuft');
   assert.equal(lageVon(zurueck(weiter(termin, JETZT))), 'fertig');
+});
+
+test('solange die Pulsuhr noch gebraucht wird, geht es nicht weiter', () => {
+  const feld = (termin, stelle) => felderDer(termin)[stelle].zellen[0].schluessel;
+  const start = starteMessung(merkeMessart(bei('stufentest'), 'uhr'), JETZT);
+  const mitErster = setzeFeld(start, feld(start, 0), { text: '136' });
+  for (const sekunden of [-3, 100, 185, 210, 239, 245]) assert.equal(pulsIstDa(mitErster, sekunden), false, String(sekunden));
+  assert.equal(pulsIstDa(setzeFeld(mitErster, feld(start, 1), { text: ' ' }), 245), false, 'Ein Leerzeichen ist keine Zahl.');
+  assert.equal(pulsIstDa(setzeFeld(mitErster, feld(start, 1), { text: '104' }), 245), true, 'Wer beide Zahlen hat, muss nicht warten.');
+  assert.equal(pulsIstDa(start, 255), true, 'Nach dem Ende geht es auch ohne Zahlen weiter.');
 });
 
 test('unterbrechen hält die Zeit an, ohne einen Wert zu verlieren', () => {

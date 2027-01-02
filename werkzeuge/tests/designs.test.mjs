@@ -259,3 +259,36 @@ test('eine Wahl aus der Zeit vor dem Darkmode und kaputte Angaben stören beim �
   assert.match(starteMit('{"id":"winter","stile":["winter/farben.css"]}')[0], /href="designs\/winter\/farben\.css" media="all"/);
   for (const gemerkt of [null, '{', '{}']) assert.deepEqual(starteMit(gemerkt), []);
 });
+
+test('lässt sich die Datei mit dem Licht nicht laden, wird „Zeit um“ trotzdem rot', async () => {
+  const [document, customElements, warn] = [globalThis.document, globalThis.customElements, console.warn];
+  globalThis.document = { documentElement: { dataset: {} } };
+  globalThis.customElements = { define() {} };
+  console.warn = () => {};
+  try {
+    standard.bilder.leistenlicht(); // Ein anderes Licht ist dafür nicht nötig.
+    await new Promise((weiter) => { setTimeout(weiter, 50); });
+    assert.equal(globalThis.document.documentElement.dataset.lichtFehlt, undefined);
+    standard.bilder.zeitlicht(); // Ohne HTMLElement scheitert die Datei hier wie ohne Netz.
+    await new Promise((weiter) => { setTimeout(weiter, 50); });
+    assert.equal(globalThis.document.documentElement.dataset.lichtFehlt, '');
+  } finally {
+    Object.assign(globalThis, { document, customElements });
+    console.warn = warn;
+  }
+});
+
+test('kein Design legt eine Fläche vor Uhr und Licht, denn beide liegen hinter der Anzeige', () => {
+  for (const pfad of designs.flatMap(({ stile = [] }) => stile)) {
+    for (const [, auswahl, regeln] of lies(`designs/${pfad}`).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const trifft = auswahl.split(/,(?![^(]*\))/).some((teil) => /(^|\s)\.anzeige(:not\([^)]*\))?$/.test(teil.trim()));
+      if (trifft) assert.doesNotMatch(regeln, /background: (?!none|transparent)/, pfad);
+    }
+  }
+});
+
+// Wählt Safari das Feld beim Öffnen selbst aus, geht beim Antippen keine Tastatur mehr auf.
+test('kein Eingabefeld wird beim Öffnen von selbst ausgewählt', () => {
+  const dateien = readdirSync(new URL('app/', ORDNER), { recursive: true }).filter((name) => name.endsWith('.js'));
+  for (const name of dateien) assert.doesNotMatch(lies(`app/${name}`), /<(input|textarea|select)[^>]*\sautofocus/, name);
+});

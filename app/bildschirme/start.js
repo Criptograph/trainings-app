@@ -20,7 +20,7 @@ import { ladeProgramm } from '../programm.js';
 import { alle } from '../speicher.js';
 import { letzterPausentag } from '../streak.js';
 import { ladeStudie } from '../studiendaten.js';
-import { beschreibeFaelliges } from '../studientexte.js';
+import { beschreibeFaelliges, beschreibeStartphase } from '../studientexte.js';
 import { nenneTerminImSatz } from '../testkatalog.js';
 import { laufenderTermin } from '../testlaufend.js';
 import { ordneTests } from '../testregeln.js';
@@ -125,11 +125,13 @@ async function zeigeFund(bereich) {
   });
 }
 
-// Kleine Karte, wenn ein Test dran ist oder gerade läuft
+// Kleine Karte, wenn ein Test dran ist oder gerade läuft. In der Startphase führt schon der große Knopf dorthin.
 async function zeigeFaelliges(bereich) {
   const [training, termin] = await Promise.all([laufendesTraining(), laufenderTermin()]);
-  const { faellig, heute } = training || termin ? {} : await ladeStudie();
-  const karte = termin && !training ? { titel: `Dein ${nenneTerminImSatz(termin.art)} läuft`, text: 'Weiter testen', ziel: '#/testlauf' }
+  const stand = training ? {} : await ladeStudie();
+  const { faellig, heute } = stand;
+  const karte = beschreibeStartphase(stand, termin) ? undefined
+    : termin && !training ? { titel: `Dein ${nenneTerminImSatz(termin.art)} läuft`, text: 'Weiter testen', ziel: '#/testlauf' }
     : faellig && beschreibeFaelliges(faellig, heute);
   bereich.innerHTML = karte ? `
     <ul class="ergebnisse"><li><a href="${karte.ziel}">
@@ -174,6 +176,14 @@ async function zeigeNaechstes({ titel, knoepfe }, zeichneNeu) {
       <p>Auf diesem Gerät ist noch kein Plan. Importiere die Plan-Datei oder einen Export von deinem anderen Gerät.</p>
       <button class="knopf" type="button">Importieren</button>`;
     knoepfe.querySelector('button').addEventListener('click', waehleImportDatei);
+    return;
+  }
+
+  // Bis die Startphase fertig ist, führt der große Knopf dorthin. Ein Training beginnt dann über das Plus.
+  const startphase = lage === 'laeuft' && beschreibeStartphase(await ladeStudie(), await laufenderTermin());
+  if (startphase) {
+    titel.innerHTML = zeichneTitel(startphase.titel, ...startphase.zeilen.map(sicher));
+    knoepfe.innerHTML = mitPlus(`<a class="knopf" href="${startphase.ziel}">${startphase.knopf}</a>`);
     return;
   }
 

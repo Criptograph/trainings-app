@@ -66,3 +66,11 @@ test('nur wer etwas ausgelassen hat, bekommt „Doch messen“ angeboten', () =>
 });
 
 test('ohne Versuche gibt es keine Ergebnisse', () => assert.equal(zeichneErgebnisse([]), ''));
+
+test('beim Stufentest ist „Weiter“ versteckt, solange die Uhr läuft, und danach zu sehen', () => {
+  const termin = merkeMessart(neuerTermin({
+    id: 't', art: 'kurztest', rolle: 'regulaer', stationen: [{ name: 'stufentest', stufe: 1 }], protokollversion: 1, angaben: {}, jetzt: JETZT,
+  }), 'uhr');
+  assert.match(zeichneLauf(starteMessung(termin, JETZT)), /<button class="knopf" type="submit" hidden>Weiter/);
+  assert.match(zeichnePulsFertig(termin), /<button class="knopf" type="submit">Weiter/);
+});

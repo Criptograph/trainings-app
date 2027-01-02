@@ -1,6 +1,7 @@
 // Stammdaten, Tageswerte, Ruhepuls, Körpermaße und Hub-Messungen (Auftrag, Kapitel 3). Hier wird nur gerechnet, nichts gespeichert.
 // Gespeichert wird, was der Nutzer gemessen hat. Schätzwerte und Mittel entstehen erst beim Anzeigen.
 // Körpermaße stehen ohne Ziel und ohne Bewertung da.
+import { verschiebeTag } from './kalender.js';
 import { pruefeTag } from './zeitraum.js';
 
 const zahl = (wert) => wert.toLocaleString('de-DE');
@@ -62,6 +63,14 @@ export const tageskennung = (bereich, datum) => `${bereich}-${datum}`;
 export function tagesAenderung(bereich, bisher, angaben) {
   const neuer = [bereich, { id: tageskennung(bereich, angaben.datum), ...nurErfasste(angaben) }];
   return bisher && bisher.datum !== angaben.datum ? [[bereich, { ...bisher, geloescht: true }], neuer] : [neuer];
+}
+
+// Der letzte Tag bis heute, an dem noch nichts steht. Ihn schlägt die App für einen neuen Eintrag vor.
+export function freierTag(eintraege, heute) {
+  const belegte = new Set(eintraege.map(({ datum }) => datum));
+  let tag = heute;
+  while (belegte.has(tag)) tag = verschiebeTag(tag, -1);
+  return tag;
 }
 
 export const TAGESSKALEN = {

@@ -1,7 +1,7 @@
 // Prüft die Sätze zur Studie: was dran ist, wie weit der Startwert ist und was ein Termin in der Startphase bedeutet.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { beschreibeFaelliges, beschreibeKernwertlage, beschreibeStarttermin } from '../../app/studientexte.js';
+import { beschreibeFaelliges, beschreibeKernwertlage, beschreibeStartphase, beschreibeStarttermin } from '../../app/studientexte.js';
 
 test('jede Karte auf dem Startbildschirm hat Titel, Satz und Ziel', () => {
   const heute = '2027-02-09';
@@ -32,4 +32,16 @@ test('zum Starttermin steht da, was er bedeutet', () => {
   assert.match(beschreibeStarttermin(3), /zählt/);
   assert.match(beschreibeStarttermin(6), /Großer Test/);
   assert.match(beschreibeStarttermin(7), /zählt/);
+});
+
+test('solange die Startphase dran ist, führt der große Knopf dorthin', () => {
+  const heute = '2027-02-09';
+  const stand = (faellig, laufender) => beschreibeStartphase({ faellig, startphase: { geschafft: (faellig?.nummer ?? 1) - 1, von: 6, naechster: { art: 'startphase' } }, heute }, laufender);
+  assert.deepEqual(stand({ art: 'startphase', nummer: 1 }), {
+    titel: 'Startphase', zeilen: ['Termin 1 von 6, etwa 35\u00a0Minuten', 'Vor deinem ersten Training'], knopf: 'Startphase beginnen', ziel: '#/testvorbereitung/startphase',
+  });
+  assert.deepEqual([stand({ art: 'startphase', nummer: 3 }).knopf, stand({ art: 'startphase', nummer: 3 }).zeilen[1]], ['Termin 3 vorbereiten', 'Kann jetzt losgehen']);
+  const laufend = stand({ art: 'startphase', nummer: 3 }, { art: 'startphase' });
+  assert.deepEqual([laufend.knopf, laufend.ziel], ['Weiter testen', '#/testlauf']);
+  for (const faellig of [undefined, { art: 'vorhersage', zyklus: 1 }, { art: 'kurztest' }]) assert.equal(stand(faellig), undefined);
 });

@@ -2,7 +2,7 @@
 import { alsZeitpunkt } from './format.js';
 import { beschreibeZeitraum } from './kalender.js';
 import { MINDESTENS } from './messrauschen.js';
-import { nenneTermin, TERMINARTEN } from './testkatalog.js';
+import { nenneTermin, nenneTerminImSatz, TERMINARTEN } from './testkatalog.js';
 
 const zahlwort = (zahl, eins, viele) => `${zahl} ${zahl === 1 ? eins : viele}`;
 
@@ -26,6 +26,17 @@ export function beschreibeFaelliges(faellig, heute) {
     text: spaeter ? `Am besten vom ${beschreibeZeitraum({ beginn: von, ende: bis }, heute)}` : TEXTE[art](faellig, heute),
     ziel: `#/testvorbereitung/${art}`,
   };
+}
+
+// Was der Startbildschirm zeigt, solange die Startphase dran ist. stand: aus ladeStudie(). laufender: laufender Testtermin oder undefined
+// Antwort: { titel, zeilen, knopf, ziel } oder undefined
+export function beschreibeStartphase({ faellig, startphase, heute }, laufender) {
+  if (faellig?.art !== 'startphase') return undefined;
+  const { nummer } = faellig;
+  const { text, ziel } = beschreibeFaelliges(faellig, heute);
+  const angaben = `Termin ${nummer} von ${startphase.von}, etwa ${TERMINARTEN[startphase.naechster.art].dauer}\u00a0Minuten`;
+  if (laufender) return { titel: 'Startphase', zeilen: [angaben, `Dein ${nenneTerminImSatz(laufender.art)} läuft`], knopf: 'Weiter testen', ziel: '#/testlauf' };
+  return { titel: 'Startphase', zeilen: [angaben, text], knopf: nummer === 1 ? 'Startphase beginnen' : `Termin ${nummer} vorbereiten`, ziel };
 }
 
 // beurteilung: aus beurteile() in kernwerte.js, ohne Werte undefined

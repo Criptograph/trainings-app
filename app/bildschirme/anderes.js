@@ -2,7 +2,8 @@
 import { teileInBereiche } from '../bereiche.js';
 import { ARTEN, nenneEinheit } from '../bezeichnung.js';
 import { bild } from '../design.js';
-import { gesamtDauer } from '../einheit.js';
+import { frageErsetzen, schliesseDialog } from '../dialoge.js';
+import { gesamtDauer, gingeVerloren } from '../einheit.js';
 import { entwuerfe } from '../entwurf.js';
 import { alsMinuten, sicher } from '../format.js';
 import { laufendesTraining } from '../laufend.js';
@@ -21,6 +22,7 @@ export function zeige(ort) {
   baueAuf(bereich).catch((fehler) => {
     bereich.textContent = `Die Auswahl lässt sich nicht anzeigen (${fehler?.name}). Öffne die App neu.`;
   });
+  return schliesseDialog;
 }
 
 const zeile = (name, angaben) =>
@@ -63,6 +65,8 @@ async function baueAuf(bereich) {
     const stelle = target.closest('[data-stelle]')?.dataset.stelle;
     if (stelle === undefined) return;
     const { methode, gruppen } = erledigte[stelle].einheit;
+    const angefangene = await entwuerfe.lies('frei');
+    if (gingeVerloren(angefangene, { methode, gruppen }) && !await frageErsetzen(umfang(angefangene))) return;
     await entwuerfe.merke('frei', { methode, gruppen });
     location.hash = '#/vorschau/frei';
   });

@@ -46,6 +46,10 @@ const schwerere = (stufen = {}) => Object.keys(stufen).sort().join();
 export const istGleich = (bisher, angaben, stufen = bisher?.stufen) => Boolean(bisher)
   && schwerere(bisher.stufen) === schwerere(stufen) && AUFBAUFELDER.every(({ name }) => (bisher[name] ?? null) === (angaben[name] ?? null));
 
+// Ein angefangener Aufbau: { version, felder: { Name: Text }, stufen: [Test, …] }. version: die Version, die er ändert, beim ersten Einrichten 0
+// Gibt es inzwischen eine andere Version, passt er nicht mehr.
+export const passenderEntwurf = (entwurf, aufbau) => (entwurf?.version === (aufbau?.version ?? 0) ? entwurf : undefined);
+
 const TAKTE = Object.fromEntries(Object.entries(TESTS).filter(([, { takt }]) => takt).map(([name, { takt }]) => [name, takt.bpm]));
 
 export function neueVersion(bisher, angaben, stufen = bisher?.stufen) {

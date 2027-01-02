@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aendereStammdaten, beschreibeKoerpermass, beschreibeTageswert, liesZahl, mittelVon, pruefeHubmessung, pruefeKoerpermass, pruefeRuhepuls,
+  aendereStammdaten, beschreibeKoerpermass, beschreibeTageswert, freierTag, liesZahl, mittelVon, pruefeHubmessung, pruefeKoerpermass, pruefeRuhepuls,
   pruefeStammwert, pruefeTageswert, schlafAenderung, STAMMFELDER, stammwertVon, tagesAenderung, verstelleSchlaf,
 } from '../../app/messwerte.js';
 
@@ -136,4 +136,12 @@ test('der Schlaf aus der Vorschau ergänzt den Tageswert und lässt den Rest ste
 test('bleibt nach dem Entfernen nichts übrig, ist der Tageswert gelöscht', () => {
   const bisher = { id: `tageswerte-${HEUTE}`, datum: HEUTE, schlafStunden: 7 };
   assert.deepEqual(schlafAenderung(bisher, HEUTE, undefined), [['tageswerte', { ...bisher, geloescht: true }]]);
+});
+
+test('ein neuer Tageswert schlägt den letzten Tag ohne Eintrag vor, damit keiner verschoben wird', () => {
+  const am = (...tage) => tage.map((datum) => ({ datum }));
+  assert.equal(freierTag([], HEUTE), HEUTE);
+  assert.equal(freierTag(am('2026-12-27'), HEUTE), HEUTE);
+  assert.equal(freierTag(am(HEUTE), HEUTE), '2026-12-28');
+  assert.equal(freierTag(am(HEUTE, '2026-12-28', '2026-12-26'), HEUTE), '2026-12-27');
 });

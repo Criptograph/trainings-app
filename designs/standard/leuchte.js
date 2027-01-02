@@ -69,6 +69,7 @@ const FEIN = 2; // höchstens so viele Bildpunkte je Pixel
 const SPARSAM = 1.2; // wenn das Gerät sonst nicht mitkommt
 const ZU_LANGSAM_MS = 34;
 
+// fehlt() und geht() sind freiwillig: Das Licht lässt sich gerade nicht zeigen, und es geht (wieder).
 // Wer davon erbt, hat farbe (das Programm) und werte(ruhig). werte() gibt { weiter, ...Werte } zurück oder undefined, wenn nichts leuchtet.
 // weiter: Ob sich noch etwas bewegt. ruhig: Der Nutzer möchte keine Bewegung.
 export class Leuchte extends HTMLElement {
@@ -76,13 +77,23 @@ export class Leuchte extends HTMLElement {
     this.flaeche = document.createElement('canvas');
     this.flaeche.hidden = true;
     this.replaceChildren(this.flaeche);
+    this.verloren = false;
     this.ruhe = matchMedia('(prefers-reduced-motion: reduce)');
     this.ende = new AbortController();
     const { signal } = this.ende;
     this.ruhe.addEventListener('change', () => this.frische(), { signal });
     // Liegt die App lange im Hintergrund, nimmt ihr das iPhone den Grafikspeicher weg. Dann wird neu gemalt.
-    this.flaeche.addEventListener('webglcontextlost', (ereignis) => ereignis.preventDefault(), { signal });
-    this.flaeche.addEventListener('webglcontextrestored', () => { this.male = undefined; this.frische(); }, { signal });
+    this.flaeche.addEventListener('webglcontextlost', (ereignis) => {
+      ereignis.preventDefault();
+      this.verloren = true;
+      this.fehlt?.();
+      this.frische();
+    }, { signal });
+    this.flaeche.addEventListener('webglcontextrestored', () => {
+      this.verloren = false;
+      this.male = undefined;
+      this.frische();
+    }, { signal });
     this.groesse = new ResizeObserver(() => this.frische());
     this.groesse.observe(this);
     this.frische();
@@ -110,7 +121,7 @@ export class Leuchte extends HTMLElement {
   zeichne(zeit) {
     const { weiter, ...werte } = this.werte(this.ruhe.matches) ?? {};
     const [breite, hoehe] = [this.clientWidth, this.clientHeight];
-    const leuchtet = weiter !== undefined && breite > 0 && hoehe > 0;
+    const leuchtet = !this.verloren && weiter !== undefined && breite > 0 && hoehe > 0;
     this.flaeche.hidden = !leuchtet;
     if (!leuchtet) return false;
     if (!this.male && !this.baue()) return false;
@@ -130,7 +141,8 @@ export class Leuchte extends HTMLElement {
     } catch (fehler) {
       console.warn('Das Licht lässt sich nicht zeigen.', fehler);
     }
-    if (!this.male) this.fehlt?.();
+    if (this.male) this.geht?.();
+    else this.fehlt?.();
     return Boolean(this.male);
   }
 

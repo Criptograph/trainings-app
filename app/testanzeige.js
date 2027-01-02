@@ -99,7 +99,7 @@ export function zeichneLauf(termin) {
     </section>
     ${takt ? '<p class="hinweis" id="ton-hinweis" hidden>Kein Ton? Tipp einmal auf den Bildschirm.</p>' : ''}
     <p class="leise" id="wach-hinweis" hidden>Dein Bildschirm kann ausgehen. Tipp zwischendurch darauf, damit er an bleibt.</p>
-    ${art === 'stufentest' ? `<div id="puls" hidden>${zeichnePuls(termin)}</div>` : ''}
+    ${art === 'stufentest' ? `<div id="puls" hidden>${zeichnePuls(termin, true)}</div>` : ''}
     ${ende ? `<p class="leise" id="ende"><strong>Ende:</strong> ${sicher(ende)}</p>` : ''}
     <div class="los-leiste knopf-paar" id="stopp">
       <button class="knopf ${art === 'stufentest' ? 'knopf-ruhig' : ''}" type="button" data-aktion="${art === 'zeit' ? 'weiter' : 'stoppen'}">${stoppName}</button>
@@ -107,11 +107,12 @@ export function zeichneLauf(termin) {
 }
 
 // „Weiter“ steht hier fest unter den Feldern statt in der mitlaufenden Leiste (Fehler in Safari, siehe testeintrag.js).
-const zeichnePuls = (termin) => `
+// Solange die Uhr läuft, ist es versteckt. Wann es kommt, sagt pulsIstDa() in testablauf.js.
+const zeichnePuls = (termin, laeuft = false) => `
   <form novalidate>
     ${zeichneFelder(termin)}
     <p class="hindernis" role="alert"></p>
-    <button class="knopf" type="submit">Weiter</button>
+    <button class="knopf" type="submit"${laeuft ? ' hidden' : ''}>Weiter</button>
   </form>`;
 
 export const zeichnePulsFertig = (termin) => `<h2>Stufentest</h2>${zeichnePuls(termin)}${zurueckKnopf(termin)}`;

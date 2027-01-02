@@ -10,7 +10,7 @@ import { starteMetronom, stelleIm, vorzaehlerVon } from '../metronom.js';
 import { alle } from '../speicher.js';
 import {
   aendereVersuch, aktuelleStation, brichMessungAb, felderDer, gemesseneSekunden, hatWerte, holeNach, lageVon, markiere, massVon, merkeMessart, naechsterPlatz,
-  nimmWiederAuf, pausenlage, pruefeFelder, pruefeWert, setzeFeld, starteMessung, stoppeMessung, trageVersuchEin, ueberspringe, unterbrich,
+  nimmWiederAuf, pausenlage, pruefeFelder, pruefeWert, pulsIstDa, setzeFeld, starteMessung, stoppeMessung, trageVersuchEin, ueberspringe, unterbrich,
   versucheDer, weiter, zeichenImStufentest, zurueck,
 } from '../testablauf.js';
 import {
@@ -145,6 +145,7 @@ function baueAuf(ort, geladener, stammdaten) {
       verstecke('#ton-hinweis', !angaben().takt || tonkontext()?.state === 'running');
       if (angaben().art === 'stufentest' && zustand !== 'vorlauf') {
         verstecke('#puls', !puls);
+        verstecke('#puls [type="submit"]', !pulsIstDa(termin, jetzigerStand() / 1000));
         verstecke('#stopp', !steigt);
         verstecke('#ende', !steigt);
         verstecke('.takt', !steigt);
@@ -327,6 +328,7 @@ function baueAuf(ort, geladener, stammdaten) {
     const lage = lageVon(termin);
     if (lage === 'abschluss') beende(false);
     else if (lage === 'eingabe') speichereZahl();
+    else if (lage === 'laeuft' && !pulsIstDa(termin, jetzigerStand() / 1000)) document.activeElement?.blur(); // Die Eingabetaste schließt nur das Feld.
     else speichereFelder();
   }
 

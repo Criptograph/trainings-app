@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { zaehlerstufe } from '../../app/fundhilfen.js';
 import { berechneTreffer, FAKTEN } from '../../app/funfacts.js';
-import { daten, training, verschiebe } from './fundhelfer.mjs';
+import { daten, katalog, training, verschiebe } from './fundhelfer.mjs';
 
 const T0 = '2026-01-05'; // ein Montag
 const alleVon = (id, trainings, mehr) => berechneTreffer(daten(trainings, mehr)).filter(({ fakt }) => fakt === id);
@@ -101,6 +101,12 @@ test('F15: Wochenrekord von Montag bis Sonntag, erst ab der fünften Woche zum Z
   const [rekord] = alleVon('F15', [...trainings, sonntag]);
   assert.deepEqual([rekord.zeigbar, rekord.satz], [true, 'Diese Woche waren es 5,2 Tonnen: dein neuer Wochenrekord.']);
   assert.equal(alleVon('F15', [...trainings, training(verschiebe(T0, 35), [['liegestuetz', [41]]])]).length, 0, 'Montag gehört zur nächsten Woche');
+});
+
+test('F16: Die Tonne wird auch dann gezählt, wenn nur eine Rundung fehlt', () => {
+  const hoch = { ...katalog, varianteVon: (id) => { const variante = katalog.varianteVon(id); return id === 'liegestuetz' ? { ...variante, griffe: 'hohe Griffe' } : variante; } };
+  const eines = training(T0, [['liegestuetz', [4]], ['kniebeuge', [13]]]);
+  assert.equal(satzVon('F16', [eines], { katalog: hoch, gewichte: [{ datum: '2000-01-01', kg: 71.5 }] }), 'Deine 1. Tonne ist voll, geschafft mit „Kniebeuge“.');
 });
 
 test('F16: Die Übung, bei der die Tonne voll wird, nach Platz und Satz und nicht nach Uhrzeit', () => {

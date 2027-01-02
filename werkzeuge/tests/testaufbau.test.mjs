@@ -1,7 +1,7 @@
 // Prüft den Testaufbau und seine Versionen (Auftrag, Schritt A3).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AUFBAUFELDER, aktuellerAufbau, beschreibeFeld, fehlendeAngaben, hatAnderenAufbau, istGleich, neueVersion, nimmSchwerereStufe, pruefeAufbau } from '../../app/testaufbau.js';
+import { AUFBAUFELDER, aktuellerAufbau, beschreibeFeld, fehlendeAngaben, hatAnderenAufbau, istGleich, neueVersion, nimmSchwerereStufe, passenderEntwurf, pruefeAufbau } from '../../app/testaufbau.js';
 import { TESTS } from '../../app/testkatalog.js';
 
 const LEER = Object.fromEntries(AUFBAUFELDER.map(({ name }) => [name, null])); // So liest das Formular leere Felder.
@@ -82,4 +82,13 @@ test('ein anderer Aufbau fällt nur bei den Tests auf, die ihn brauchen', () => 
   assert.equal(hatAnderenAufbau('knieZurWand', 1, 2, aufbauten), false);
   assert.equal(hatAnderenAufbau('seitstuetz', 1, 2, aufbauten), false, 'Nur ergänzt ist nicht geändert.');
   assert.equal(hatAnderenAufbau('liegestuetze', 1, 7, aufbauten), false, 'Fehlt die Version, lässt sich nichts sagen.');
+});
+
+test('ein angefangener Aufbau gilt nur für die Version, zu der er gehört', () => {
+  const entwurf = { version: 1, felder: { schuhe: 'Laufschuhe' }, stufen: [] };
+  assert.equal(passenderEntwurf(entwurf, { version: 1 }), entwurf);
+  assert.equal(passenderEntwurf(entwurf, { version: 2 }), undefined, 'Inzwischen gibt es eine neuere Version.');
+  assert.equal(passenderEntwurf(entwurf, undefined), undefined);
+  assert.deepEqual(passenderEntwurf({ version: 0, felder: {} }, undefined), { version: 0, felder: {} }, 'das erste Einrichten');
+  assert.equal(passenderEntwurf(undefined, undefined), undefined);
 });
